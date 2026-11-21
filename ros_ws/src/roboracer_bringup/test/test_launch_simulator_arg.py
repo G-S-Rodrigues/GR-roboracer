@@ -498,8 +498,8 @@ def test_bringup_1910_laps_reaches_the_metrics_node() -> None:
     assert int(_merged(context, metrics[0])["laps"]) == 12
 
 
-def test_bringup_1998_the_viewer_is_the_shared_one() -> None:
-    """BRINGUP-1998: `use_rviz:=` picks the shared viewer
+def test_bringup_2005_the_viewer_is_the_shared_one() -> None:
+    """BRINGUP-2005: `use_rviz:=` picks the shared viewer
     (`visualization.nodes`): true starts exactly one rviz2 node on the config
     the launch was given, with the clock's `use_sim_time`; false starts none."""
     module, context = _launch_context(use_rviz="true")
