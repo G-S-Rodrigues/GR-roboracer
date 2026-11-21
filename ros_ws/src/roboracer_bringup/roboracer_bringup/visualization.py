@@ -1,4 +1,5 @@
-"""The viewer slam.launch.py starts beside the graph."""
+"""The viewer slam.launch.py and sim_pure_pursuit.launch.py start beside the
+graph."""
 
 from launch_ros.actions import Node
 
