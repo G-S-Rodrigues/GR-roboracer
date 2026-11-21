@@ -596,7 +596,9 @@ def test_raceline_1395_every_committed_raceline_is_current_and_verifies():
     """RACELINE-1395: the committed lines are exactly the expected five; each
     yaml's hashes match the files it was made from (a redrawn map, a changed
     vehicle or a new ground-truth track turns this red and forces a reviewed
-    regeneration, never a hash edit), and its line passes the verifier
+    regeneration; a hash edit is allowed only for a pure rename proven
+    verdict-identical here and recorded in the data repo's README), and its
+    line passes the verifier
     against the walls re-extracted from the recorded map and against the
     ground-truth walls, with the recorded verdict reproduced."""
     import hashlib

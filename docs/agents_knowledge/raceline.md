@@ -73,7 +73,7 @@ SLAM map -> (1) extract track -> (2) min-curvature path -> (3) speed profile -> 
   ([#92](https://github.com/G-S-Rodrigues/GR-roboracer/pull/92),
   [#100](https://github.com/G-S-Rodrigues/GR-roboracer/pull/100)). The yaml pins sha256 of every input
   and the git blob of every `CODE_FILES` member (`raceline/raceline/__main__.py`); RACELINE-1395 goes red
-  on any byte change. `python -m raceline.diagnose` plots a committed line. `--track` still writes
+  on any byte change. A hash edit (a re-pin, never a regeneration) is allowed only for a byte change that is a pure rename, proven verdict-identical by RACELINE-1395 and recorded in the data repo's README (#104's `racing_*` to `roboracer_*`). `python -m raceline.diagnose` plots a committed line. `--track` still writes
   `tracks/<lower-case stem>/`, which the launch lookup (map name, case kept) never reads; generate a
   line for the launch with `--map` (raceline/README says so; found in the D1 review, 2026-11-02).
   `--map` needs `--start-pose` and `--direction`: a map carries neither s = 0 nor a driving direction.
@@ -339,7 +339,7 @@ smoothed curve; nothing in the stack integrates it.
 - **Shortest-path line** (ForzaETH uses one for overtaking sectors): no method is implemented.
 - **Edits waiting for the next records regeneration.** Any byte change to a `CODE_FILES` member or a
   pinned vehicle file regenerates every record (about 40 min-1 h of TUM under the lane, a data-repo PR
-  and a re-pin), so these wait to ride along: `optimize.py`'s `tum_ini` comment still says dragcoeff 0.0
+  and a re-pin), so these wait to ride along (a pure rename is the one exception, re-pinned: see the data repo's README): `optimize.py`'s `tum_ini` comment still says dragcoeff 0.0
   because "f1tenth_gym_jax has no drag" (stale for AutoDRIVE's linear drag 0.273); the `--track` folder
   fix above; `f1tenth_gym_limits.yaml` still says the vehicle "runs nightly only", though SIM-5050 is
   retired. Proposed instead (2026-11-10): make the provenance hash ignore comments, so a comment edit no

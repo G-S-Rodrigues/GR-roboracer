@@ -557,7 +557,7 @@ Traps any task in this repository can hit. Each one cost real time at least once
     comment-only edit to `config/vehicles/f1tenth_*.yaml`, `vehicle.py` or `optimize.py` turns
     RACELINE-1395 red and needs a reviewed regeneration of every record (about 40 min-1 h of TUM under
     the lane, a data-repo PR and a re-pin). Never edit those files to green a run or for a typo alone;
-    queue the edit for the next regeneration. Separately, `python -m raceline --track
+    queue the edit for the next regeneration. A hash edit (a re-pin, never a regeneration) is allowed only for a byte change that is a pure rename, proven verdict-identical by RACELINE-1395 and recorded in the data repo's README (#104's `racing_*` to `roboracer_*`). Separately, `python -m raceline --track
     config/tracks/<t>.yaml` writes `tracks/<t>/` with the track file's lower-case stem, but the launch
     looks the line up by map name (`Spielberg`): on Spielberg `planner:=optimized_raceline` silently
     keeps the pinned line, on Porto it raises `no committed raceline`. Generate a line meant for the
