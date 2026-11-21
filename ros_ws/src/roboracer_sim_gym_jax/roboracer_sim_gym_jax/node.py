@@ -13,8 +13,6 @@ from ackermann_msgs.msg import AckermannDriveStamped
 from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import TransformStamped
 from nav_msgs.msg import Odometry
-from racing_interfaces.msg import TrackRelativeState
-from racing_interfaces.srv import Reset, SetStepMode
 from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -24,6 +22,8 @@ from rclpy.qos import (
     QoSProfile,
     ReliabilityPolicy,
 )
+from roboracer_interfaces.msg import TrackRelativeState
+from roboracer_interfaces.srv import Reset, SetStepMode
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import Imu, LaserScan
 from tf2_ros import TransformBroadcaster
@@ -74,15 +74,16 @@ class RacingSimNode(Node):
     """Translate between ROS messages and a ROS-free warmed backend."""
 
     def __init__(self) -> None:
-        super().__init__("racing_sim")
+        super().__init__("roboracer_sim")
         default_scenario = (
-            Path(get_package_share_directory("racing_sim_gym_jax"))
+            Path(get_package_share_directory("roboracer_sim_gym_jax"))
             / "config"
             / "scenarios"
             / "contract_test.yaml"
         )
-        # What this backend can do (racing_sim_adapter's contract). Read-only,
-        # and a launch override is ignored: a capability is not configuration.
+        # What this backend can do (roboracer_sim_adapter's contract).
+        # Read-only, and a launch override is ignored: a capability is not
+        # configuration.
         for name, value in CAPABILITIES.items():
             self.declare_parameter(
                 name,
@@ -243,7 +244,7 @@ class RacingSimNode(Node):
         # was never held, or was already released, has already published
         # /clock to consumers who follow it - zeroing the counter again
         # would publish a stamp behind one they already saw, and
-        # racing_metrics aborts on the non-monotonic stamp (ADAPT-2085).
+        # roboracer_metrics aborts on the non-monotonic stamp (ADAPT-2085).
         # The backend's own state still resets; only the counter does not
         # go backwards.
         if self._held:
@@ -313,7 +314,7 @@ class RacingSimNode(Node):
         self._clock_publisher.publish(clock_message)
 
         # Each scan is labelled with the frame it was cast from: the exact
-        # one from base_link (racing_metrics' clearance is measured from
+        # one from base_link (roboracer_metrics' clearance is measured from
         # there), the noisy one from the laser mount, as a real lidar.
         ground_truth_scan = self._scan_message(
             stamp, "base_link", snapshot.scan, gym_angle_increment
@@ -454,7 +455,7 @@ def let_rclpy_own_sigint() -> None:
     a pybind11 call: ``take_message`` then fails to convert its argument
     with an already-pending Python error and surfaces as ``RuntimeError:
     Unable to convert call argument '0' to Python object``. Measured on
-    the support node and on ``racing_evaluation``; this node runs the
+    the support node and on ``roboracer_evaluation``; this node runs the
     same spin, and its non-zero exit would read as a physics failure
     rather than a shutdown race (SIMJAX-1110, BRINGUP-1070, EVAL-1050).
 

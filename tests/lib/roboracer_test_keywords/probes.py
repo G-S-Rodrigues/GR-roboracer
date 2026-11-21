@@ -1,7 +1,7 @@
 """Optional probes that ``run_scenario(probes=...)`` attaches to its driver.
 
 A probe is a thin rclpy subscriber around pure logic that lives in
-``scripts.pose_source_report`` and ``racing_evaluation.map_accuracy`` (both
+``scripts.pose_source_report`` and ``roboracer_evaluation.map_accuracy`` (both
 tier-1 tested). The wiring here has no tier-1 test; the benchmark's structural
 check fails a completed row whose probe heard nothing.
 
@@ -231,7 +231,7 @@ class LastMapProbe(_Probe):
 
     def grid(self):
         """The last map as a ``map_accuracy.Grid``; None if none arrived."""
-        from racing_evaluation.map_accuracy import grid_from_occupancy
+        from roboracer_evaluation.map_accuracy import grid_from_occupancy
 
         message = self.message
         if message is None:

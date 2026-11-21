@@ -2,14 +2,14 @@
 
 The same guard BRINGUP-1070 pins for the support node, in the second
 place it was measured to be needed: over SIM-5030's ten Spielberg laps
-the fixed support node died 0 times and `racing_evaluation_node` exited 1
+the fixed support node died 0 times and `roboracer_evaluation_node` exited 1
 on 3 of the 10, with the identical `take_message` traceback.
 """
 
 import signal
 
 import pytest
-from racing_evaluation import node as evaluation_node
+from roboracer_evaluation import node as evaluation_node
 
 TAKE_AFTER_SHUTDOWN = RuntimeError(
     "Unable to convert call argument '0' to Python object"

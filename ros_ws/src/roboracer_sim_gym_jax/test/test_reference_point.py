@@ -6,7 +6,7 @@ from f1tenth_gym_jax.envs.utils import Param
 
 URDF = (
     Path(__file__).resolve().parents[2]
-    / "racing_vehicle_description"
+    / "roboracer_vehicle_description"
     / "urdf"
     / "f1tenth.urdf"
 )

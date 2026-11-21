@@ -1,11 +1,11 @@
-#include "racing_recording/event_recorder.hpp"
+#include "roboracer_recording/event_recorder.hpp"
 
 #include <sstream>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
 
-namespace racing_recording {
+namespace roboracer_recording {
 namespace {
 
 constexpr std::int64_t nanoseconds_per_second = 1000000000;
@@ -127,4 +127,4 @@ const std::filesystem::path &EventRecorder::output_path() const {
     return output_path_;
 }
 
-}  // namespace racing_recording
+}  // namespace roboracer_recording

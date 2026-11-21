@@ -3,7 +3,7 @@
 #
 # One lap of the reference stack on ground truth at 1x while MOLA-LO's
 # lidar2d pipeline (config/localization/mola_lidar2d_pipeline.yaml) maps
-# beside it, through racing_bringup's mola_mapping.launch.py: it reads /scan
+# beside it, through roboracer_bringup's mola_mapping.launch.py: it reads /scan
 # and /odom and nothing from /ground_truth. The start is held; this script
 # waits for MOLA to subscribe /scan and publish, then calls the sim's
 # ~/reset, so MOLA's origin is the car's pose at t=0 (repo-gotchas #19). MOLA
@@ -122,12 +122,12 @@ stop_watchdog() {
     [ -z "$children" ] || kill $children 2>/dev/null || true
 }
 
-setsid ros2 launch racing_bringup sim_pure_pursuit.launch.py \
+setsid ros2 launch roboracer_bringup sim_pure_pursuit.launch.py \
     scenario:="$scenario" use_rviz:=false seed:="$seed" start_held:=true \
     time_scale:="$time_scale" recording_path:=log/mola_mapping.jsonl \
     >log/mola_mapping_launch.log 2>&1 &
 launch=$!
-setsid ros2 launch racing_bringup mola_mapping.launch.py \
+setsid ros2 launch roboracer_bringup mola_mapping.launch.py \
     simplemap_output:="$simplemap" >log/mola_mapping_mola.log 2>&1 &
 mola=$!
 # Each launch is its own session (setsid execs in place, so $! is its session
@@ -141,7 +141,7 @@ trap 'kill -TERM -- "-$mola" "-$launch" 2>/dev/null || true; sleep 5; kill -KILL
 # one T is taken at - then reset.
 first_stamp=0.0
 for _ in $(seq 1 120); do
-    ros2 service list 2>/dev/null | grep -q racing_sim/reset &&
+    ros2 service list 2>/dev/null | grep -q roboracer_sim/reset &&
         grep -q "Initial re-localization done" log/mola_mapping_mola.log &&
         break
     sleep 2
@@ -152,7 +152,7 @@ grep -q "Initial re-localization done" log/mola_mapping_mola.log
 # a stall would latch STALE_INPUT (gotcha #19).
 timeout "$lap_wait" ros2 topic echo --once \
     --qos-durability transient_local --qos-reliability reliable \
-    /scenario/metrics racing_interfaces/msg/ScenarioMetrics \
+    /scenario/metrics roboracer_interfaces/msg/ScenarioMetrics \
     >log/mola_mapping_metrics.txt &
 echo_pid=$!
 sleep 5
@@ -161,9 +161,9 @@ sleep 5
 # its clock at 0 and latches STALE (gotcha #19). A timeout fails the script.
 timeout 60 ros2 topic echo --once \
     --qos-durability transient_local --qos-reliability reliable \
-    /racing_safety_supervisor/clock_received rosgraph_msgs/msg/Clock \
+    /roboracer_safety_supervisor/clock_received rosgraph_msgs/msg/Clock \
     >log/mola_mapping_clock_received.txt
-ros2 service call /racing_sim/reset racing_interfaces/srv/Reset \
+ros2 service call /roboracer_sim/reset roboracer_interfaces/srv/Reset \
     "{seed: $seed, scenario_id: \"\"}" >log/mola_mapping_reset.log
 wait "$echo_pid"
 grep -E "lap_completed|lap_time|collision_count" log/mola_mapping_metrics.txt

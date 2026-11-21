@@ -75,7 +75,7 @@ def test_raceline_1010_mincurv_iqp_on_asymmetric_oval(tmp_path):
 
 def test_raceline_1020_env_has_no_ros():
     assert importlib.util.find_spec("rclpy") is None
-    assert importlib.util.find_spec("racing_common") is None
+    assert importlib.util.find_spec("roboracer_common") is None
 
 
 def test_raceline_1030_tum_column_order(tmp_path):

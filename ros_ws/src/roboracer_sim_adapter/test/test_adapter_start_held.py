@@ -16,13 +16,13 @@ import launch_testing.actions
 import pytest
 import rclpy
 from nav_msgs.msg import Odometry
-from racing_interfaces.srv import Reset
 from rclpy.qos import (
     DurabilityPolicy,
     HistoryPolicy,
     QoSProfile,
     ReliabilityPolicy,
 )
+from roboracer_interfaces.srv import Reset
 from rosgraph_msgs.msg import Clock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -80,7 +80,7 @@ class TestAdapterStartHeld(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         rclpy.init()
-        cls.node = rclpy.create_node("racing_sim_adapter_start_held_test")
+        cls.node = rclpy.create_node("roboracer_sim_adapter_start_held_test")
 
     @classmethod
     def tearDownClass(cls):
@@ -141,7 +141,7 @@ class TestAdapterStartHeld(unittest.TestCase):
 
         Without this, t=0 is wherever DDS discovery lands, and a reset issued
         once the graph is up rewinds a clock consumers already followed:
-        racing_metrics then aborts on a non-monotonic stamp.
+        roboracer_metrics then aborts on a non-monotonic stamp.
         """
         self._require_adapter()
         if not self._applicable("ADAPT-2080"):

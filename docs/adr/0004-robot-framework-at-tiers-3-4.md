@@ -31,9 +31,9 @@ leaving a green test in place. That is a failure mode an agent, or a hurried hum
 ## Decision
 
 **Robot Framework appears at tiers 3 and 4 only**: `tests/acceptance/racing.robot`, two cases,
-ACC-4010 and ACC-4020. Tier 3 is plain `pytest` over the same `racing_test_keywords` library.
+ACC-4010 and ACC-4020. Tier 3 is plain `pytest` over the same `roboracer_test_keywords` library.
 
-`tests/lib/racing_test_keywords/` is a **build item, not glue** — no mature ROS 2 keyword library for
+`tests/lib/roboracer_test_keywords/` is a **build item, not glue** — no mature ROS 2 keyword library for
 Robot Framework exists, so the `rclpy` wrapper had to be written. It is shared by tiers 3 and 4, and
 new capability goes into `scenario_runner`/`ros_helpers` first, because tier 3 exercises it directly
 and more cheaply than a `.robot` suite can.

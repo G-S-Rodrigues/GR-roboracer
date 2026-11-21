@@ -1,4 +1,4 @@
-#include "racing_controller_baseline/pure_pursuit.hpp"
+#include "roboracer_controller_baseline/pure_pursuit.hpp"
 
 #include <gtest/gtest.h>
 
@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace racing_controller_baseline {
+namespace roboracer_controller_baseline {
 namespace {
 
 constexpr double k_tolerance = 1.0e-9;
@@ -437,4 +437,4 @@ TEST(PurePursuitTest, PP1140ParseSpeedSourceAcceptsOnlyTheTwoNames) {
 }
 
 }  // namespace
-}  // namespace racing_controller_baseline
+}  // namespace roboracer_controller_baseline

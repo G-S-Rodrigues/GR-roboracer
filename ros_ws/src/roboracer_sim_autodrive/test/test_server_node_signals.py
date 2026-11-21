@@ -39,7 +39,7 @@ def _start(tmp_path, port):
     }
     params = tmp_path / "params.yaml"
     params.write_text(yaml.safe_dump({"/**": {"ros__parameters": parameters}}))
-    remaps = ["-r", "__ns:=/test_simad", "-r", "__node:=racing_sim"]
+    remaps = ["-r", "__ns:=/test_simad", "-r", "__node:=roboracer_sim"]
     for name in launch_support.ABSOLUTE_NAMES:
         remaps += ["-r", f"{name}:={launch_support.topic(name)}"]
     log = (tmp_path / "server.log").open("w")
@@ -47,7 +47,7 @@ def _start(tmp_path, port):
         [
             sys.executable,
             "-m",
-            "racing_sim_autodrive.server_node",
+            "roboracer_sim_autodrive.server_node",
             "--ros-args",
             *remaps,
             "--params-file",

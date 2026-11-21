@@ -21,7 +21,7 @@ from pathlib import Path
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPOSITORY_ROOT / "tests" / "lib"))
 
-from racing_test_keywords.scenario_runner import (  # noqa: E402
+from roboracer_test_keywords.scenario_runner import (  # noqa: E402
     DEFAULT_TIMEOUT_SECONDS,
     StartMissed,
     run_scenario,

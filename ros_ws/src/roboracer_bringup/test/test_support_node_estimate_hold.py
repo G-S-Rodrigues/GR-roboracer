@@ -20,7 +20,6 @@ import pytest
 import rclpy
 from geometry_msgs.msg import PoseWithCovarianceStamped, TransformStamped
 from nav_msgs.msg import Odometry
-from racing_bringup.support_node import SupportNode
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.qos import (
     DurabilityPolicy,
@@ -28,6 +27,7 @@ from rclpy.qos import (
     QoSProfile,
     ReliabilityPolicy,
 )
+from roboracer_bringup.support_node import SupportNode
 from tf2_ros import TransformBroadcaster
 
 REPOSITORY_ROOT = os.path.abspath(

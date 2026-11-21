@@ -1,8 +1,8 @@
 """SIM-3010: the safety supervisor clamps an excessive controller command
 before it reaches ``/drive``, in a live (not unit-tested) ROS graph.
 
-Launches only ``racing_safety_supervisor_node`` — SAFE-1010..1040
-(`racing_safety_supervisor/test/supervisor_test.cpp`) already exhaustively
+Launches only ``roboracer_safety_supervisor_node`` — SAFE-1010..1040
+(`roboracer_safety_supervisor/test/supervisor_test.cpp`) already exhaustively
 unit-test the clamp math itself. This test only proves that math is actually
 wired into a running node: a command published on ``/controller/drive``
 really does get clamped on the way to ``/drive`` and reported on
@@ -19,17 +19,17 @@ import launch_testing.actions
 import pytest
 import rclpy
 from ackermann_msgs.msg import AckermannDriveStamped
-from racing_interfaces.msg import SafetyStatus
-from racing_test_keywords.ros_helpers import wait_for_node
 from rclpy.qos import (
     DurabilityPolicy,
     HistoryPolicy,
     QoSProfile,
     ReliabilityPolicy,
 )
+from roboracer_interfaces.msg import SafetyStatus
+from roboracer_test_keywords.ros_helpers import wait_for_node
 
 VEHICLE_CONFIG = "config/vehicles/f1tenth_default.yaml"
-SUPERVISOR_NODE = "racing_safety_supervisor"
+SUPERVISOR_NODE = "roboracer_safety_supervisor"
 COMMAND_TOPIC = "/controller/drive"
 DRIVE_TOPIC = "/drive"
 STATUS_TOPIC = "/safety/status"
@@ -46,8 +46,8 @@ RELIABLE_QOS = QoSProfile(
 @pytest.mark.launch_test
 def generate_test_description():
     supervisor = launch_ros.actions.Node(
-        package="racing_safety_supervisor",
-        executable="racing_safety_supervisor_node",
+        package="roboracer_safety_supervisor",
+        executable="roboracer_safety_supervisor_node",
         parameters=[VEHICLE_CONFIG],
     )
     return launch.LaunchDescription(

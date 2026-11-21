@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from PIL import Image
-from racing_evaluation.map_accuracy import (
+from roboracer_evaluation.map_accuracy import (
     Grid,
     grid_from_occupancy,
     load_grid,

@@ -236,7 +236,7 @@ def clean_of(records) -> dict:
 
 
 def test_check_1851_the_cpu_probe_records_a_doubled_process(tmp_path) -> None:
-    from racing_test_keywords.probes import ProcessCpuProbe
+    from roboracer_test_keywords.probes import ProcessCpuProbe
 
     for pid in (11, 12):
         directory = tmp_path / str(pid)

@@ -1,7 +1,7 @@
 """The simulator contract both AutoDRIVE front ends publish.
 
-`ContractNode` is node `racing_sim`: the capability and vehicle parameters,
-the contract topics (`racing_sim_adapter/contract.hpp`), `/drive`,
+`ContractNode` is node `roboracer_sim`: the capability and vehicle parameters,
+the contract topics (`roboracer_sim_adapter/contract.hpp`), `/drive`,
 `~/reset` and `~/step_mode`, and `_publish` of one `bridge.Step`. What
 differs between the front ends is where a frame comes from (A: our
 Socket.IO server, `server_node`; B: the official devkit's ROS topics,
@@ -20,9 +20,6 @@ from ackermann_msgs.msg import AckermannDriveStamped
 from diagnostic_msgs.msg import DiagnosticStatus, KeyValue
 from geometry_msgs.msg import TransformStamped
 from nav_msgs.msg import Odometry
-from racing_common import CartesianPose, Track
-from racing_interfaces.msg import SimCounters, TrackRelativeState
-from racing_interfaces.srv import Reset, SetStepMode
 from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -33,11 +30,14 @@ from rclpy.qos import (
     ReliabilityPolicy,
 )
 from rclpy.time import Time
+from roboracer_common import CartesianPose, Track
+from roboracer_interfaces.msg import SimCounters, TrackRelativeState
+from roboracer_interfaces.srv import Reset, SetStepMode
 from sensor_msgs.msg import Imu, JointState, LaserScan
 from tf2_ros import TransformBroadcaster
 
-from racing_sim_autodrive import bridge, core
-from racing_sim_autodrive.capabilities import CAPABILITIES
+from roboracer_sim_autodrive import bridge, core
+from roboracer_sim_autodrive.capabilities import CAPABILITIES
 
 SENSOR_QOS = QoSProfile(
     history=HistoryPolicy.KEEP_LAST,
@@ -55,7 +55,7 @@ STATE_QOS = QoSProfile(
 SCAN_FRAME_ID = bridge.SCAN_FRAME_ID  # both scans, the contract name
 # The sim's `V1 Linear Acceleration` has no gravity (its z median is 0.001
 # m/s^2 over the committed recording); /imu reports the specific force (REP
-# 145), as the gym's /imu does (racing_sim_gym_jax/imu.py, the same 9.81).
+# 145), as the gym's /imu does (roboracer_sim_gym_jax/imu.py, the same 9.81).
 # Interim: +g on z, unrotated, exact only on the level (the body sits at a
 # constant 1.7-1.8 deg pitch). The 2026-11-05 ruling (SLAM part 5b) rotates g
 # into base_link by the frame's orientation, in core.py and devkit.py, and
@@ -78,10 +78,11 @@ def _quaternion_z(yaw: float) -> tuple[float, float]:
 
 
 class ContractNode(Node):
-    """Node `racing_sim`; subclasses add a frame source and `_build_session`."""
+    """Node `roboracer_sim`; subclasses add a frame source and
+    `_build_session`."""
 
     def __init__(self) -> None:
-        super().__init__("racing_sim")
+        super().__init__("roboracer_sim")
         for name, value in CAPABILITIES.items():
             self.declare_parameter(
                 name,
@@ -223,7 +224,7 @@ class ContractNode(Node):
         level, values = clamp.status()
         status = DiagnosticStatus()
         status.level = bytes([level])
-        status.name = "racing_sim: stamps"
+        status.name = "roboracer_sim: stamps"
         status.message = "stamps clamped" if level else "stamps rise"
         status.values = [
             KeyValue(

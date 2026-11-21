@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation     Tier 4 acceptance: black-box behaviour of the composed stack.
-Library           racing_test_keywords.keywords.RacingTestKeywords
+Library           roboracer_test_keywords.keywords.RacingTestKeywords
 
 *** Test Cases ***
 Vehicle Completes Baseline Lap Safely
@@ -17,7 +17,7 @@ Vehicle Completes Baseline Lap Safely
 
 Vehicle Stops When Track Limits Violated
     [Documentation]    ACC-4020. Forces the vehicle's perceived position
-    ...    off-track (see racing_test_keywords.scenario_runner) and checks
+    ...    off-track (see roboracer_test_keywords.scenario_runner) and checks
     ...    the supervisor's TRACK_LIMIT clamp stops it inside the complete
     ...    composed graph, not just the isolated node SIM-3010 covers.
     [Tags]    impl:controller=pure_pursuit    impl:safety=safety_supervisor

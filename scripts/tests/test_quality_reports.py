@@ -14,7 +14,7 @@ LIB_ROOT = Path(__file__).resolve().parents[2] / "tests" / "lib"
 if str(LIB_ROOT) not in sys.path:
     sys.path.insert(0, str(LIB_ROOT))
 
-from racing_test_keywords import report  # noqa: E402
+from roboracer_test_keywords import report  # noqa: E402
 
 
 @pytest.fixture

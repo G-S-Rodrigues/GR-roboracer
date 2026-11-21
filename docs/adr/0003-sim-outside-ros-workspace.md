@@ -9,7 +9,7 @@
 
 There are two ways to run this vehicle against `f1tenth_gym_jax`, and they want opposite things:
 
-- **`ros_ws/src/racing_sim_gym_jax`** — a ROS node stepping the env on a timer at the control
+- **`ros_ws/src/roboracer_sim_gym_jax`** — a ROS node stepping the env on a timer at the control
   period, inside a live DDS graph, so a human can watch it in RViz and so the rest of the graph
   experiences it the way it will experience real hardware. **It runs at real time by default**
   (ADR 0006 made the rate a `time_scale` parameter; this ADR originally said "bound to real time by
@@ -31,7 +31,7 @@ up its lockfile.
 `fast-sim` image with no ROS in it.** `ros_ws/` builds with `colcon` in `dev`, which has no CUDA.
 
 **The physics is not duplicated.** Both consume the same pinned `f1tenth_gym_jax` and `jax_pf`
-revisions, and both consume the *same compiled* `racing_common` — `fast-sim` mounts `dev`'s
+revisions, and both consume the *same compiled* `roboracer_common` — `fast-sim` mounts `dev`'s
 `build/`/`install/` read-only rather than growing a second Python implementation of Frenet
 conversion. There is one track model in this repository, in C++, with a pybind11 binding.
 
@@ -45,7 +45,7 @@ conversion. There is one track model in this repository, in C++, with a pybind11
   an import error far from its cause, and that test is what names it.
 - The golden baseline is produced by the GPU pipeline and asserted against by the ROS pipeline. That
   cross-check is only meaningful because the physics really is shared — and it has already earned its
-  keep: it is what exposed `racing_metrics` completing a lap at half distance.
+  keep: it is what exposed `roboracer_metrics` completing a lap at half distance.
 
 ## Why this is written down
 

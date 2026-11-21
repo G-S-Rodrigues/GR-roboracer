@@ -21,7 +21,7 @@ environment:
   version: v0
 parameters:
   num_beams: 64
-# The identity racing_metrics and racing_recording report for a run of this
+# The identity roboracer_metrics and roboracer_recording report for a run of this
 # scenario.
 metrics:
   scenario_id: porto

@@ -78,11 +78,11 @@ The `dev`/`fast-sim` split means a change to the pinned gym SHA rebuilds only `f
 `sim/` cannot accidentally acquire a ROS import — the interpreter it runs under has no ROS on it.
 
 The cost of the split is that anything wanting both ROS and JAX in one process has nowhere to run.
-That is deliberate: `racing_sim_gym_jax` is the single exception, and it runs in `dev` against a
+That is deliberate: `roboracer_sim_gym_jax` is the single exception, and it runs in `dev` against a
 CPU-resident env, which is why Step 9 carries a warm-up requirement rather than a GPU one.
 
 Anything wanting both ROS and CUDA now has a place, `gpu` (amendment 2026-10-25). ROS plus JAX is still
-only the `racing_sim_gym_jax` CPU exception, unchanged in `gpu`.
+only the `roboracer_sim_gym_jax` CPU exception, unchanged in `gpu`.
 
 ## Alternatives rejected
 

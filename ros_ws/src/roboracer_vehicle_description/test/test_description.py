@@ -94,7 +94,7 @@ def test_every_referenced_mesh_exists(urdf_path: Path) -> None:
         reference
         for reference in references
         if not (
-            PACKAGE_ROOT / reference.split("racing_vehicle_description/")[-1]
+            PACKAGE_ROOT / reference.split("roboracer_vehicle_description/")[-1]
         ).is_file()
     )
     assert missing == [], f"URDF references meshes that do not exist: {missing}"

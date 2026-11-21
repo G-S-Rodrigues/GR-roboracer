@@ -1,4 +1,4 @@
-#include "racing_common/track.hpp"
+#include "roboracer_common/track.hpp"
 
 #include <gtest/gtest.h>
 
@@ -16,8 +16,8 @@ std::filesystem::path unsupported_track_path() {
 }
 
 TEST(TrackTest, Common1010FrenetCartesianRoundTrip) {
-    const auto track = racing_common::Track::from_yaml(track_path());
-    const racing_common::FrenetPoint original{5.0, 0.75, -0.2};
+    const auto track = roboracer_common::Track::from_yaml(track_path());
+    const roboracer_common::FrenetPoint original{5.0, 0.75, -0.2};
 
     const auto pose = track.to_cartesian(original);
     const auto actual = track.to_frenet(pose);
@@ -28,7 +28,7 @@ TEST(TrackTest, Common1010FrenetCartesianRoundTrip) {
 }
 
 TEST(TrackTest, Common1020CurvatureMatchesAnalyticCircle) {
-    const auto track = racing_common::Track::from_yaml(track_path());
+    const auto track = roboracer_common::Track::from_yaml(track_path());
 
     EXPECT_NEAR(track.curvature_at(0.0), 0.1, 1e-12);
     EXPECT_NEAR(track.curvature_at(17.0), 0.1, 1e-12);
@@ -36,7 +36,7 @@ TEST(TrackTest, Common1020CurvatureMatchesAnalyticCircle) {
 }
 
 TEST(TrackTest, Common1030ExactBoundaryIncludesVehicleEnvelope) {
-    const auto track = racing_common::Track::from_yaml(track_path());
+    const auto track = roboracer_common::Track::from_yaml(track_path());
 
     EXPECT_TRUE(track.is_inside({0.0, 1.5, 0.0}, 0.5));
     EXPECT_FALSE(track.is_inside({0.0, 1.500001, 0.0}, 0.5));
@@ -45,7 +45,7 @@ TEST(TrackTest, Common1030ExactBoundaryIncludesVehicleEnvelope) {
 }
 
 TEST(TrackTest, Common1035LengthIsTheClosedCenterlinePerimeter) {
-    const auto track = racing_common::Track::from_yaml(track_path());
+    const auto track = roboracer_common::Track::from_yaml(track_path());
 
     // Eight equally spaced points on a radius-10 circle: the centerline is the
     // inscribed octagon, 8 * 2 * 10 * sin(pi/8), NOT the circle's 2*pi*10. A
@@ -54,11 +54,11 @@ TEST(TrackTest, Common1035LengthIsTheClosedCenterlinePerimeter) {
 }
 
 TEST(TrackTest, Common1040LoadsAndValidatesCanonicalYaml) {
-    EXPECT_NO_THROW(racing_common::Track::from_yaml(track_path()));
-    EXPECT_THROW(racing_common::Track::from_yaml(unsupported_track_path()),
+    EXPECT_NO_THROW(roboracer_common::Track::from_yaml(track_path()));
+    EXPECT_THROW(roboracer_common::Track::from_yaml(unsupported_track_path()),
                  std::runtime_error);
-    EXPECT_THROW(racing_common::Track::from_yaml(track_path().parent_path() /
-                                                 "missing-track.yaml"),
+    EXPECT_THROW(roboracer_common::Track::from_yaml(track_path().parent_path() /
+                                                    "missing-track.yaml"),
                  std::runtime_error);
 }
 
@@ -69,7 +69,7 @@ TEST(TrackTest, Common1070SpielbergLengthMatchesItsCenterline) {
     // (864 points, summed including the closing segment); the CSV carries no
     // s column of its own. A conversion that dropped, reordered or
     // duplicated a point moves this.
-    const auto track = racing_common::Track::from_yaml(
+    const auto track = roboracer_common::Track::from_yaml(
         std::filesystem::path{RACING_COMMON_SPIELBERG_TRACK});
 
     EXPECT_NEAR(track.length(), 343.3226169, 1e-6);

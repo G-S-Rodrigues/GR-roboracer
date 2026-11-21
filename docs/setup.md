@@ -66,8 +66,8 @@ The output must end with `GPU-3010 PASS`. The `gpu` service keeps its own build 
 - **`vehicle file not found: config/vehicles/f1tenth_default.yaml`.** The launch was started
   outside `/ws`. `cd /ws` and launch again.
 - **Impossible message rates, or a stop latched before your run began.** A previous launch is still
-  alive on the same `ROS_DOMAIN_ID`. List what is running with `ps aux | grep -E 'install/racing_|ros2 launch'`,
-  then stop only those processes, for example `pkill -f 'install/racing_'` and then
+  alive on the same `ROS_DOMAIN_ID`. List what is running with `ps aux | grep -E 'install/roboracer_|ros2 launch'`,
+  then stop only those processes, for example `pkill -f 'install/roboracer_'` and then
   `pkill -f 'ros2 launch'` from inside the container. Nodes can show in `ros2 node list` for a few
   seconds after they exit.
 - **`colcon build` fails with `No rule to make target '/opt/ros/jazzy/lib/...so'` after an image

@@ -8,9 +8,9 @@ session -- run it after any urdf/mesh edit.
 
 Usage (from repo root, via uv so numpy/matplotlib are not system-wide):
     uv run --with numpy --with matplotlib python3 \\
-        ros_ws/src/racing_vehicle_description/scripts/render_urdf.py \\
-        ros_ws/src/racing_vehicle_description/urdf/f1tenth.urdf \\
-        ros_ws/src/racing_vehicle_description \\
+        ros_ws/src/roboracer_vehicle_description/scripts/render_urdf.py \\
+        ros_ws/src/roboracer_vehicle_description/urdf/f1tenth.urdf \\
+        ros_ws/src/roboracer_vehicle_description \\
         /tmp/render.png [--elev E] [--azim A]
 
 Useful views: top-down proportions are --elev 90 --azim -90; a three-quarter
@@ -138,7 +138,7 @@ def main():
         if mesh is None:
             continue
         mesh_path = mesh.get("filename").replace(
-            "package://racing_vehicle_description/", ""
+            "package://roboracer_vehicle_description/", ""
         )
         scale = [float(v) for v in mesh.get("scale", "1 1 1").split()]
         full_path = mesh_root / mesh_path

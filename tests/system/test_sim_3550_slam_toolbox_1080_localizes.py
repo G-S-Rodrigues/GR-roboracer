@@ -20,14 +20,14 @@ import dataclasses
 from pathlib import Path
 
 import yaml
-from racing_evaluation.map_accuracy import load_grid, map_to_wall
-from racing_test_keywords.probes import LastMapProbe
-from racing_test_keywords.report import (
+from roboracer_evaluation.map_accuracy import load_grid, map_to_wall
+from roboracer_test_keywords.probes import LastMapProbe
+from roboracer_test_keywords.report import (
     catastrophic,
     catastrophic_violations,
     write_report,
 )
-from racing_test_keywords.scenario_runner import run_scenario
+from roboracer_test_keywords.scenario_runner import run_scenario
 
 from scripts.compare_localization import (
     compare_localization,

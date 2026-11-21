@@ -143,7 +143,7 @@ FIXTURE = (
     REPO_ROOT
     / "ros_ws"
     / "src"
-    / "racing_sim_autodrive"
+    / "roboracer_sim_autodrive"
     / "test"
     / "fixtures"
     / "porto_stream.jsonl.gz"
@@ -441,19 +441,19 @@ def test_check_1790_vehicle_file_states_the_autodrive_car() -> None:
     def read(name: str) -> float:
         return float(values[name]["value"])
 
-    sim = _node(VEHICLE_YAML, "racing_sim")
+    sim = _node(VEHICLE_YAML, "roboracer_sim")
     assert (sim["laser_x"], sim["laser_y"], sim["laser_yaw"]) == (
         read("lidar_x_m"),
         read("lidar_y_m"),
         read("lidar_yaw_rad"),
     )
-    controller = _node(VEHICLE_YAML, "racing_controller_baseline")
-    supervisor = _node(VEHICLE_YAML, "racing_safety_supervisor")
+    controller = _node(VEHICLE_YAML, "roboracer_controller_baseline")
+    supervisor = _node(VEHICLE_YAML, "roboracer_safety_supervisor")
     assert controller["wheelbase"] == read("wheelbase_table_m")
     assert supervisor["vehicle_half_width"] == read("half_width_m")
     assert supervisor["maximum_steering_angle"] == read("steering_limit_rad")
-    default_controller = _node(DEFAULT_YAML, "racing_controller_baseline")
-    default_supervisor = _node(DEFAULT_YAML, "racing_safety_supervisor")
+    default_controller = _node(DEFAULT_YAML, "roboracer_controller_baseline")
+    default_supervisor = _node(DEFAULT_YAML, "roboracer_safety_supervisor")
     for key in (
         "maximum_speed",
         "maximum_acceleration",
@@ -462,7 +462,7 @@ def test_check_1790_vehicle_file_states_the_autodrive_car() -> None:
         assert supervisor[key] == default_supervisor[key], key
     assert controller["maximum_speed"] == default_controller["maximum_speed"]
     assert supervisor["stale_input_timeout_ms"] == 200
-    for node in ("racing_metrics", "racing_recording"):
+    for node in ("roboracer_metrics", "roboracer_recording"):
         version = _node(VEHICLE_YAML, node)["vehicle_parameter_version"]
         assert version == "autodrive-roboracer-v2", node
 
@@ -504,7 +504,7 @@ def test_check_2488_stale_input_timeout_is_per_platform() -> None:
     vehicles = REPO_ROOT / "config" / "vehicles"
     for name in ("autodrive_roboracer", "autodrive_roboracer_fast"):
         path = vehicles / f"{name}.yaml"
-        node = _node(path, "racing_safety_supervisor")
+        node = _node(path, "roboracer_safety_supervisor")
         assert node["stale_input_timeout_ms"] == 200, name
         lines = path.read_text().splitlines()
         index = next(
@@ -519,7 +519,7 @@ def test_check_2488_stale_input_timeout_is_per_platform() -> None:
             block.append(line)
         assert "call #27" in " ".join(block), name
     for name in ("f1tenth_default", "f1tenth_gym_limits"):
-        node = _node(vehicles / f"{name}.yaml", "racing_safety_supervisor")
+        node = _node(vehicles / f"{name}.yaml", "roboracer_safety_supervisor")
         assert node["stale_input_timeout_ms"] == 100, name
 
 
@@ -539,7 +539,7 @@ def test_check_1795_autodrive_wheelbase_is_the_specification() -> None:
     spec = read("wheelbase_table_m")
     prefab = read("wheelbase_prefab_field_mm") / 1000
     assert spec == pytest.approx(prefab, abs=1e-12)
-    controller = _node(VEHICLE_YAML, "racing_controller_baseline")
+    controller = _node(VEHICLE_YAML, "roboracer_controller_baseline")
     assert controller["wheelbase"] == spec
     dynamics = yaml.safe_load((VEHICLE_DIR / "tum_mintime.yaml").read_text())
     assert dynamics["wheelbase_rear"] == read("com_x_lr_m")
@@ -590,14 +590,14 @@ def test_check_2605_wheel_speed_is_the_encoder_delta_over_lap_time() -> None:
     """CHECK-2605: wheel speed = mean encoder angle delta x r / lap-time dt
     (gotcha 35: never the receive time). None on dt <= 0 (a lap-line reset)
     and on a backward angle (the encoders zero on a reset), never a negative
-    speed. It equals `racing_sim_autodrive.core.encoder_speed` on every
+    speed. It equals `roboracer_sim_autodrive.core.encoder_speed` on every
     fixture pair: the tool is stdlib-only and duplicates those 8 lines, and
     this is what stops the copy drifting. Hand oracle: frames 300 -> 301,
     1.0521 rad mean in 0.062 s is 1.0012 m/s."""
     import dataclasses
     from types import SimpleNamespace
 
-    from racing_sim_autodrive import core
+    from roboracer_sim_autodrive import core
 
     tool = _tool()
     samples = _samples(tool)

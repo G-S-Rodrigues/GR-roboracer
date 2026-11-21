@@ -4,11 +4,11 @@
 #include <iomanip>
 #include <memory>
 #include <nav_msgs/msg/odometry.hpp>
-#include <racing_interfaces/msg/localization_error.hpp>
-#include <racing_interfaces/msg/safety_status.hpp>
-#include <racing_interfaces/msg/scenario_metrics.hpp>
-#include <racing_interfaces/msg/track_relative_state.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <roboracer_interfaces/msg/localization_error.hpp>
+#include <roboracer_interfaces/msg/safety_status.hpp>
+#include <roboracer_interfaces/msg/scenario_metrics.hpp>
+#include <roboracer_interfaces/msg/track_relative_state.hpp>
 #include <sstream>
 #include <std_srvs/srv/trigger.hpp>
 #include <stdexcept>
@@ -16,9 +16,9 @@
 #include <string_view>
 #include <utility>
 
-#include "racing_recording/event_recorder.hpp"
+#include "roboracer_recording/event_recorder.hpp"
 
-namespace racing_recording {
+namespace roboracer_recording {
 namespace {
 
 constexpr auto ground_truth_odometry_topic = "/ground_truth/odom";
@@ -99,7 +99,7 @@ std::string pose_payload(const nav_msgs::msg::Odometry &message) {
 }
 
 std::string localization_error_payload(
-    const racing_interfaces::msg::LocalizationError &message) {
+    const roboracer_interfaces::msg::LocalizationError &message) {
     std::ostringstream output;
     output << "{\"source\":\"" << escape_json(message.source)
            << "\",\"estimate_topic\":\"" << escape_json(message.estimate_topic)
@@ -118,7 +118,7 @@ std::string localization_error_payload(
 }
 
 std::string state_payload(
-    const racing_interfaces::msg::TrackRelativeState &message) {
+    const roboracer_interfaces::msg::TrackRelativeState &message) {
     std::ostringstream output;
     output << std::setprecision(17) << "{\"source\":\""
            << escape_json(message.source) << "\",\"s\":" << message.s
@@ -129,7 +129,7 @@ std::string state_payload(
 }
 
 std::string safety_payload(
-    const racing_interfaces::msg::SafetyStatus &message) {
+    const roboracer_interfaces::msg::SafetyStatus &message) {
     std::ostringstream output;
     output << "{\"source\":\"" << escape_json(message.source)
            << "\",\"active_clamps\":" << message.active_clamps
@@ -139,7 +139,7 @@ std::string safety_payload(
 }
 
 std::string metrics_payload(
-    const racing_interfaces::msg::ScenarioMetrics &message) {
+    const roboracer_interfaces::msg::ScenarioMetrics &message) {
     std::ostringstream output;
     output << std::setprecision(17) << "{\"source\":\""
            << escape_json(message.source) << "\",\"scenario_id\":\""
@@ -167,7 +167,7 @@ std::string metrics_payload(
 
 class RecordingNode : public rclcpp::Node {
    public:
-    RecordingNode() : Node("racing_recording") {
+    RecordingNode() : Node("roboracer_recording") {
         const auto seed = declare_parameter<std::int64_t>("seed", 42);
         const auto timestep_ratio =
             declare_parameter<std::int64_t>("timestep_ratio", 1);
@@ -194,7 +194,7 @@ class RecordingNode : public rclcpp::Node {
         manifest.platform =
             declare_parameter("platform", std::string{"unknown"});
         const auto output_path = declare_parameter(
-            "output_path", std::string{"/tmp/racing_run.jsonl"});
+            "output_path", std::string{"/tmp/roboracer_run.jsonl"});
         recorder_ =
             std::make_unique<EventRecorder>(output_path, std::move(manifest));
 
@@ -208,38 +208,39 @@ class RecordingNode : public rclcpp::Node {
                         message_timestamp(*message), drive_payload(*message));
                 });
         state_subscription_ =
-            create_subscription<racing_interfaces::msg::TrackRelativeState>(
+            create_subscription<roboracer_interfaces::msg::TrackRelativeState>(
                 "/ground_truth/track_relative_state",
                 rclcpp::QoS(10).reliable(),
-                [this](const racing_interfaces::msg::TrackRelativeState::
+                [this](const roboracer_interfaces::msg::TrackRelativeState::
                            ConstSharedPtr &message) {
                     recorder_->record(
                         "/ground_truth/track_relative_state",
-                        "racing_interfaces/msg/TrackRelativeState",
+                        "roboracer_interfaces/msg/TrackRelativeState",
                         message_timestamp(*message), state_payload(*message));
                 });
         safety_subscription_ =
-            create_subscription<racing_interfaces::msg::SafetyStatus>(
+            create_subscription<roboracer_interfaces::msg::SafetyStatus>(
                 "/safety/status", rclcpp::QoS(10).reliable(),
-                [this](
-                    const racing_interfaces::msg::SafetyStatus::ConstSharedPtr
-                        &message) {
-                    recorder_->record(
-                        "/safety/status", "racing_interfaces/msg/SafetyStatus",
-                        message_timestamp(*message), safety_payload(*message));
+                [this](const roboracer_interfaces::msg::SafetyStatus::
+                           ConstSharedPtr &message) {
+                    recorder_->record("/safety/status",
+                                      "roboracer_interfaces/msg/SafetyStatus",
+                                      message_timestamp(*message),
+                                      safety_payload(*message));
                 });
-        metrics_subscription_ = create_subscription<
-            racing_interfaces::msg::ScenarioMetrics>(
-            "/scenario/metrics", rclcpp::QoS(1).reliable().transient_local(),
-            [this](const racing_interfaces::msg::ScenarioMetrics::ConstSharedPtr
-                       &message) {
-                recorder_->record("/scenario/metrics",
-                                  "racing_interfaces/msg/ScenarioMetrics",
-                                  message_timestamp(*message),
-                                  metrics_payload(*message));
-                recorder_->flush();
-            });
-        // The estimate and error streams racing_evaluation scores, plus the
+        metrics_subscription_ =
+            create_subscription<roboracer_interfaces::msg::ScenarioMetrics>(
+                "/scenario/metrics",
+                rclcpp::QoS(1).reliable().transient_local(),
+                [this](const roboracer_interfaces::msg::ScenarioMetrics::
+                           ConstSharedPtr &message) {
+                    recorder_->record(
+                        "/scenario/metrics",
+                        "roboracer_interfaces/msg/ScenarioMetrics",
+                        message_timestamp(*message), metrics_payload(*message));
+                    recorder_->flush();
+                });
+        // The estimate and error streams roboracer_evaluation scores, plus the
         // ground truth it scores against: enough for
         // scripts/compare_localization.py to rescore a run offline.
         const auto estimate_topic = declare_parameter(
@@ -252,14 +253,15 @@ class RecordingNode : public rclcpp::Node {
                 subscribe_pose(estimate_topic, rclcpp::QoS(10).best_effort());
         }
         error_subscription_ =
-            create_subscription<racing_interfaces::msg::LocalizationError>(
+            create_subscription<roboracer_interfaces::msg::LocalizationError>(
                 "/evaluation/localization_error", rclcpp::QoS(10).reliable(),
-                [this](const racing_interfaces::msg::LocalizationError::
+                [this](const roboracer_interfaces::msg::LocalizationError::
                            ConstSharedPtr &message) {
-                    recorder_->record("/evaluation/localization_error",
-                                      "racing_interfaces/msg/LocalizationError",
-                                      message_timestamp(*message),
-                                      localization_error_payload(*message));
+                    recorder_->record(
+                        "/evaluation/localization_error",
+                        "roboracer_interfaces/msg/LocalizationError",
+                        message_timestamp(*message),
+                        localization_error_payload(*message));
                 });
         flush_service_ = create_service<std_srvs::srv::Trigger>(
             "~/flush",
@@ -297,26 +299,26 @@ class RecordingNode : public rclcpp::Node {
     std::unique_ptr<EventRecorder> recorder_;
     rclcpp::Subscription<ackermann_msgs::msg::AckermannDriveStamped>::SharedPtr
         drive_subscription_;
-    rclcpp::Subscription<racing_interfaces::msg::TrackRelativeState>::SharedPtr
-        state_subscription_;
-    rclcpp::Subscription<racing_interfaces::msg::SafetyStatus>::SharedPtr
+    rclcpp::Subscription<roboracer_interfaces::msg::TrackRelativeState>::
+        SharedPtr state_subscription_;
+    rclcpp::Subscription<roboracer_interfaces::msg::SafetyStatus>::SharedPtr
         safety_subscription_;
-    rclcpp::Subscription<racing_interfaces::msg::ScenarioMetrics>::SharedPtr
+    rclcpp::Subscription<roboracer_interfaces::msg::ScenarioMetrics>::SharedPtr
         metrics_subscription_;
     rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr
         truth_subscription_;
     rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr
         estimate_subscription_;
-    rclcpp::Subscription<racing_interfaces::msg::LocalizationError>::SharedPtr
-        error_subscription_;
+    rclcpp::Subscription<roboracer_interfaces::msg::LocalizationError>::
+        SharedPtr error_subscription_;
     rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr flush_service_;
 };
 
-}  // namespace racing_recording
+}  // namespace roboracer_recording
 
 int main(int argc, char **argv) {
     rclcpp::init(argc, argv);
-    rclcpp::spin(std::make_shared<racing_recording::RecordingNode>());
+    rclcpp::spin(std::make_shared<roboracer_recording::RecordingNode>());
     rclcpp::shutdown();
     return 0;
 }

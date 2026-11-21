@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-from racing_test_keywords.scenario_runner import (
+from roboracer_test_keywords.scenario_runner import (
     REPOSITORY_ROOT,
     read_host_load,
 )
@@ -18,7 +18,7 @@ def stale_input_timeout_s(vehicle: str | Path) -> float:
     if not path.is_absolute():
         path = REPOSITORY_ROOT / path
     params = yaml.safe_load(path.read_text())
-    supervisor = params["racing_safety_supervisor"]["ros__parameters"]
+    supervisor = params["roboracer_safety_supervisor"]["ros__parameters"]
     return supervisor["stale_input_timeout_ms"] / 1000.0
 
 

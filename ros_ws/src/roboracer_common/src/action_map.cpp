@@ -1,6 +1,6 @@
-#include "racing_common/action_map.hpp"
+#include "roboracer_common/action_map.hpp"
 
-namespace racing_common {
+namespace roboracer_common {
 
 std::array<double, 2> apply_drive_command(const DriveCommand &command,
                                           const EnvActionSpec &spec) {
@@ -13,4 +13,4 @@ std::array<double, 2> apply_drive_command(const DriveCommand &command,
     return {steering, longitudinal};
 }
 
-}  // namespace racing_common
+}  // namespace roboracer_common

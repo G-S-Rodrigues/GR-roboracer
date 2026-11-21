@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(racing_interfaces)
+project(roboracer_interfaces)
 
 # This package compiles generated rosidl sources only. Do not feed those
 # generator-owned files to the workspace's clang-tidy naming rules.

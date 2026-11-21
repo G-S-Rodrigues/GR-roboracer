@@ -1,7 +1,7 @@
 """DESC-2010: robot_state_publisher takes the AutoDRIVE URDF; TF is right.
 
 Reads the URDF through the package's own urdf/descriptions.yaml (not
-racing_bringup: that would close a colcon dependency cycle).
+roboracer_bringup: that would close a colcon dependency cycle).
 """
 
 import time
@@ -19,7 +19,7 @@ from ament_index_python.packages import get_package_share_directory
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from tf2_ros import Buffer, TransformListener
 
-SHARE = Path(get_package_share_directory("racing_vehicle_description"))
+SHARE = Path(get_package_share_directory("roboracer_vehicle_description"))
 MAPPING = yaml.safe_load((SHARE / "urdf" / "descriptions.yaml").read_text())
 URDF = SHARE / "urdf" / MAPPING["autodrive_roboracer"]
 

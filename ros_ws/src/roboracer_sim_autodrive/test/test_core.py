@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from racing_sim_autodrive import control, core, lidar  # noqa: F401
+from roboracer_sim_autodrive import control, core, lidar  # noqa: F401
 
 REPO = Path(__file__).resolve().parents[4]
 FIXTURE = Path(__file__).parent / "fixtures" / "porto_stream.jsonl.gz"
@@ -51,8 +51,9 @@ def _encode_lidar(values):
 def test_simad_1010_core_imports_without_rclpy():
     """SIMAD-1010: the modules import with no rclpy; CartesianPose is there."""
     code = (
-        "import sys, racing_sim_autodrive.core, racing_sim_autodrive.lidar, "
-        "racing_sim_autodrive.control; "
+        "import sys, roboracer_sim_autodrive.core, "
+        "roboracer_sim_autodrive.lidar, "
+        "roboracer_sim_autodrive.control; "
         "assert not any(m.startswith('rclpy') for m in sys.modules)"
     )
     result = subprocess.run(

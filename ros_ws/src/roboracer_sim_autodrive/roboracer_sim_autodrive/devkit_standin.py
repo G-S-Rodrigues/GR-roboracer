@@ -32,7 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
-from racing_sim_autodrive import core, replay
+from roboracer_sim_autodrive import core, replay
 
 __all__ = [
     "DevkitValues",

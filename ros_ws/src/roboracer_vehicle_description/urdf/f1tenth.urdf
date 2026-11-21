@@ -63,7 +63,7 @@
   <link name="rear_axle">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/chassis.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/chassis.stl"/>
       </geometry>
       <material name="chassis_grey"/>
     </visual>
@@ -77,7 +77,7 @@
   <link name="jetson_board">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/jetson_board.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/jetson_board.stl"/>
       </geometry>
       <material name="jetson_green"/>
     </visual>
@@ -90,7 +90,7 @@
   <link name="battery_pack">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/battery_pack.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/battery_pack.stl"/>
       </geometry>
       <material name="battery_black"/>
     </visual>
@@ -103,7 +103,7 @@
   <link name="camera">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/camera_box.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/camera_box.stl"/>
       </geometry>
       <material name="camera_dark"/>
     </visual>
@@ -117,7 +117,7 @@
     <visual>
       <origin xyz="0 0 0.0225" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/left_wheel.stl" scale="1.16 1.16 1"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/left_wheel.stl" scale="1.16 1.16 1"/>
       </geometry>
       <material name="wheel_black"/>
     </visual>
@@ -132,7 +132,7 @@
     <visual>
       <origin xyz="0 0 -0.0225" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/right_wheel.stl" scale="1.16 1.16 1"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/right_wheel.stl" scale="1.16 1.16 1"/>
       </geometry>
       <material name="wheel_black"/>
     </visual>
@@ -146,7 +146,7 @@
   <link name="motor_left">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/motor_left.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/motor_left.stl"/>
       </geometry>
       <material name="motor_metal"/>
     </visual>
@@ -159,7 +159,7 @@
   <link name="motor_right">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/motor_right.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/motor_right.stl"/>
       </geometry>
       <material name="motor_metal"/>
     </visual>
@@ -172,7 +172,7 @@
   <link name="rear_suspension_left">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/rear_susp_left.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/rear_susp_left.stl"/>
       </geometry>
       <material name="suspension_blue"/>
     </visual>
@@ -185,7 +185,7 @@
   <link name="rear_suspension_right">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/rear_susp_right.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/rear_susp_right.stl"/>
       </geometry>
       <material name="suspension_blue"/>
     </visual>
@@ -198,7 +198,7 @@
   <link name="rear_shock_left">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/rear_shock_left.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/rear_shock_left.stl"/>
       </geometry>
       <material name="mount_grey"/>
     </visual>
@@ -211,7 +211,7 @@
   <link name="rear_shock_right">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/rear_shock_right.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/rear_shock_right.stl"/>
       </geometry>
       <material name="mount_grey"/>
     </visual>
@@ -224,7 +224,7 @@
   <link name="rear_hub_left">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/rear_hub_left.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/rear_hub_left.stl"/>
       </geometry>
       <material name="mount_grey"/>
     </visual>
@@ -237,7 +237,7 @@
   <link name="rear_hub_right">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/rear_hub_right.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/rear_hub_right.stl"/>
       </geometry>
       <material name="mount_grey"/>
     </visual>
@@ -265,7 +265,7 @@
     <visual>
       <origin xyz="0 0 0.0225" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/left_wheel.stl" scale="1.16 1.16 1"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/left_wheel.stl" scale="1.16 1.16 1"/>
       </geometry>
       <material name="wheel_black"/>
     </visual>
@@ -280,7 +280,7 @@
     <visual>
       <origin xyz="0 0 -0.0225" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/right_wheel.stl" scale="1.16 1.16 1"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/right_wheel.stl" scale="1.16 1.16 1"/>
       </geometry>
       <material name="wheel_black"/>
     </visual>
@@ -294,7 +294,7 @@
   <link name="front_suspension_left">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/front_susp_left.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/front_susp_left.stl"/>
       </geometry>
       <material name="suspension_blue"/>
     </visual>
@@ -307,7 +307,7 @@
   <link name="front_suspension_right">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/front_susp_right.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/front_susp_right.stl"/>
       </geometry>
       <material name="suspension_blue"/>
     </visual>
@@ -320,7 +320,7 @@
   <link name="front_shock_left">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/front_shock_left.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/front_shock_left.stl"/>
       </geometry>
       <material name="mount_grey"/>
     </visual>
@@ -333,7 +333,7 @@
   <link name="front_shock_right">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/front_shock_right.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/front_shock_right.stl"/>
       </geometry>
       <material name="mount_grey"/>
     </visual>
@@ -346,7 +346,7 @@
   <link name="front_hub_left">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/front_hub_left.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/front_hub_left.stl"/>
       </geometry>
       <material name="mount_grey"/>
     </visual>
@@ -359,7 +359,7 @@
   <link name="front_hub_right">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/front_hub_right.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/front_hub_right.stl"/>
       </geometry>
       <material name="mount_grey"/>
     </visual>
@@ -373,7 +373,7 @@
     <visual>
       <origin xyz="0 0 0.0065" rpy="0 0 0"/>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/hokuyo.stl"
+        <mesh filename="package://roboracer_vehicle_description/meshes/hokuyo.stl"
                scale="1 1 1"/>
       </geometry>
       <material name="laser_grey"/>

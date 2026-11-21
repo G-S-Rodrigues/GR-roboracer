@@ -29,17 +29,17 @@ import launch_ros.actions
 import launch_testing
 import launch_testing.actions
 import pytest
-import racing_common
 import rclpy
+import roboracer_common
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from nav_msgs.msg import Odometry
-from racing_interfaces.msg import LocalizationError
 from rclpy.qos import (
     DurabilityPolicy,
     HistoryPolicy,
     QoSProfile,
     ReliabilityPolicy,
 )
+from roboracer_interfaces.msg import LocalizationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import graph_isolation  # noqa: E402
@@ -66,8 +66,8 @@ RELIABLE_QOS = QoSProfile(
 @pytest.mark.launch_test
 def generate_test_description():
     evaluation = launch_ros.actions.Node(
-        package="racing_evaluation",
-        executable="racing_evaluation_node",
+        package="roboracer_evaluation",
+        executable="roboracer_evaluation_node",
         name=EVALUATOR_NAME,
         namespace=EVALUATOR_NAMESPACE,
         remappings=[
@@ -105,7 +105,7 @@ class TestEvaluationNodePose(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         rclpy.init()
-        cls.node = rclpy.create_node("racing_evaluation_pose_test")
+        cls.node = rclpy.create_node("roboracer_evaluation_pose_test")
         cls.received = []
         cls.node.create_subscription(
             LocalizationError, ERROR_TOPIC, cls.received.append, RELIABLE_QOS
@@ -144,14 +144,18 @@ class TestEvaluationNodePose(unittest.TestCase):
         while time.monotonic() < settle:
             rclpy.spin_once(self.node, timeout_sec=0.05)
 
-        track = racing_common.Track.from_yaml(TRACK)
+        track = roboracer_common.Track.from_yaml(TRACK)
         samples = 50
         for index in range(samples):
             stamp = 1.0 + index * PERIOD
             # Inside the octagon's first edge, as in EVAL-2010.
             s = 1.0 + 0.02 * index
-            on_line = track.to_cartesian(racing_common.FrenetPoint(s, 0.0, 0.0))
-            left = track.to_cartesian(racing_common.FrenetPoint(s, OFFSET, 0.0))
+            on_line = track.to_cartesian(
+                roboracer_common.FrenetPoint(s, 0.0, 0.0)
+            )
+            left = track.to_cartesian(
+                roboracer_common.FrenetPoint(s, OFFSET, 0.0)
+            )
             odometry = Odometry()
             _stamp(odometry, stamp)
             _set_pose(odometry.pose.pose, on_line.x, on_line.y, on_line.psi)

@@ -3,7 +3,7 @@
 import signal
 
 import pytest
-from racing_bringup import support_node
+from roboracer_bringup import support_node
 
 TAKE_AFTER_SHUTDOWN = RuntimeError(
     "Unable to convert call argument '0' to Python object"

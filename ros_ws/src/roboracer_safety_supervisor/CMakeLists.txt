@@ -1,11 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(racing_safety_supervisor)
+project(roboracer_safety_supervisor)
 
 find_package(ackermann_msgs REQUIRED)
 find_package(ament_cmake REQUIRED)
 find_package(nav_msgs REQUIRED)
-find_package(racing_common REQUIRED)
-find_package(racing_interfaces REQUIRED)
+find_package(roboracer_common REQUIRED)
+find_package(roboracer_interfaces REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rosgraph_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
@@ -17,13 +17,13 @@ target_include_directories(${PROJECT_NAME}
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>
 )
-target_link_libraries(${PROJECT_NAME} PUBLIC racing_common::racing_common)
+target_link_libraries(${PROJECT_NAME} PUBLIC roboracer_common::roboracer_common)
 
 add_executable(${PROJECT_NAME}_node src/node.cpp)
 target_compile_features(${PROJECT_NAME}_node PUBLIC cxx_std_17)
 target_link_libraries(${PROJECT_NAME}_node ${PROJECT_NAME})
 ament_target_dependencies(${PROJECT_NAME}_node
-  ackermann_msgs nav_msgs racing_interfaces rclcpp rosgraph_msgs std_srvs
+  ackermann_msgs nav_msgs roboracer_interfaces rclcpp rosgraph_msgs std_srvs
 )
 
 install(TARGETS ${PROJECT_NAME}
@@ -60,5 +60,5 @@ endif()
 
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 ament_export_include_directories(include)
-ament_export_dependencies(racing_common)
+ament_export_dependencies(roboracer_common)
 ament_package()

@@ -1,4 +1,4 @@
-#include "racing_common/track.hpp"
+#include "roboracer_common/track.hpp"
 
 #include <yaml-cpp/yaml.h>
 
@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace racing_common {
+namespace roboracer_common {
 namespace {
 
 constexpr double k_pi = 3.14159265358979323846;
@@ -224,4 +224,4 @@ bool Track::is_inside(const FrenetPoint &point,
            point.d - vehicle_half_width >= -right_width;
 }
 
-}  // namespace racing_common
+}  // namespace roboracer_common

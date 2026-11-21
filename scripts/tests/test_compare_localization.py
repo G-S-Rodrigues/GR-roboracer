@@ -128,7 +128,7 @@ def test_check_2376_score_localization_merges_both_keys(monkeypatch):
     lib = Path(__file__).resolve().parents[2] / "tests" / "lib"
     if str(lib) not in sys.path:
         sys.path.insert(0, str(lib))
-    from racing_test_keywords import scenario_runner
+    from roboracer_test_keywords import scenario_runner
 
     events = synthetic()
     monkeypatch.setattr(

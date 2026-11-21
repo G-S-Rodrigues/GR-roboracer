@@ -1,7 +1,7 @@
-# racing_bringup
+# roboracer_bringup
 
 Launch files and the one support node the slice needs but no other package owns (Python: ROS-only
-scaffolding, kept out of `racing_common`).
+scaffolding, kept out of `roboracer_common`).
 
 ## Contract
 
@@ -14,7 +14,7 @@ and takes its start pose from `initial_pose_topic` (BRINGUP-2020).
 
 ## Running it
 
-From the repository root: `ros2 launch racing_bringup sim_pure_pursuit.launch.py` (paths are
+From the repository root: `ros2 launch roboracer_bringup sim_pure_pursuit.launch.py` (paths are
 relative to the working directory). Arguments: `docs/configuration.md`. Tests: `./scripts/check.sh --fast`.
 
 Trap: the planner resolver fails closed (BRINGUP-1160); it never falls back to the centerline,

@@ -121,10 +121,10 @@ UNGATED = frozenset(
     }
 )
 REPO = Path(__file__).resolve().parents[4]
-ADAPTER_NAME = "racing_sim"
+ADAPTER_NAME = "roboracer_sim"
 # The absolute names a backend creates; a row remaps them under its prefix
 # (a namespace alone does not move "/x"). A second copy of
-# racing_sim_autodrive/test/_server_launch.py ABSOLUTE_NAMES: ADAPT-2170 and
+# roboracer_sim_autodrive/test/_server_launch.py ABSOLUTE_NAMES: ADAPT-2170 and
 # SIMAD-2100 each fail by name on a name their copy misses.
 CONTRACT_TOPICS = (
     "/scan",
@@ -188,8 +188,8 @@ def _gym_actions(parameters=None):
     # keep the global names.
     return [
         launch_ros.actions.Node(
-            package="racing_sim_gym_jax",
-            executable="racing_sim_gym_jax_node",
+            package="roboracer_sim_gym_jax",
+            executable="roboracer_sim_gym_jax_node",
             namespace=GYM_NAMESPACE,
             remappings=[
                 (n, _prefixed(GYM_NAMESPACE, n))
@@ -207,10 +207,11 @@ def _gym_h():
     return Param().h
 
 
-# One source with the server tests: racing_sim_autodrive/test/_vehicle_values.py
+# One source with the server tests:
+# roboracer_sim_autodrive/test/_vehicle_values.py
 # (part 4's files; h and the steering limit anchored there; kp/ki UNTUNED).
 def _load_replay_loop():
-    directory = str(REPO / "ros_ws/src/racing_sim_autodrive/test")
+    directory = str(REPO / "ros_ws/src/roboracer_sim_autodrive/test")
     if directory not in sys.path:
         sys.path.append(directory)
     import _replay_loop
@@ -222,7 +223,7 @@ AUTODRIVE_REPLAY_START_FRAME, AUTODRIVE_REPLAY_END_FRAME = _load_replay_loop()
 
 
 def _autodrive_vehicle() -> dict:
-    directory = str(REPO / "ros_ws/src/racing_sim_autodrive/test")
+    directory = str(REPO / "ros_ws/src/roboracer_sim_autodrive/test")
     if directory not in sys.path:
         sys.path.insert(0, directory)
     import _vehicle_values
@@ -231,13 +232,13 @@ def _autodrive_vehicle() -> dict:
 
 
 def autodrive_replay_args(port: int) -> list[str]:
-    """The replay's argv after `-m racing_sim_autodrive.replay`: ROS-free, so
+    """The replay's argv after `-m roboracer_sim_autodrive.replay`: ROS-free, so
     SIMAD-1320 parses what the conformance launch really runs."""
     return [
         "--fixture",
         str(
             REPO
-            / "ros_ws/src/racing_sim_autodrive/test/fixtures"
+            / "ros_ws/src/roboracer_sim_autodrive/test/fixtures"
             / "porto_stream.jsonl.gz"
         ),
         "--url",
@@ -272,9 +273,9 @@ def _autodrive_actions(parameters=None):
                 {k: v for k, v in entry.items() if k.startswith("capability.")}
             )
     server = launch_ros.actions.Node(
-        package="racing_sim_autodrive",
-        executable="racing_sim_autodrive_server",
-        name="racing_sim",
+        package="roboracer_sim_autodrive",
+        executable="roboracer_sim_autodrive_server",
+        name="roboracer_sim",
         # Parallel colcon tests share the domain (ADAPT-2170, gotcha #39).
         namespace=AUTODRIVE_NAMESPACE,
         remappings=[
@@ -306,7 +307,7 @@ def _autodrive_actions(parameters=None):
         cmd=[
             sys.executable,
             "-m",
-            "racing_sim_autodrive.replay",
+            "roboracer_sim_autodrive.replay",
             *autodrive_replay_args(port),
         ],
         output="screen",
@@ -369,9 +370,9 @@ def _autodrive_official_actions(parameters=None):
                 {k: v for k, v in entry.items() if k.startswith("capability.")}
             )
     bridge = launch_ros.actions.Node(
-        package="racing_sim_autodrive",
-        executable="racing_sim_autodrive_devkit",
-        name="racing_sim",
+        package="roboracer_sim_autodrive",
+        executable="roboracer_sim_autodrive_devkit",
+        name="roboracer_sim",
         namespace=AUTODRIVE_OFFICIAL_NAMESPACE,
         remappings=[
             (n, _prefixed(AUTODRIVE_OFFICIAL_NAMESPACE, n))
@@ -397,11 +398,11 @@ def _autodrive_official_actions(parameters=None):
         cmd=[
             sys.executable,
             "-m",
-            "racing_sim_autodrive.devkit_standin",
+            "roboracer_sim_autodrive.devkit_standin",
             "--fixture",
             str(
                 REPO
-                / "ros_ws/src/racing_sim_autodrive/test/fixtures"
+                / "ros_ws/src/roboracer_sim_autodrive/test/fixtures"
                 / "porto_stream.jsonl.gz"
             ),
             "--namespace",
@@ -568,6 +569,6 @@ def service(name: str) -> str:
 
 def adapter_present(node) -> bool:
     """The backend's node is in the graph under the row's namespace (the bare
-    name would also match another package's ``racing_sim``)."""
+    name would also match another package's ``roboracer_sim``)."""
     ns = backend().namespace
     return (ADAPTER_NAME, ns) in node.get_node_names_and_namespaces()

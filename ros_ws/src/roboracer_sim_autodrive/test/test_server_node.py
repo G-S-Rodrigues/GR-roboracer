@@ -1,7 +1,7 @@
 """Tier 2: the Socket.IO server node against the replayed recording.
 
 SIMAD-2010..2040, 2270, 2300, 2310. The server listens on an ephemeral port
-(never 4567) and `racing_sim_autodrive.replay` stands in for the sim. Needs
+(never 4567) and `roboracer_sim_autodrive.replay` stands in for the sim. Needs
 the pip closure (plan D2) and ROS_DOMAIN_ID set by the caller.
 """
 
@@ -19,14 +19,14 @@ import rclpy
 from ackermann_msgs.msg import AckermannDriveStamped
 from diagnostic_msgs.msg import DiagnosticStatus
 from nav_msgs.msg import Odometry
-from racing_interfaces.msg import SimCounters
-from racing_interfaces.srv import Reset
 from rclpy.qos import (
     DurabilityPolicy,
     HistoryPolicy,
     QoSProfile,
     ReliabilityPolicy,
 )
+from roboracer_interfaces.msg import SimCounters
+from roboracer_interfaces.srv import Reset
 from sensor_msgs.msg import Imu, LaserScan
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -39,9 +39,9 @@ DRIVE = launch_support.topic("/drive")
 ODOM = launch_support.topic("/odom")
 TRUTH = launch_support.topic("/ground_truth/odom")
 IMU = launch_support.topic("/imu")
-COUNTERS = f"{launch_support.PREFIX}/racing_sim/autodrive_counters"
-RESET = f"{launch_support.PREFIX}/racing_sim/reset"
-STAMP_STATUS = f"{launch_support.PREFIX}/racing_sim/stamp_status"
+COUNTERS = f"{launch_support.PREFIX}/roboracer_sim/autodrive_counters"
+RESET = f"{launch_support.PREFIX}/roboracer_sim/reset"
+STAMP_STATUS = f"{launch_support.PREFIX}/roboracer_sim/stamp_status"
 FRAMES = 300
 SENSOR = QoSProfile(
     history=HistoryPolicy.KEEP_LAST,
@@ -91,12 +91,12 @@ class TestServerNode(unittest.TestCase):
         deadline = time.monotonic() + 15.0
         while time.monotonic() < deadline:
             if (
-                "racing_sim",
+                "roboracer_sim",
                 launch_support.PREFIX,
             ) in self.node.get_node_names_and_namespaces():
                 return
             rclpy.spin_once(self.node, timeout_sec=0.05)
-        self.fail("racing_sim not found")
+        self.fail("roboracer_sim not found")
 
     def _replay(self, tmp_path, *extra, publish=None, collect=()):
         """Run the replay lock-step while collecting `collect` topics.
@@ -171,7 +171,7 @@ class TestServerNode(unittest.TestCase):
         self.assertEqual(len(got[SCAN][0].ranges), 1081)
         header = (
             launch_support.REPO
-            / "ros_ws/src/racing_sim_adapter/include/racing_sim_adapter"
+            / "ros_ws/src/roboracer_sim_adapter/include/roboracer_sim_adapter"
             / "contract.hpp"
         ).read_text()
         frame = re.search(r'kLaserFrame\{"([^"]+)"\}', header).group(1)
@@ -211,8 +211,8 @@ class TestServerNode(unittest.TestCase):
         )
 
     def test_simad_2030_reset_service_sets_reset_true_once(self):
-        """SIMAD-2030: <prefix>/racing_sim/reset -> the next reply has V1 Reset
-        True, the one after False."""
+        """SIMAD-2030: <prefix>/roboracer_sim/reset -> the next reply has V1
+        Reset True, the one after False."""
         import tempfile
 
         self._wait_for_server()
@@ -262,7 +262,7 @@ class TestServerNode(unittest.TestCase):
         read from; the default replay writes nothing)."""
         import tempfile
 
-        from racing_sim_autodrive import replay
+        from roboracer_sim_autodrive import replay
 
         with tempfile.TemporaryDirectory() as tmp:
             timings = Path(tmp) / "timings.jsonl"
@@ -439,7 +439,7 @@ class TestServerNode(unittest.TestCase):
 
     def test_simad_2310_stamp_status_reports_the_clamp_counts(self):
         """SIMAD-2310: `~/stamp_status` (private, latched) carries one
-        `racing_sim: stamps` DiagnosticStatus with `clamped_frames`,
+        `roboracer_sim: stamps` DiagnosticStatus with `clamped_frames`,
         `step_backs` and `largest_behind_ms`, published on the first frame
         and whenever a count changes (never on a timer). Whether the host
         clock steps during the replay is not ours to command, so the counts
@@ -461,11 +461,11 @@ class TestServerNode(unittest.TestCase):
         statuses = got[STAMP_STATUS]
         self.assertTrue(
             statuses,
-            f"no 'racing_sim: stamps' status on {STAMP_STATUS}",
+            f"no 'roboracer_sim: stamps' status on {STAMP_STATUS}",
         )
         previous = (0, 0)
         for message in statuses:
-            self.assertEqual(message.name, "racing_sim: stamps")
+            self.assertEqual(message.name, "roboracer_sim: stamps")
             values = {kv.key: kv.value for kv in message.values}
             self.assertEqual(
                 set(values),

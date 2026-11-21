@@ -8,7 +8,7 @@ how much of the ground truth it actually scored.
 
 import math
 
-from racing_evaluation.localization import (
+from roboracer_evaluation.localization import (
     Pose,
     absolute_trajectory_error,
     availability,

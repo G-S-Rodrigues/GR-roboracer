@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from racing_sim_gym_jax.scenario import load_scenario
+from roboracer_sim_gym_jax.scenario import load_scenario
 
 
 def _scenario():

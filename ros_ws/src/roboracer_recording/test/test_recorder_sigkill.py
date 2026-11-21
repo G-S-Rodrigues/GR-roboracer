@@ -77,10 +77,10 @@ def generate_test_description():
 
 def _recorder_command():
     executable = (
-        Path(get_package_prefix("racing_recording"))
+        Path(get_package_prefix("roboracer_recording"))
         / "lib"
-        / "racing_recording"
-        / "racing_recording_node"
+        / "roboracer_recording"
+        / "roboracer_recording_node"
     )
     remaps = []
     for topic in ABSOLUTE_TOPICS:
@@ -101,7 +101,7 @@ def _recorder_command():
 
 def _data_topics(node, name, namespace, timeout=TIMEOUT_SECONDS):
     """Topics a node publishes or subscribes, minus the two every rcl node
-    holds (the shape of racing_evaluation's graph_isolation, EVAL-2030)."""
+    holds (the shape of roboracer_evaluation's graph_isolation, EVAL-2030)."""
     deadline = time.monotonic() + timeout
     found: set[str] = set()
     stable_since = None

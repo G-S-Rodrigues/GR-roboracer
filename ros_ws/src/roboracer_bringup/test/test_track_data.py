@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from racing_bringup import track_data
+from roboracer_bringup import track_data
 
 HINT = "git submodule update --init third_party/GR-roboracer-data"
 

@@ -57,7 +57,7 @@ class TestServerUp(unittest.TestCase):
                 # measured 10 publishers: /parameter_events, /rosout and
                 # /test_simad/{ground_truth/odom, ground_truth/scan,
                 # ground_truth/track_relative_state, imu, odom,
-                # racing_sim/wheel_encoders, scan, tf}; sole sub
+                # roboracer_sim/wheel_encoders, scan, tf}; sole sub
                 # /test_simad/drive
                 return (
                     len(publishers) >= 10

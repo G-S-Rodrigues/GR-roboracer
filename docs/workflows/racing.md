@@ -31,7 +31,7 @@ Shared arguments: `seed:=`, `time_scale:=` (scales the wall rate, never the phys
 **Selected by:** `pose_source:=ground_truth`, which is the default.
 
 ```bash
-ros2 launch racing_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=ground_truth seed:=42
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=ground_truth seed:=42
 ```
 
 The safety supervisor always reads ground truth, whatever the pose source. With no arguments the
@@ -43,7 +43,7 @@ launch runs the analytic circle from the Quick Start.
 **Selected by:** `pose_source:=slam_toolbox drive_on_estimate:=false`.
 
 ```bash
-ros2 launch racing_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=slam_toolbox drive_on_estimate:=false seed:=42
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=slam_toolbox drive_on_estimate:=false seed:=42
 ```
 
 Driving on this estimate latches a `TRACK_LIMIT` stop, so keep `drive_on_estimate:=false`. Use
@@ -53,7 +53,7 @@ On `config/scenarios/spielberg_1080.yaml` the launch selects the 1080-beam param
 command with that scenario runs it (`time_scale:=5` is what SIM-3550 measures at):
 
 ```bash
-ros2 launch racing_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg_1080.yaml pose_source:=slam_toolbox drive_on_estimate:=false seed:=42 time_scale:=5
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg_1080.yaml pose_source:=slam_toolbox drive_on_estimate:=false seed:=42 time_scale:=5
 ```
 
 `slam_toolbox_config:=<file>` names another parameter file; the 64-beam file stays runnable on the 1080
@@ -66,7 +66,7 @@ amcl localizes on the committed survey grid, which `nav2_map_server` serves.
 **Selected by:** `pose_source:=amcl drive_on_estimate:=true`.
 
 ```bash
-ros2 launch racing_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=amcl drive_on_estimate:=true seed:=42
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=amcl drive_on_estimate:=true seed:=42
 ```
 
 `drive_on_estimate` defaults to `true`, so `pose_source:=amcl` alone is also closed loop. For open
@@ -77,7 +77,7 @@ not install.
 The min-curvature line laps on the amcl estimate too, backed by ACC-4040's raceline case:
 
 ```bash
-ros2 launch racing_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mincurv_iqp speed_source:=trajectory pose_source:=amcl drive_on_estimate:=true seed:=42
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mincurv_iqp speed_source:=trajectory pose_source:=amcl drive_on_estimate:=true seed:=42
 ```
 
 ## MOLA open loop
@@ -89,7 +89,7 @@ the survey grid, so its error includes that map's own error.
 **Selected by:** `pose_source:=mola drive_on_estimate:=false`.
 
 ```bash
-ros2 launch racing_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg_1080.yaml pose_source:=mola drive_on_estimate:=false seed:=42
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg_1080.yaml pose_source:=mola drive_on_estimate:=false seed:=42
 ```
 
 Use the 1080-beam scenario at 1x: scan matching is wall-clock work, so a faster simulated clock drops
@@ -110,7 +110,7 @@ Selected by `planner:=`, which is `track_centerline` by default.
   line whose sidecar `.yaml` disagrees is an error; the launch never falls back to the centerline.
 
 ```bash
-ros2 launch racing_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mincurv_iqp speed_source:=trajectory seed:=42
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mincurv_iqp speed_source:=trajectory seed:=42
 ```
 
 `speed_source:=trajectory` makes the car follow the line's own speed: a flat 3.0 m/s on the
@@ -120,7 +120,7 @@ Spielberg, ground truth, seed 42, 5x, that lap measured 113.08 s on the minimum-
 centerline lap on the curvature schedule. The minimum-time line is selected with:
 
 ```bash
-ros2 launch racing_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime speed_source:=trajectory seed:=42
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime speed_source:=trajectory seed:=42
 ```
 
 A recording of this lap is on [the demonstrations page](../demonstrations.md).
@@ -157,7 +157,7 @@ curvature, not from trajectory speed, and the independent safety supervisor clam
 The opt-in `speed_source=trajectory` follows the trajectory's speed instead, which in the published
 `<map>_raceline.csv` (the centerline) is a constant 1.0 m/s and on a committed raceline is the
 line's own speed. Set it either with the launch argument `speed_source:=trajectory`, or in the
-`racing_controller_baseline` block of a vehicle file (see `config/vehicles/f1tenth_default.yaml`)
+`roboracer_controller_baseline` block of a vehicle file (see `config/vehicles/f1tenth_default.yaml`)
 passed with `vehicle:=`. A given argument beats the vehicle file, which beats the default
 `curvature_schedule`. `lookahead_gain` sets lookahead = max(`lookahead_distance`, gain x measured
 speed); it defaults to 0, so it is off, and it is a node parameter only: set it in the vehicle

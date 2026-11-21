@@ -32,7 +32,7 @@ Usage (network; the output is deterministic and hash-checked)::
     env -u PYTHONPATH uv run --locked --script \\
         scripts/import_autodrive_meshes.py meshes/autodrive_roboracer
 
-(run from ros_ws/src/racing_vehicle_description, the form NOTICE.md gives)
+(run from ros_ws/src/roboracer_vehicle_description, the form NOTICE.md gives)
 
 ``--inputs DIR`` reads a directory laid out as the downloader writes it
 (``F1TENTH.fbx``, ``F1TENTH.fbx.meta``, ``F1TENTH.prefab``, ``LICENSE``,

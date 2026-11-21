@@ -26,13 +26,13 @@ https://github.com/G-S-Rodrigues/GR-roboracer/issues/47 is the open parent for t
 
 **Estimator contract.** The estimator owns `map -> odom`. The support node composes it with `/odom`
 into `/localization/odom` at control rate. Node configurations are built in
-[`estimators.py`](../../ros_ws/src/racing_bringup/racing_bringup/estimators.py). Inputs are `/scan`
+[`estimators.py`](../../ros_ws/src/roboracer_bringup/roboracer_bringup/estimators.py). Inputs are `/scan`
 (best effort), `/odom` and `/imu`, never `/ground_truth/*`. The initial pose is the first ground-truth
 pose on `/initialpose` (BRINGUP-2020), published only once a subscriber has matched (BRINGUP-2030),
 because MOLA's `/initialpose` subscriber is volatile and a pose published before it joins is lost
 silently. For `mola` the support node publishes no estimate until MOLA's pose is within 5 m of the told
 pose (BRINGUP-2500,
-[`support_node.py`](../../ros_ws/src/racing_bringup/racing_bringup/support_node.py)). That is a
+[`support_node.py`](../../ros_ws/src/roboracer_bringup/roboracer_bringup/support_node.py)). That is a
 plausibility check with no yaw term, not proof MOLA applied the pose.
 
 **Parameter files** in [`config/localization/`](../../config/localization/): `amcl.yaml`,
@@ -63,7 +63,7 @@ value changed from upstream and the measurement behind it. Read those headers be
   map. SIM-5520 (nightly) regenerates the MOLA map from its recorded command.
 
 **Evaluation.**
-- [`racing_evaluation`](../../ros_ws/src/racing_evaluation/racing_evaluation/): `localization.py`
+- [`roboracer_evaluation`](../../ros_ws/src/roboracer_evaluation/roboracer_evaluation/): `localization.py`
   (ATE RMSE, max, availability against `/ground_truth/*`), `map_accuracy.py` (wall distance: raw
   distance from each occupied cell centre to the gym map image's wall faces, so a perfect 5 cm map
   scores 2.5 cm), `frame_fit.py` (rigid fit of a published map frame to the true one). Its `Aligner`
@@ -91,16 +91,16 @@ value changed from upstream and the measurement behind it. Read those headers be
   declared angles (gotcha 22).
 - `/odom`: per-run distance-scale error (`distance_scale_sigma: 0.01`), yaw-scale error
   (`yaw_scale_sigma: 0.014`) and drift, drawn once per seed in
-  [`noise.py`](../../ros_ws/src/racing_sim_gym_jax/racing_sim_gym_jax/noise.py). No wheel slip.
+  [`noise.py`](../../ros_ws/src/roboracer_sim_gym_jax/roboracer_sim_gym_jax/noise.py). No wheel slip.
 - `/imu`: yaw rate, and since https://github.com/G-S-Rodrigues/GR-roboracer/pull/86 linear
   acceleration in the body frame as specific force (REP 145, a_z = +9.81 at rest,
-  [`imu.py`](../../ros_ws/src/racing_sim_gym_jax/racing_sim_gym_jax/imu.py)), with optional seeded
+  [`imu.py`](../../ros_ws/src/roboracer_sim_gym_jax/roboracer_sim_gym_jax/imu.py)), with optional seeded
   gyro/accelerometer noise and bias in the scenario's `noise:` block (off in every committed
   scenario). Covariances stay 0 with noise on, and a_y ignores slip. **`orientation` is the
   ground-truth orientation** in the gym and on AutoDRIVE (see the triage's gotcha proposal). AutoDRIVE
   adds +g to z unrotated as an interim; the 2026-11-05 ruling rotates g into `base_link` with FAR-LIO
   part 5b, replacing that line, not adding to it
-  ([`contract_node.py`](../../ros_ws/src/racing_sim_autodrive/racing_sim_autodrive/contract_node.py)).
+  ([`contract_node.py`](../../ros_ws/src/roboracer_sim_autodrive/roboracer_sim_autodrive/contract_node.py)).
   MOLA does not read `/imu` (only `/scan` and `/odom`).
 
 **MOLA in the image.** The apt closure of `ros-jazzy-mola-lidar-odometry` 3.3.0 is pinned by name
@@ -423,7 +423,7 @@ spike on AutoDRIVE Porto).
   host load 6.3). Neither reproduced. Healthy runs activate in about 10 ms. The runner times out on
   `/localization/odom` without naming the lifecycle state.
 - What opened a 3.26 s hole in the *recording* that nightly run 41814536665 scored as amcl
-  unavailability (0.977), and why did `racing_recording` ignore SIGINT and SIGTERM until SIGKILL in run
+  unavailability (0.977), and why did `roboracer_recording` ignore SIGINT and SIGTERM until SIGKILL in run
   42010230644? `score_recording` still scores a truth-stream hole as the estimator's.
 - Should SIM-5520 also run SIM-3510 on its regenerated map, since MOLA's localization depends on the
   map instance?

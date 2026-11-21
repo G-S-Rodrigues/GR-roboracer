@@ -1,12 +1,12 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
-#include "racing_controller_baseline/pure_pursuit.hpp"
+#include "roboracer_controller_baseline/pure_pursuit.hpp"
 
 namespace py = pybind11;
-using namespace racing_controller_baseline;
+using namespace roboracer_controller_baseline;
 
-PYBIND11_MODULE(racing_controller_baseline, module) {
+PYBIND11_MODULE(roboracer_controller_baseline, module) {
     module.doc() =
         "Python binding for the authoritative C++ baseline controller";
 

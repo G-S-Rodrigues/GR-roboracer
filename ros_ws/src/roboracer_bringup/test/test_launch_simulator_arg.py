@@ -112,18 +112,19 @@ def test_bringup_1610_autodrive_bridge_offers_ours_and_official() -> None:
     module, context = _launch_context(
         autodrive_bridge="official", autodrive_devkit_domain="7", **AUTODRIVE
     )
-    assert "racing_sim_autodrive" in _packages(_nodes(module, context))
+    assert "roboracer_sim_autodrive" in _packages(_nodes(module, context))
 
 
 def test_bringup_1620_autodrive_launches_our_server_and_no_gym() -> None:
-    """BRINGUP-1620: `simulator:=autodrive` starts racing_sim_autodrive_server
-    (node name racing_sim) with the server values file, the Porto track and
+    """BRINGUP-1620: `simulator:=autodrive` starts
+    roboracer_sim_autodrive_server
+    (node name roboracer_sim) with the server values file, the Porto track and
     frame, the scenario's id and `autodrive_port`, and no gym node; the
     default launches the gym and no server."""
     module, context = _launch_context()
     default = _packages(_nodes(module, context))
-    assert "racing_sim_gym_jax" in default
-    assert "racing_sim_autodrive" not in default
+    assert "roboracer_sim_gym_jax" in default
+    assert "roboracer_sim_autodrive" not in default
     # The server's own inputs are read only when it launches: a bad port
     # cannot break a gym launch that never uses it.
     module, context = _launch_context(autodrive_port="not-a-port")
@@ -131,12 +132,14 @@ def test_bringup_1620_autodrive_launches_our_server_and_no_gym() -> None:
 
     module, context = _launch_context(autodrive_port="4999", **AUTODRIVE)
     nodes = _nodes(module, context)
-    assert "racing_sim_gym_jax" not in _packages(nodes)
-    servers = [n for n in nodes if n._Node__package == "racing_sim_autodrive"]
+    assert "roboracer_sim_gym_jax" not in _packages(nodes)
+    servers = [
+        n for n in nodes if n._Node__package == "roboracer_sim_autodrive"
+    ]
     assert len(servers) == 1
     server = servers[0]
-    assert server._Node__node_executable == "racing_sim_autodrive_server"
-    assert server._Node__node_name == "racing_sim"
+    assert server._Node__node_executable == "roboracer_sim_autodrive_server"
+    assert server._Node__node_name == "roboracer_sim"
     parameters = _merged(context, server)
     frame = yaml.safe_load(PORTO_START.read_text(encoding="utf-8"))
     assert parameters["world_to_map.x"] == frame["world_to_map"]["x"]
@@ -172,18 +175,18 @@ def test_bringup_1630_use_sim_time_follows_the_clock_capability() -> None:
     # launch, and the autodrive one with its server in the gym's place.
     gym_packages = sorted(_packages(gym))
     assert gym_packages == [
-        "racing_bringup",
-        "racing_controller_baseline",
-        "racing_evaluation",
-        "racing_metrics",
-        "racing_recording",
-        "racing_safety_supervisor",
-        "racing_sim_gym_jax",
+        "roboracer_bringup",
+        "roboracer_controller_baseline",
+        "roboracer_evaluation",
+        "roboracer_metrics",
+        "roboracer_recording",
+        "roboracer_safety_supervisor",
+        "roboracer_sim_gym_jax",
         "robot_state_publisher",
         "rviz2",
     ]
     for node in gym:
-        if node._Node__package == "racing_sim_gym_jax":
+        if node._Node__package == "roboracer_sim_gym_jax":
             assert _sim_time(context, node) == "absent"
         else:
             assert _sim_time(context, node) is True, node._Node__package
@@ -191,11 +194,11 @@ def test_bringup_1630_use_sim_time_follows_the_clock_capability() -> None:
     module, context = _launch_context(**AUTODRIVE)
     autodrive = _nodes(module, context)
     assert sorted(_packages(autodrive)) == sorted(
-        "racing_sim_autodrive" if name == "racing_sim_gym_jax" else name
+        "roboracer_sim_autodrive" if name == "roboracer_sim_gym_jax" else name
         for name in gym_packages
     )
     for node in autodrive:
-        if node._Node__package == "racing_sim_autodrive":
+        if node._Node__package == "roboracer_sim_autodrive":
             assert _sim_time(context, node) == "absent"
         else:
             assert _sim_time(context, node) is False, node._Node__package
@@ -209,13 +212,13 @@ def test_bringup_1640_estimators_follow_the_simulator_clock() -> None:
     """BRINGUP-1640: slam_toolbox, nav2_amcl, MOLA's launch arguments and its
     map alignment node take `use_sim_time` from the caller (default True,
     which is what the gym's goldens ran on)."""
-    from racing_bringup.estimators import (
+    from roboracer_bringup.estimators import (
         amcl,
         mola,
         mola_launch_arguments,
         slam_toolbox,
     )
-    from racing_bringup.scenario_parameters import track_parameters
+    from roboracer_bringup.scenario_parameters import track_parameters
 
     config = REPOSITORY_ROOT / "config" / "localization"
     for node in slam_toolbox(
@@ -325,7 +328,7 @@ def test_bringup_1840_the_fast_car_has_its_own_porto_raceline():
     module, context = _launch_context(
         **{**AUTODRIVE, "vehicle": FAST_VEHICLE, **line}
     )
-    support = _launched(context, module, "racing_bringup")
+    support = _launched(context, module, "roboracer_bringup")
     assert support["raceline_path"] == str(
         REPOSITORY_ROOT
         / "third_party"
@@ -350,7 +353,7 @@ def test_bringup_1670_server_values_are_part_4s_numbers() -> None:
     here), so the launch cannot start the server on a drifted copy."""
     directory = REPOSITORY_ROOT / "config" / "vehicles" / "autodrive_roboracer"
     server = yaml.safe_load((directory / "server.yaml").read_text())[
-        "racing_sim"
+        "roboracer_sim"
     ]["ros__parameters"]
     source = yaml.safe_load((directory / "source.yaml").read_text())["values"]
     identified = yaml.safe_load((directory / "identified.yaml").read_text())
@@ -402,7 +405,7 @@ def test_bringup_1690_official_bridge_launches_the_devkit_node(
     monkeypatch,
 ) -> None:
     """BRINGUP-1690: `autodrive_bridge:=official` starts
-    racing_sim_autodrive_devkit (node name racing_sim, no server) with the
+    roboracer_sim_autodrive_devkit (node name roboracer_sim, no server) with the
     server values file, the Porto frame, track and scenario id, and
     `devkit_domain_id` = `autodrive_devkit_domain`; `autodrive_port` is
     not read. The argument defaults to $AUTODRIVE_ROS_DOMAIN_ID, and each
@@ -420,11 +423,13 @@ def test_bringup_1690_official_bridge_launches_the_devkit_node(
     )
     nodes = _nodes(module, context)
     packages = _packages(nodes)
-    assert packages.count("racing_sim_autodrive") == 1
-    assert "racing_sim_gym_jax" not in packages
-    node = next(n for n in nodes if n._Node__package == "racing_sim_autodrive")
-    assert node._Node__node_executable == "racing_sim_autodrive_devkit"
-    assert node._Node__node_name == "racing_sim"
+    assert packages.count("roboracer_sim_autodrive") == 1
+    assert "roboracer_sim_gym_jax" not in packages
+    node = next(
+        n for n in nodes if n._Node__package == "roboracer_sim_autodrive"
+    )
+    assert node._Node__node_executable == "roboracer_sim_autodrive_devkit"
+    assert node._Node__node_name == "roboracer_sim"
     parameters = _merged(context, node)
     frame = yaml.safe_load(PORTO_START.read_text(encoding="utf-8"))
     assert parameters["world_to_map.x"] == frame["world_to_map"]["x"]
@@ -466,19 +471,19 @@ def test_bringup_1690_official_bridge_launches_the_devkit_node(
     module, context = _launch_context(
         autodrive_devkit_domain="abc", **AUTODRIVE
     )
-    assert "racing_sim_autodrive" in _packages(_nodes(module, context))
+    assert "roboracer_sim_autodrive" in _packages(_nodes(module, context))
 
 
 def test_bringup_1910_laps_reaches_the_metrics_node() -> None:
     """BRINGUP-1910: `laps:=` (default 1, #44 part 10) is how many laps
-    complete the run; it is forwarded to racing_metrics and to no other node,
+    complete the run; it is forwarded to roboracer_metrics and to no other node,
     and the default leaves today's single lap."""
     module, context = _launch_context()
     assert "laps" in _declared(module)
     metrics = [
         n
         for n in _nodes(module, context)
-        if n._Node__package == "racing_metrics"
+        if n._Node__package == "roboracer_metrics"
     ]
     assert len(metrics) == 1
     assert int(_merged(context, metrics[0])["laps"]) == 1
@@ -488,6 +493,6 @@ def test_bringup_1910_laps_reaches_the_metrics_node() -> None:
     carrying = [
         n._Node__package for n in nodes if "laps" in _merged(context, n)
     ]
-    assert carrying == ["racing_metrics"]
-    metrics = [n for n in nodes if n._Node__package == "racing_metrics"]
+    assert carrying == ["roboracer_metrics"]
+    metrics = [n for n in nodes if n._Node__package == "roboracer_metrics"]
     assert int(_merged(context, metrics[0])["laps"]) == 12

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(racing_common)
+project(roboracer_common)
 
 find_package(ament_cmake REQUIRED)
 find_package(ament_cmake_python REQUIRED)

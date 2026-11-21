@@ -95,7 +95,7 @@ def _mesh_of(root: ET.Element, link: str) -> list[Path]:
     element = root.find(f"./link[@name='{link}']")
     return [
         PACKAGE_ROOT
-        / m.attrib["filename"].split("racing_vehicle_description/")[-1]
+        / m.attrib["filename"].split("roboracer_vehicle_description/")[-1]
         for m in element.iter("mesh")
     ]
 
@@ -122,7 +122,7 @@ def test_desc_1050_rear_axle_to_lidar_is_the_vehicle_file_mount() -> None:
     vehicle = yaml.safe_load(
         (VEHICLES / "autodrive_roboracer.yaml").read_text()
     )
-    sim = vehicle["racing_sim"]["ros__parameters"]
+    sim = vehicle["roboracer_sim"]["ros__parameters"]
     joint = _root().find("./joint[@name='rear_axle_to_lidar']")
     origin = joint.find("origin")
     xyz = [float(v) for v in origin.attrib["xyz"].split()]

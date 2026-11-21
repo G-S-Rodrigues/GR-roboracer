@@ -5,24 +5,24 @@
 #include <fstream>
 #include <limits>
 #include <memory>
-#include <racing_interfaces/msg/safety_status.hpp>
-#include <racing_interfaces/msg/scenario_metrics.hpp>
-#include <racing_interfaces/msg/track_relative_state.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <roboracer_interfaces/msg/safety_status.hpp>
+#include <roboracer_interfaces/msg/scenario_metrics.hpp>
+#include <roboracer_interfaces/msg/track_relative_state.hpp>
 #include <sensor_msgs/msg/laser_scan.hpp>
 #include <std_srvs/srv/trigger.hpp>
 #include <stdexcept>
 #include <string>
 #include <utility>
 
-#include "racing_common/track.hpp"
-#include "racing_metrics/metrics_accumulator.hpp"
+#include "roboracer_common/track.hpp"
+#include "roboracer_metrics/metrics_accumulator.hpp"
 
-namespace racing_metrics {
+namespace roboracer_metrics {
 namespace {
 
 constexpr auto metrics_frame = "map";
-constexpr auto metrics_source = "racing_metrics";
+constexpr auto metrics_source = "roboracer_metrics";
 
 double stamp_seconds(const builtin_interfaces::msg::Time &stamp) {
     constexpr double nanoseconds_per_second = 1000000000.0;
@@ -57,7 +57,7 @@ void write_atomically(const std::filesystem::path &path,
 
 class MetricsNode : public rclcpp::Node {
    public:
-    MetricsNode() : Node("racing_metrics") {
+    MetricsNode() : Node("roboracer_metrics") {
         RunProvenance provenance;
         provenance.source = metrics_source;
         provenance.scenario_id =
@@ -75,7 +75,7 @@ class MetricsNode : public rclcpp::Node {
         provenance.vehicle_parameter_version = declare_parameter(
             "vehicle_parameter_version", std::string{"unknown"});
         output_path_ = declare_parameter(
-            "output_path", std::string{"/tmp/racing_metrics.json"});
+            "output_path", std::string{"/tmp/roboracer_metrics.json"});
         collision_threshold_ = declare_parameter("collision_threshold", 0.01);
         // The lap distance comes from the canonical track itself, never from a
         // separately configured number. A hand-set length that disagrees with
@@ -84,8 +84,8 @@ class MetricsNode : public rclcpp::Node {
         // lap a lap, and reports a proportionally wrong lap_time.
         const auto track_path = declare_parameter(
             "track_path", std::string{"config/tracks/analytic_circle.yaml"});
-        const auto track =
-            racing_common::Track::from_yaml(std::filesystem::path{track_path});
+        const auto track = roboracer_common::Track::from_yaml(
+            std::filesystem::path{track_path});
         const auto track_length = track.length();
         if (provenance.timestep_ratio == 0U) {
             throw std::invalid_argument("timestep_ratio must be positive");
@@ -105,7 +105,7 @@ class MetricsNode : public rclcpp::Node {
             static_cast<std::uint32_t>(laps));
 
         metrics_publisher_ =
-            create_publisher<racing_interfaces::msg::ScenarioMetrics>(
+            create_publisher<roboracer_interfaces::msg::ScenarioMetrics>(
                 "/scenario/metrics",
                 rclcpp::QoS(1).reliable().transient_local());
         // The exact scan, never /scan: both minimum_wall_clearance and
@@ -120,17 +120,16 @@ class MetricsNode : public rclcpp::Node {
             [this](const sensor_msgs::msg::LaserScan::ConstSharedPtr &message) {
                 update_clearance(*message);
             });
-        safety_subscription_ =
-            create_subscription<racing_interfaces::msg::SafetyStatus>(
-                "/safety/status", rclcpp::QoS(10).reliable(),
-                [this](
-                    const racing_interfaces::msg::SafetyStatus::ConstSharedPtr
-                        &message) { update_saturation(*message); });
+        safety_subscription_ = create_subscription<
+            roboracer_interfaces::msg::SafetyStatus>(
+            "/safety/status", rclcpp::QoS(10).reliable(),
+            [this](const roboracer_interfaces::msg::SafetyStatus::ConstSharedPtr
+                       &message) { update_saturation(*message); });
         state_subscription_ =
-            create_subscription<racing_interfaces::msg::TrackRelativeState>(
+            create_subscription<roboracer_interfaces::msg::TrackRelativeState>(
                 "/ground_truth/track_relative_state",
                 rclcpp::QoS(10).reliable(),
-                [this](const racing_interfaces::msg::TrackRelativeState::
+                [this](const roboracer_interfaces::msg::TrackRelativeState::
                            ConstSharedPtr &message) { observe(*message); });
         // The first sample the accumulator accepts needs both a scan and a
         // state, so this one latched report proves both links by delivery:
@@ -140,7 +139,7 @@ class MetricsNode : public rclcpp::Node {
         // (AutoDRIVE, a car) has no held t=0 to prove, so no endpoint exists.
         if (get_parameter("use_sim_time").as_bool()) {
             started_publisher_ =
-                create_publisher<racing_interfaces::msg::TrackRelativeState>(
+                create_publisher<roboracer_interfaces::msg::TrackRelativeState>(
                     "~/started", rclcpp::QoS(1).reliable().transient_local());
         }
         finalize_service_ = create_service<std_srvs::srv::Trigger>(
@@ -167,16 +166,16 @@ class MetricsNode : public rclcpp::Node {
     }
 
     void update_saturation(
-        const racing_interfaces::msg::SafetyStatus &message) {
+        const roboracer_interfaces::msg::SafetyStatus &message) {
         constexpr std::uint32_t saturation_mask =
-            racing_interfaces::msg::SafetyStatus::CLAMP_SPEED |
-            racing_interfaces::msg::SafetyStatus::CLAMP_STEERING |
-            racing_interfaces::msg::SafetyStatus::CLAMP_ACCELERATION |
-            racing_interfaces::msg::SafetyStatus::CLAMP_STEERING_RATE;
+            roboracer_interfaces::msg::SafetyStatus::CLAMP_SPEED |
+            roboracer_interfaces::msg::SafetyStatus::CLAMP_STEERING |
+            roboracer_interfaces::msg::SafetyStatus::CLAMP_ACCELERATION |
+            roboracer_interfaces::msg::SafetyStatus::CLAMP_STEERING_RATE;
         latest_saturated_ = (message.active_clamps & saturation_mask) != 0U;
     }
 
-    void observe(const racing_interfaces::msg::TrackRelativeState &message) {
+    void observe(const roboracer_interfaces::msg::TrackRelativeState &message) {
         if (!has_clearance_ || published_) {
             return;
         }
@@ -193,9 +192,9 @@ class MetricsNode : public rclcpp::Node {
         }
     }
 
-    racing_interfaces::msg::ScenarioMetrics make_message(
+    roboracer_interfaces::msg::ScenarioMetrics make_message(
         const ScenarioMetricsData &metrics, const rclcpp::Time &stamp) const {
-        racing_interfaces::msg::ScenarioMetrics message;
+        roboracer_interfaces::msg::ScenarioMetrics message;
         message.header.stamp = stamp;
         message.header.frame_id = metrics_frame;
         message.source = metrics.source;
@@ -248,24 +247,24 @@ class MetricsNode : public rclcpp::Node {
     bool latest_saturated_{false};
     bool published_{false};
     bool started_reported_{false};
-    rclcpp::Publisher<racing_interfaces::msg::TrackRelativeState>::SharedPtr
+    rclcpp::Publisher<roboracer_interfaces::msg::TrackRelativeState>::SharedPtr
         started_publisher_;
-    rclcpp::Publisher<racing_interfaces::msg::ScenarioMetrics>::SharedPtr
+    rclcpp::Publisher<roboracer_interfaces::msg::ScenarioMetrics>::SharedPtr
         metrics_publisher_;
     rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr
         scan_subscription_;
-    rclcpp::Subscription<racing_interfaces::msg::SafetyStatus>::SharedPtr
+    rclcpp::Subscription<roboracer_interfaces::msg::SafetyStatus>::SharedPtr
         safety_subscription_;
-    rclcpp::Subscription<racing_interfaces::msg::TrackRelativeState>::SharedPtr
-        state_subscription_;
+    rclcpp::Subscription<roboracer_interfaces::msg::TrackRelativeState>::
+        SharedPtr state_subscription_;
     rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr finalize_service_;
 };
 
-}  // namespace racing_metrics
+}  // namespace roboracer_metrics
 
 int main(int argc, char **argv) {
     rclcpp::init(argc, argv);
-    rclcpp::spin(std::make_shared<racing_metrics::MetricsNode>());
+    rclcpp::spin(std::make_shared<roboracer_metrics::MetricsNode>());
     rclcpp::shutdown();
     return 0;
 }

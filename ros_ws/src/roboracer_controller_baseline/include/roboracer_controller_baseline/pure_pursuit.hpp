@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace racing_controller_baseline {
+namespace roboracer_controller_baseline {
 
 struct VehicleState {
     double x{};
@@ -69,4 +69,4 @@ class PurePursuit {
                                 const ControllerParams &params);
 };
 
-}  // namespace racing_controller_baseline
+}  // namespace roboracer_controller_baseline

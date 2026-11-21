@@ -79,7 +79,7 @@ class TestAdapterTimeScale(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         rclpy.init()
-        cls.node = rclpy.create_node("racing_sim_adapter_time_scale_test")
+        cls.node = rclpy.create_node("roboracer_sim_adapter_time_scale_test")
 
     @classmethod
     def tearDownClass(cls):

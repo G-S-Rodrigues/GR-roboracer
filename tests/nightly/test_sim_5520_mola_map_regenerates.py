@@ -23,7 +23,7 @@ import numpy as np
 import pytest
 import yaml
 from PIL import Image
-from racing_evaluation.map_accuracy import (
+from roboracer_evaluation.map_accuracy import (
     load_grid,
     mm_layer_points,
     nearest_p95,

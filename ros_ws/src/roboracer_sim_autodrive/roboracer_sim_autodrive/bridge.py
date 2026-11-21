@@ -34,9 +34,9 @@ import threading
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from racing_common import CartesianPose as Pose2D
+from roboracer_common import CartesianPose as Pose2D
 
-from racing_sim_autodrive import control, core
+from roboracer_sim_autodrive import control, core
 
 __all__ = [
     "BridgeSession",
@@ -68,14 +68,14 @@ _LOG = logging.getLogger(__name__)
 RESET_WAIT_FRAMES = 120
 
 DT_SOURCES = ("lap_time", "receipt")
-STEP_MODE_CONTINUOUS = 0  # racing_interfaces/SetStepMode.CONTINUOUS
+STEP_MODE_CONTINUOUS = 0  # roboracer_interfaces/SetStepMode.CONTINUOUS
 
 # The official devkit's lidar (autodrive_bridge.py:173-180).
 SCAN_ANGLE_MIN = -2.35619
 SCAN_ANGLE_INCREMENT = 0.004363323
 SCAN_RANGE_MIN = 0.06
 SCAN_RANGE_MAX = 10.0
-# Mirror of racing_sim_adapter contract.hpp kLaserFrame (there is no
+# Mirror of roboracer_sim_adapter contract.hpp kLaserFrame (there is no
 # shared Python source for it). SIMAD-1220 parses the header and
 # CHECK-2020 holds this name to it.
 SCAN_FRAME_ID = "lidar"
@@ -153,7 +153,7 @@ class StampClamp:
 
     Under front end A every stamp is the node's wall clock at receipt, and
     that clock steps back (about every 30 s, 15-19 ms, in `dev` under WSL2).
-    `racing_metrics` throws on a backwards sample and dies. The result is
+    `roboracer_metrics` throws on a backwards sample and dies. The result is
     `max(now, last + step)`, strictly rising, so an input equal to the last
     is raised too. The step is 1 us, not 1 ns: at ~1.79e9 s a double
     resolves 0.24 us, so 1 ns steps collapse to equal floats in a consumer

@@ -13,9 +13,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
-from racing_common import CartesianPose as Pose2D
+from roboracer_common import CartesianPose as Pose2D
 
-from racing_sim_autodrive.lidar import decode_lidar
+from roboracer_sim_autodrive.lidar import decode_lidar
 
 __all__ = [
     "FrameError",

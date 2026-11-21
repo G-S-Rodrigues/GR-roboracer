@@ -3,7 +3,7 @@
 import subprocess
 import sys
 
-from racing_sim_gym_jax.capabilities import CAPABILITIES
+from roboracer_sim_gym_jax.capabilities import CAPABILITIES
 
 
 def test_simjax_1150_gym_declares_every_capability_without_jax() -> None:
@@ -18,7 +18,7 @@ def test_simjax_1150_gym_declares_every_capability_without_jax() -> None:
         "capability.start_held": True,
     }
     probe = (
-        "import sys; import racing_sim_gym_jax.capabilities; "
+        "import sys; import roboracer_sim_gym_jax.capabilities; "
         "bad = [m for m in ('jax', 'rclpy') if m in sys.modules]; "
         "sys.exit(1 if bad else 0)"
     )

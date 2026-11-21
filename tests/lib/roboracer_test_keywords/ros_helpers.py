@@ -1,8 +1,9 @@
 """Generic rclpy spin/publish/wait-for-message helpers.
 
 Generalises the polling idiom already proven in
-``racing_sim_adapter/test/test_adapter_contract.py`` (tier 2): spin a node with
-short timeouts against a wall-clock deadline instead of blocking calls, because
+``roboracer_sim_adapter/test/test_adapter_contract.py`` (tier 2): spin a node
+with short timeouts against a wall-clock deadline instead of blocking calls,
+because
 a cold JAX process can take longer to come up than ordinary ROS discovery.
 """
 

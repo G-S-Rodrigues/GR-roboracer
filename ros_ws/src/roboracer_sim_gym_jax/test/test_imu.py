@@ -1,7 +1,7 @@
 """Pure tests for the body-frame acceleration the sim's /imu reports."""
 
 import pytest
-from racing_sim_gym_jax.imu import GRAVITY_M_S2, body_acceleration
+from roboracer_sim_gym_jax.imu import GRAVITY_M_S2, body_acceleration
 
 
 def test_simjax_1520_body_acceleration_is_what_happened():

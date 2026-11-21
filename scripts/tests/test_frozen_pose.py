@@ -111,7 +111,7 @@ def _wait_harness(monkeypatch, samples, metrics_after=None):
     lib = Path(__file__).resolve().parents[2] / "tests" / "lib"
     if str(lib) not in sys.path:
         sys.path.insert(0, str(lib))
-    from racing_test_keywords import scenario_runner
+    from roboracer_test_keywords import scenario_runner
 
     callbacks: dict = {}
     called: list = []
@@ -206,7 +206,7 @@ def test_check_2900_only_stale_estop_or_the_estop_bit_latch(
 
 
 def test_check_2900_constants_equal_the_message() -> None:
-    from racing_interfaces.msg import SafetyStatus
+    from roboracer_interfaces.msg import SafetyStatus
 
     from scripts.frozen_pose import CLAMP_ESTOP, LATCH_REASONS
 

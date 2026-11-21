@@ -29,8 +29,8 @@ def test_simjax_1120_gym_limits_vehicle_is_the_gyms_param() -> None:
     """
     vehicle = VEHICLES / "f1tenth_gym_limits.yaml"
     param = Param()
-    supervisor = _parameters(vehicle, "racing_safety_supervisor")
-    controller = _parameters(vehicle, "racing_controller_baseline")
+    supervisor = _parameters(vehicle, "roboracer_safety_supervisor")
+    controller = _parameters(vehicle, "roboracer_controller_baseline")
 
     assert supervisor["maximum_steering_angle"] == pytest.approx(
         param.s_max, abs=1e-4
@@ -64,7 +64,7 @@ def test_simjax_1130_vehicle_tables_are_the_gyms_model(vehicle: Path) -> None:
     checks them with.
     """
     param = Param()
-    cap = _parameters(vehicle, "racing_safety_supervisor")[
+    cap = _parameters(vehicle, "roboracer_safety_supervisor")[
         "maximum_acceleration"
     ]
     tables = vehicle.with_suffix("")

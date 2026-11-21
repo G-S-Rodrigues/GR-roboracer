@@ -12,7 +12,7 @@ import conformance  # noqa: E402
 HEADER = (
     Path(__file__).parents[1]
     / "include"
-    / "racing_sim_adapter"
+    / "roboracer_sim_adapter"
     / "contract.hpp"
 )
 
@@ -222,17 +222,17 @@ def _capabilities_by_path(path: Path) -> dict:
 SOURCES = Path(__file__).parents[2]
 BACKEND_CAPABILITIES = {
     conformance.GYM: SOURCES
-    / "racing_sim_gym_jax"
-    / "racing_sim_gym_jax"
+    / "roboracer_sim_gym_jax"
+    / "roboracer_sim_gym_jax"
     / "capabilities.py",
     conformance.AUTODRIVE: SOURCES
-    / "racing_sim_autodrive"
-    / "racing_sim_autodrive"
+    / "roboracer_sim_autodrive"
+    / "roboracer_sim_autodrive"
     / "capabilities.py",
     # front end B shares front end A's capability module
     conformance.AUTODRIVE_OFFICIAL: SOURCES
-    / "racing_sim_autodrive"
-    / "racing_sim_autodrive"
+    / "roboracer_sim_autodrive"
+    / "roboracer_sim_autodrive"
     / "capabilities.py",
 }
 

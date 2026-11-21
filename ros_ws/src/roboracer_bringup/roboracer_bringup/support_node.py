@@ -1,7 +1,7 @@
 """Support node: publishes the trajectory, track-boundary and TF outputs no
 other node in the vertical slice owns.
 
-``racing_sim_gym_jax`` broadcasts ``odom -> base_link`` from its dead
+``roboracer_sim_gym_jax`` broadcasts ``odom -> base_link`` from its dead
 reckoning, but ``map -> odom`` belongs to whichever pose source is active;
 with ground truth as that source (the only one so far) nobody else owns
 it. Nothing publishes the raceline the controller needs on ``/trajectory``,
@@ -25,7 +25,6 @@ from geometry_msgs.msg import (
     TransformStamped,
 )
 from nav_msgs.msg import Odometry
-from racing_interfaces.msg import TrackBoundaries, Trajectory, TrajectoryPoint
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import (
@@ -35,6 +34,11 @@ from rclpy.qos import (
     ReliabilityPolicy,
 )
 from rclpy.time import Time
+from roboracer_interfaces.msg import (
+    TrackBoundaries,
+    Trajectory,
+    TrajectoryPoint,
+)
 from tf2_ros import (
     Buffer,
     TransformBroadcaster,
@@ -229,7 +233,7 @@ class SupportNode(Node):
     broadcasts the ground-truth pose source's map -> odom TF."""
 
     def __init__(self, **kwargs) -> None:
-        super().__init__("racing_bringup_support", **kwargs)
+        super().__init__("roboracer_bringup_support", **kwargs)
         self.declare_parameter(
             "track_path", "config/tracks/analytic_circle.yaml"
         )

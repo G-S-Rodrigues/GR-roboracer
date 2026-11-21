@@ -2,18 +2,18 @@
 #include <cmath>
 #include <memory>
 #include <nav_msgs/msg/odometry.hpp>
-#include <racing_interfaces/msg/trajectory.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <roboracer_interfaces/msg/trajectory.hpp>
 #include <string>
 #include <utility>
 
-#include "racing_controller_baseline/pure_pursuit.hpp"
+#include "roboracer_controller_baseline/pure_pursuit.hpp"
 
-namespace racing_controller_baseline {
+namespace roboracer_controller_baseline {
 
 class PurePursuitNode : public rclcpp::Node {
    public:
-    PurePursuitNode() : Node("racing_controller_baseline") {
+    PurePursuitNode() : Node("roboracer_controller_baseline") {
         params_.lookahead_distance =
             declare_parameter("lookahead_distance", 1.0);
         params_.wheelbase = declare_parameter("wheelbase", 0.33);
@@ -49,10 +49,11 @@ class PurePursuitNode : public rclcpp::Node {
                 publish_if_ready();
             });
         trajectory_subscription_ =
-            create_subscription<racing_interfaces::msg::Trajectory>(
+            create_subscription<roboracer_interfaces::msg::Trajectory>(
                 "/trajectory", rclcpp::QoS(1).reliable().transient_local(),
-                [this](const racing_interfaces::msg::Trajectory::ConstSharedPtr
-                           &message) {
+                [this](
+                    const roboracer_interfaces::msg::Trajectory::ConstSharedPtr
+                        &message) {
                     trajectory_.clear();
                     trajectory_.reserve(message->points.size());
                     for (const auto &point : message->points) {
@@ -92,16 +93,16 @@ class PurePursuitNode : public rclcpp::Node {
         command_publisher_;
     rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr
         odometry_subscription_;
-    rclcpp::Subscription<racing_interfaces::msg::Trajectory>::SharedPtr
+    rclcpp::Subscription<roboracer_interfaces::msg::Trajectory>::SharedPtr
         trajectory_subscription_;
 };
 
-}  // namespace racing_controller_baseline
+}  // namespace roboracer_controller_baseline
 
 int main(int argc, char **argv) {
     rclcpp::init(argc, argv);
     rclcpp::spin(
-        std::make_shared<racing_controller_baseline::PurePursuitNode>());
+        std::make_shared<roboracer_controller_baseline::PurePursuitNode>());
     rclcpp::shutdown();
     return 0;
 }

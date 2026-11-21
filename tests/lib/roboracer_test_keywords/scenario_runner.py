@@ -1,4 +1,5 @@
-"""Run the real ``racing_bringup`` launch headlessly and read back its metrics.
+"""Run the real ``roboracer_bringup`` launch headlessly and read back its
+metrics.
 
 Shared by tier-3 system tests and tier-4 Robot Framework acceptance tests: both
 need "launch the stack, run one seeded scenario to completion, read
@@ -6,7 +7,7 @@ need "launch the stack, run one seeded scenario to completion, read
 separately from the other.
 
 The graph is driven through the *real* launch file
-(``racing_bringup/launch/sim_pure_pursuit.launch.py``), the same one
+(``roboracer_bringup/launch/sim_pure_pursuit.launch.py``), the same one
 ``ros2 launch`` and ``scripts/check.sh`` use, so a passing test proves the
 composed system a human runs, not a parallel one built only for tests.
 
@@ -37,18 +38,18 @@ import launch.launch_description_sources
 import rclpy
 from ackermann_msgs.msg import AckermannDriveStamped
 from nav_msgs.msg import Odometry
-from racing_interfaces.msg import (
-    SafetyStatus,
-    ScenarioMetrics,
-    TrackRelativeState,
-)
-from racing_interfaces.srv import Reset
 from rclpy.qos import (
     DurabilityPolicy,
     HistoryPolicy,
     QoSProfile,
     ReliabilityPolicy,
 )
+from roboracer_interfaces.msg import (
+    SafetyStatus,
+    ScenarioMetrics,
+    TrackRelativeState,
+)
+from roboracer_interfaces.srv import Reset
 from rosgraph_msgs.msg import Clock
 
 from .probes import Probe
@@ -65,7 +66,7 @@ BRINGUP_LAUNCH_FILE = (
     REPOSITORY_ROOT
     / "ros_ws"
     / "src"
-    / "racing_bringup"
+    / "roboracer_bringup"
     / "launch"
     / "sim_pure_pursuit.launch.py"
 )
@@ -79,7 +80,7 @@ LATCHED_QOS = QoSProfile(
 METRICS_QOS = LATCHED_QOS
 
 # The supervisor's pose input: ground truth, not the dead reckoning on /odom
-# (racing_safety_supervisor/src/node.cpp says why).
+# (roboracer_safety_supervisor/src/node.cpp says why).
 ODOMETRY_TOPIC = "/ground_truth/odom"
 DRIVE_TOPIC = "/drive"
 SAFETY_STATUS_TOPIC = "/safety/status"
@@ -99,11 +100,12 @@ OBSERVER_DRIVE_QOS = QoSProfile(
     reliability=ReliabilityPolicy.RELIABLE,
     durability=DurabilityPolicy.VOLATILE,
 )
-# racing_safety_supervisor's stale_input_timeout_ms (config/vehicles/
+# roboracer_safety_supervisor's stale_input_timeout_ms (config/vehicles/
 # f1tenth_default.yaml). Read here only to classify a latch; never changed.
 STALE_INPUT_WINDOW_SECONDS = 0.100
 
-# The sim publishes /clock best effort (racing_sim_gym_jax/node.py CLOCK_QOS).
+# The sim publishes /clock best effort (roboracer_sim_gym_jax/node.py
+# CLOCK_QOS).
 CLOCK_QOS = QoSProfile(
     history=HistoryPolicy.KEEP_LAST,
     depth=1,
@@ -112,29 +114,29 @@ CLOCK_QOS = QoSProfile(
 )
 
 # The supervisor's own report that it has received a /clock message (latched,
-# only under use_sim_time; racing_safety_supervisor/src/node.cpp). Its
+# only under use_sim_time; roboracer_safety_supervisor/src/node.cpp). Its
 # /clock reader is rclcpp's internal one, which no other node can observe,
 # and a held sim's /clock = 0 leaves now() at 0, so an endpoint wait cannot
 # say it is in step. F1 Step 1 and Step A; repo-gotchas #19, #32.
-SUPERVISOR_CLOCK_TOPIC = "/racing_safety_supervisor/clock_received"
-# racing_metrics' latched report of its first accepted sample (a scan and a
+SUPERVISOR_CLOCK_TOPIC = "/roboracer_safety_supervisor/clock_received"
+# roboracer_metrics' latched report of its first accepted sample (a scan and a
 # state both delivered; only under use_sim_time). F-T0, repo-gotchas #19.
-METRICS_STARTED_TOPIC = "/racing_metrics/started"
+METRICS_STARTED_TOPIC = "/roboracer_metrics/started"
 
-RESET_SERVICE = "/racing_sim/reset"
+RESET_SERVICE = "/roboracer_sim/reset"
 # Where an active pose source puts the pose the controller may drive on:
 # the support node's composition of map -> odom with /odom (BRINGUP-1040).
 ESTIMATE_TOPIC = "/localization/odom"
 # The eight nodes `sim_pure_pursuit.launch.py` always starts (excludes
 # rviz2, gated off by use_rviz:=false here).
 PARTICIPANT_NODES = (
-    "racing_sim",
-    "racing_bringup_support",
-    "racing_controller_baseline",
-    "racing_safety_supervisor",
-    "racing_metrics",
-    "racing_evaluation",
-    "racing_recording",
+    "roboracer_sim",
+    "roboracer_bringup_support",
+    "roboracer_controller_baseline",
+    "roboracer_safety_supervisor",
+    "roboracer_metrics",
+    "roboracer_evaluation",
+    "roboracer_recording",
     "robot_state_publisher",
 )
 # The node each non-default `pose_source` adds, and the topic it has to
@@ -150,7 +152,7 @@ POSE_SOURCE_NODES = {
     "mola": ("mola_bridge_ros2", "/scan"),
 }
 
-# `racing_metrics` only starts accumulating once these best-effort/reliable
+# `roboracer_metrics` only starts accumulating once these best-effort/reliable
 # subscriptions have delivered something (scripts/compare_metrics.py's
 # comment on minimum_wall_clearance) - the clearance nadir sits in the
 # opening ticks, so these must be live *before* the deterministic reset
@@ -160,11 +162,11 @@ METRICS_ACCUMULATION_TOPICS = {
     SAFETY_STATUS_TOPIC,
     "/ground_truth/track_relative_state",
 }
-# The subset of METRICS_ACCUMULATION_TOPICS that racing_sim itself
-# publishes (/safety/status comes from racing_safety_supervisor instead).
+# The subset of METRICS_ACCUMULATION_TOPICS that roboracer_sim itself
+# publishes (/safety/status comes from roboracer_safety_supervisor instead).
 # Defined as a difference so it can never drift from
 # METRICS_ACCUMULATION_TOPICS the way a hand-copied literal did (gotcha
-# #17: /scan is sensor noise, /ground_truth/scan is what racing_metrics
+# #17: /scan is sensor noise, /ground_truth/scan is what roboracer_metrics
 # actually accumulates).
 SIM_PUBLISHED_ACCUMULATION_TOPICS = METRICS_ACCUMULATION_TOPICS - {
     SAFETY_STATUS_TOPIC
@@ -267,7 +269,7 @@ def start_verdict(
 ) -> str | None:
     """Name a late start, or return ``None``.
 
-    ``metrics-start-missed``: racing_metrics' first accepted sample is later
+    ``metrics-start-missed``: roboracer_metrics' first accepted sample is later
     than the held stamp (normal: exactly 0). ``drive-start-missed``: a
     truth-driven car first moved later than 3 ticks (normal: 1 tick, call
     #23); it is the only guard on the supervisor -> sim /drive link, which is
@@ -288,7 +290,7 @@ def start_verdict(
     if late_metrics:
         also = " (the car's first motion was late too)" if late_drive else ""
         return (
-            "racing_metrics' first accepted sample was after the held t=0 "
+            "roboracer_metrics' first accepted sample was after the held t=0 "
             f"(verdict=metrics-start-missed): {numbers}{also}"
         )
     if late_drive:
@@ -467,12 +469,12 @@ class _HangObserver:
         self._last_status: float | None = None
         self._load_at_start = read_host_load()
         # F-T0's start record. Subscribed before the sim exists, so it hears
-        # the held sample (stamp 0) and racing_metrics' latched report.
+        # the held sample (stamp 0) and roboracer_metrics' latched report.
         # ``tick`` is the smallest positive state stamp (the sim stamps
         # k * control_period, so there is no literal); ``first_motion`` the
         # first post-0 stamp with v_s != 0 (normal: 1 tick, measured in
         # Step 1, call #23); ``metrics_start`` the stamp of the first sample
-        # racing_metrics accepted (normal: exactly 0, the held stamp).
+        # roboracer_metrics accepted (normal: exactly 0, the held stamp).
         self.held_seen = False
         self.tick: float | None = None
         self.first_motion: float | None = None
@@ -724,7 +726,7 @@ def _reset_at_deterministic_t0(
     `minimum_wall_clearance`'s nadir sits in the opening ticks
     (`scripts/compare_metrics.py`). The sim must be launched with
     `start_held:=true`: resetting a sim that is already running rewinds a
-    /clock every consumer has followed, and racing_metrics aborts on the
+    /clock every consumer has followed, and roboracer_metrics aborts on the
     non-monotonic stamp.
 
     `wait_for_node` and `wait_for_endpoints` prove discovery in this node's
@@ -735,7 +737,7 @@ def _reset_at_deterministic_t0(
 
     - L4, sim /clock -> supervisor: the supervisor's latched
       ``~/clock_received``.
-    - L2, sim scan and state -> racing_metrics: its latched ``~/started``,
+    - L2, sim scan and state -> roboracer_metrics: its latched ``~/started``,
       the first sample it accepted (both topics delivered).
     - L1, sim odometry -> controller: one ``/controller/drive``. A held sim
       republishes its stamp-0 snapshot, so one command proves the link (and
@@ -771,14 +773,14 @@ def _reset_at_deterministic_t0(
         )
     wait_for_endpoints(
         node,
-        "racing_metrics",
+        "roboracer_metrics",
         METRICS_ACCUMULATION_TOPICS,
         "subscription",
         _remaining(),
     )
     wait_for_endpoints(
         node,
-        "racing_sim",
+        "roboracer_sim",
         SIM_PUBLISHED_ACCUMULATION_TOPICS,
         "publisher",
         _remaining(),
@@ -819,12 +821,12 @@ def _reset_at_deterministic_t0(
         )
     except TimeoutError as error:
         raise TimeoutError(
-            "racing_safety_supervisor heard no /clock before t=0 "
+            "roboracer_safety_supervisor heard no /clock before t=0 "
             f"(verdict=supervisor-clock-unheard): {error}"
         ) from error
     waits["supervisor_clock"] = time.monotonic() - began
 
-    # The same shape for the metrics link: racing_metrics emits nothing until
+    # The same shape for the metrics link: roboracer_metrics emits nothing until
     # a lap ends, so its own latched report of the first accepted sample is
     # the only proof its scan and state readers are matched.
     began = time.monotonic()
@@ -838,7 +840,7 @@ def _reset_at_deterministic_t0(
         )
     except TimeoutError as error:
         raise TimeoutError(
-            "racing_metrics accepted no sample before t=0 "
+            "roboracer_metrics accepted no sample before t=0 "
             f"(verdict=metrics-start-unheard): {error}"
         ) from error
     waits["metrics_started"] = time.monotonic() - began
@@ -855,7 +857,7 @@ def _reset_at_deterministic_t0(
             )
         except TimeoutError as error:
             raise TimeoutError(
-                "racing_controller_baseline published no /controller/drive "
+                "roboracer_controller_baseline published no /controller/drive "
                 f"before t=0 (verdict=controller-drive-unheard): {error}"
             ) from error
         waits["controller_drive"] = time.monotonic() - began
@@ -885,21 +887,21 @@ def _reset_at_deterministic_t0(
     return waits
 
 
-FINALIZE_SERVICE = "/racing_metrics/finalize"
+FINALIZE_SERVICE = "/roboracer_metrics/finalize"
 STATE_TOPIC = "/ground_truth/track_relative_state"
 
 
 def scenario_track_length(scenario: str | None) -> float:
-    """Length of the track ``racing_metrics`` laps on for ``scenario``.
+    """Length of the track ``roboracer_metrics`` laps on for ``scenario``.
 
     Resolved as the launch does (``Path(scenario)`` against the process's
     working directory, ``track_parameters``), so a frozen-pose stop wraps s on
     the same track the lap is counted on (gotcha 15). Raises on ``None``."""
-    import racing_common
-    from racing_bringup.scenario_parameters import track_parameters
+    import roboracer_common
+    from roboracer_bringup.scenario_parameters import track_parameters
 
-    track = track_parameters(Path(scenario))["racing_metrics"]["track_path"]
-    return racing_common.Track.from_yaml(str(track)).length()
+    track = track_parameters(Path(scenario))["roboracer_metrics"]["track_path"]
+    return roboracer_common.Track.from_yaml(str(track)).length()
 
 
 def _wait_for_metrics_or_frozen_pose(
@@ -995,13 +997,13 @@ def run_scenario(
     this function owns.
 
     ``stop_on_frozen_pose`` (sim seconds) is opt-in: once the pose has stood
-    still that long, ``/racing_metrics/finalize`` is called and the partial
+    still that long, ``/roboracer_metrics/finalize`` is called and the partial
     metrics (``lap_completed`` false) are returned instead of waiting out
     ``timeout``. It needs ``track_length`` (the caller's, from the track the
     scenario drives; the scenario names a map, not a track file) and raises
     ``ValueError`` without it. ``None`` leaves the wait untouched.
 
-    ``probes`` (``racing_test_keywords.probes``) attach to the driver node
+    ``probes`` (``roboracer_test_keywords.probes``) attach to the driver node
     beside the hang observer, are told when t=0 starts, and are closed at
     the end; the caller reads their results afterwards. The default ``()``
     changes nothing for any other caller.
@@ -1050,7 +1052,7 @@ def run_scenario(
     start: dict[str, Any] = {}
 
     def _drive() -> None:
-        node = rclpy.create_node("racing_test_keywords_scenario_runner")
+        node = rclpy.create_node("roboracer_test_keywords_scenario_runner")
         observer = _HangObserver(node)
         try:
             for probe in probes:
@@ -1246,14 +1248,14 @@ def run_scenario_with_track_limit_violation(
     failure: list[BaseException] = []
 
     def _drive() -> None:
-        node = rclpy.create_node("racing_test_keywords_track_limit_injector")
+        node = rclpy.create_node("roboracer_test_keywords_track_limit_injector")
         observer = _HangObserver(node)
         drive_messages: list[AckermannDriveStamped] = []
         status_messages: list[SafetyStatus] = []
         try:
             wait_for_node(
                 node,
-                "racing_safety_supervisor",
+                "roboracer_safety_supervisor",
                 {ODOMETRY_TOPIC, DRIVE_TOPIC, SAFETY_STATUS_TOPIC},
                 settle_timeout,
             )

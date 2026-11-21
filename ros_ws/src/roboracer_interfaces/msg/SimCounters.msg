@@ -2,7 +2,7 @@
 #
 # DEBUG AND CROSS-CHECK ONLY. The league restricts lap and collision counters
 # at race time, so no stack node may subscribe to this topic: only tests and
-# tools read it (#44 part 10). Published by racing_sim_autodrive per frame.
+# tools read it (#44 part 10). Published by roboracer_sim_autodrive per frame.
 std_msgs/Header header
 uint32 lap_count
 float64 lap_time

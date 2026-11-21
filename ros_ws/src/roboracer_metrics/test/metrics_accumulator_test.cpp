@@ -1,4 +1,4 @@
-#include "racing_metrics/metrics_accumulator.hpp"
+#include "roboracer_metrics/metrics_accumulator.hpp"
 
 #include <gtest/gtest.h>
 
@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace racing_metrics {
+namespace roboracer_metrics {
 namespace {
 
 // METRICS-1010
@@ -187,4 +187,4 @@ TEST(MetricsAccumulatorTest, OneLapIsTodaysBehaviourAndZeroLapsIsRefused) {
 }
 
 }  // namespace
-}  // namespace racing_metrics
+}  // namespace roboracer_metrics

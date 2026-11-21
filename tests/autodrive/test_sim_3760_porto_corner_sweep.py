@@ -32,7 +32,7 @@ import subprocess
 from pathlib import Path
 
 from _porto_drive import SPAWN_MAP, SPAWN_TOL_M, SPAWN_TOL_RAD, drive_porto
-from racing_test_keywords.autodrive_live import (
+from roboracer_test_keywords.autodrive_live import (
     judge_stale_input,
     stale_input_timeout_s,
 )
@@ -50,7 +50,7 @@ def _launch(sweep: Path) -> list[str]:
     return [
         "ros2",
         "launch",
-        "racing_bringup",
+        "roboracer_bringup",
         "sim_pure_pursuit.launch.py",
         "simulator:=autodrive",
         f"vehicle:={sweep / 'autodrive_roboracer_fast.yaml'}",

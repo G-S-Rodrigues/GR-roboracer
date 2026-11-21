@@ -18,9 +18,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 import yaml
-from racing_common import CartesianPose as Pose2D
-from racing_common import Track
-from racing_sim_autodrive import bridge, control, core, replay
+from roboracer_common import CartesianPose as Pose2D
+from roboracer_common import Track
+from roboracer_sim_autodrive import bridge, control, core, replay
 
 REPO = Path(__file__).resolve().parents[4]
 FIXTURE = Path(__file__).parent / "fixtures" / "porto_stream.jsonl.gz"
@@ -130,7 +130,7 @@ def test_simad_1350_the_spawn_lies_on_porto_running_along_the_heading(raws):
     0.15532) along heading, then through world_to_map: (-5.90, 2.00) facing
     +x. A counter-clockwise porto.yaml has its tangent at 178.3 deg there, so
     heading_error is about pi and Pure Pursuit's lookahead lies behind the
-    car; racing_metrics counts only positive-s travel, so no lap would ever
+    car; roboracer_metrics counts only positive-s travel, so no lap would ever
     complete."""
     frame_file = yaml.safe_load(
         (REPO / "config" / "autodrive" / "porto_frame.yaml").read_text()
@@ -386,7 +386,7 @@ def test_simad_1220_scan_geometry_is_the_devkits_in_the_contract_frame():
     the header). N comes from the array."""
     header = (
         REPO
-        / "ros_ws/src/racing_sim_adapter/include/racing_sim_adapter"
+        / "ros_ws/src/roboracer_sim_adapter/include/roboracer_sim_adapter"
         / "contract.hpp"
     ).read_text()
     contract_frame = re.search(r'kLaserFrame\{"([^"]+)"\}', header).group(1)
@@ -521,7 +521,7 @@ def test_simad_1490_stamp_clamp_never_goes_backwards():
 
 def test_simad_1490_one_microsecond_steps_stay_distinct_floats():
     """SIMAD-1490: on a real epoch base, three 1 ns steps give one float
-    and three 1 us steps three increasing floats (what `racing_metrics`'
+    and three 1 us steps three increasing floats (what `roboracer_metrics`'
     stamp_seconds and the recorder's `_seconds` compute)."""
     base = 1_794_351_206 * 1_000_000_000 + 123_456_789
 

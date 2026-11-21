@@ -1,6 +1,6 @@
 """The slice of the recorded Porto stream the conformance replay loops.
 
-Not a test: read by `racing_sim_adapter/test/conformance.py` (what the replay
+Not a test: read by `roboracer_sim_adapter/test/conformance.py` (what the replay
 is told) and by SIMAD-1320 (what that slice does), so the two cannot differ.
 
 `(start, end)` is a Python slice, end exclusive: frames 132..337 of

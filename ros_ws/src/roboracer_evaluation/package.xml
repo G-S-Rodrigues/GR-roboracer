@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>racing_evaluation</name>
+  <name>roboracer_evaluation</name>
   <version>0.1.0</version>
   <description>Scores the stack against ground truth; localization is its first tenant.</description>
   <maintainer email="guilherme6821@gmail.com">Guilherme Rodrigues</maintainer>
@@ -16,8 +16,8 @@
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>python3-pil</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
-  <exec_depend>racing_common</exec_depend>
-  <exec_depend>racing_interfaces</exec_depend>
+  <exec_depend>roboracer_common</exec_depend>
+  <exec_depend>roboracer_interfaces</exec_depend>
   <exec_depend>rclpy</exec_depend>
 
   <test_depend>ament_cmake_pytest</test_depend>

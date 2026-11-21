@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(racing_evaluation)
+project(roboracer_evaluation)
 
 find_package(ament_cmake REQUIRED)
 find_package(ament_cmake_python REQUIRED)
@@ -8,7 +8,7 @@ find_package(ament_cmake_python REQUIRED)
 # `check.sh --fast` selects tests by ctest label, and an ament_python
 # package's pytest run would pull the tier-2 launch test into tier 1.
 ament_python_install_package(${PROJECT_NAME})
-install(PROGRAMS scripts/racing_evaluation_node
+install(PROGRAMS scripts/roboracer_evaluation_node
   DESTINATION lib/${PROJECT_NAME}
 )
 

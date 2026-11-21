@@ -12,7 +12,7 @@ surfaces as a metrics timeout like a latched stop or a slow run does; the
 recording (flushed at teardown) tells them apart (``run_outcome``).
 
 ROS-free to import: rclpy, ``scenario_runner``, the probes and
-``racing_evaluation`` are imported inside the functions that launch.
+``roboracer_evaluation`` are imported inside the functions that launch.
 """
 
 from __future__ import annotations
@@ -24,18 +24,18 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-# racing_bringup is imported for track_data and RACELINE_OPTIMIZERS only, both
-# ROS-free (the CI detect job has no overlay).
+# roboracer_bringup is imported for track_data and RACELINE_OPTIMIZERS only,
+# both ROS-free (the CI detect job has no overlay).
 for _path in (
     REPO,
     REPO / "tests" / "lib",
-    REPO / "ros_ws" / "src" / "racing_bringup",
+    REPO / "ros_ws" / "src" / "roboracer_bringup",
 ):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 
-from racing_bringup import track_data  # noqa: E402
-from racing_bringup.scenario_parameters import (  # noqa: E402
+from roboracer_bringup import track_data  # noqa: E402
+from roboracer_bringup.scenario_parameters import (  # noqa: E402
     RACELINE_OPTIMIZERS,
 )
 
@@ -131,15 +131,15 @@ def launch_arguments(vehicle_file: str, line: str, recording: Path) -> dict:
 
 
 def track_length() -> float:
-    import racing_common  # noqa: PLC0415
+    import roboracer_common  # noqa: PLC0415
 
-    return racing_common.Track.from_yaml(str(TRACK)).length()
+    return roboracer_common.Track.from_yaml(str(TRACK)).length()
 
 
 def planning_run(
     vehicle: str, line: str, seed: int, track_length: float, tmp: Path
 ) -> dict:
-    from racing_test_keywords.scenario_runner import (  # noqa: PLC0415
+    from roboracer_test_keywords.scenario_runner import (  # noqa: PLC0415
         run_scenario,
     )
 
@@ -197,11 +197,13 @@ def planning_run(
 
 
 def static_fields(version: str, line: str) -> dict:
-    import racing_common  # noqa: PLC0415
+    import roboracer_common  # noqa: PLC0415
     import yaml  # noqa: PLC0415
 
     if line == "centerline":
-        return {"length_m": racing_common.Track.from_yaml(str(TRACK)).length()}
+        return {
+            "length_m": roboracer_common.Track.from_yaml(str(TRACK)).length()
+        }
     csv = committed_line(version, line)
     geometry = raceline_geometry(csv)
     document = yaml.safe_load(csv.with_suffix(".yaml").read_text("utf-8"))
@@ -219,7 +221,7 @@ def regeneration_record(session_start: float) -> dict:
 
 def launch_keys() -> list[str]:
     """The pose sources the installed launch file accepts."""
-    from racing_test_keywords.scenario_runner import (  # noqa: PLC0415
+    from roboracer_test_keywords.scenario_runner import (  # noqa: PLC0415
         BRINGUP_LAUNCH_FILE,
     )
 
@@ -234,16 +236,16 @@ def launch_keys() -> list[str]:
 def localization_run(
     source: str, scenario: str, seed: int, track_length: float, tmp: Path
 ) -> dict:
-    from racing_evaluation.map_accuracy import (  # noqa: PLC0415
+    from roboracer_evaluation.map_accuracy import (  # noqa: PLC0415
         map_to_wall,
         scenario_truth_grid,
     )
-    from racing_test_keywords.probes import (  # noqa: PLC0415
+    from roboracer_test_keywords.probes import (  # noqa: PLC0415
         LastMapProbe,
         ProcessCpuProbe,
         RateProbe,
     )
-    from racing_test_keywords.scenario_runner import (  # noqa: PLC0415
+    from roboracer_test_keywords.scenario_runner import (  # noqa: PLC0415
         ESTIMATE_TOPIC,
         host_load_delta,
         read_host_load,
@@ -325,7 +327,7 @@ def localization_run(
 
 def reference_row() -> dict:
     """The committed survey grid, measured with this metric (O2)."""
-    from racing_evaluation.map_accuracy import (  # noqa: PLC0415
+    from roboracer_evaluation.map_accuracy import (  # noqa: PLC0415
         load_grid,
         map_to_wall,
         scenario_truth_grid,

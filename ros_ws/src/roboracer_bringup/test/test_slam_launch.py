@@ -14,7 +14,7 @@ from launch.actions import (
     SetEnvironmentVariable,
 )
 from launch.utilities import perform_substitutions
-from racing_bringup import (
+from roboracer_bringup import (
     autodrive,
     estimators,
     slam,
@@ -117,7 +117,7 @@ def test_bringup_1993_mola_localization_defaults_or_needs_the_file(
     slam.check("mola", "localization", str(present))
 
 
-RVIZ_CONFIG = "/share/racing_vehicle_description/rviz/slam.rviz"
+RVIZ_CONFIG = "/share/roboracer_vehicle_description/rviz/slam.rviz"
 
 
 def test_bringup_1995_no_viewer_is_no_node() -> None:
@@ -168,9 +168,9 @@ PORTO_TRACK = (
     REPOSITORY_ROOT / "third_party" / "GR-roboracer-data" / "tracks" / "Porto"
 )
 DRIVING_PACKAGES = (
-    "racing_controller_baseline",
-    "racing_safety_supervisor",
-    "racing_bringup",
+    "roboracer_controller_baseline",
+    "roboracer_safety_supervisor",
+    "roboracer_bringup",
 )
 
 
@@ -181,7 +181,7 @@ def _repository_root(monkeypatch):
 
 def _module():
     spec = importlib.util.spec_from_file_location(
-        "racing_slam_launch", LAUNCH_FILE
+        "roboracer_slam_launch", LAUNCH_FILE
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -270,7 +270,7 @@ def _pose_graph(tmp_path: Path) -> str:
 def test_bringup_1990_every_argument_is_described_with_its_choices(
     _repository_root,
 ) -> None:
-    """BRINGUP-1990: `ros2 launch racing_bringup slam.launch.py -s` lists
+    """BRINGUP-1990: `ros2 launch roboracer_bringup slam.launch.py -s` lists
     every argument with a description; method, mode and visualization offer
     exactly slam.METHODS, slam.MODES and visualization.VIEWERS; the defaults
     map with slam_toolbox, on the AutoDRIVE car, at the bridge's port."""
@@ -317,7 +317,7 @@ def test_bringup_1992_slam_toolbox_mapping_starts_no_driving_stack(
     context, actions = _launched()
     nodes = _nodes(actions)
     assert _started(nodes) == {
-        ("racing_sim_autodrive", "racing_sim_autodrive_server"),
+        ("roboracer_sim_autodrive", "roboracer_sim_autodrive_server"),
         ("robot_state_publisher", "robot_state_publisher"),
         ("slam_toolbox", "async_slam_toolbox_node"),
         ("rviz2", "rviz2"),
@@ -329,8 +329,10 @@ def test_bringup_1992_slam_toolbox_mapping_starts_no_driving_stack(
     slam_node = next(n for n in nodes if n._Node__package == "slam_toolbox")
     assert _parameter_files(slam_node) == [ONLINE_1080]
 
-    (server,) = [n for n in nodes if n._Node__package == "racing_sim_autodrive"]
-    assert server._Node__node_name == "racing_sim"
+    (server,) = [
+        n for n in nodes if n._Node__package == "roboracer_sim_autodrive"
+    ]
+    assert server._Node__node_name == "roboracer_sim"
     merged = _merged(context, server)
     assert merged["port"] == int(autodrive.AUTODRIVE_PORT)
     assert merged["scenario_id"] == autodrive.AUTODRIVE_SCENARIO
@@ -466,7 +468,7 @@ def test_bringup_1995_the_launch_starts_rviz_on_slam_rviz_or_nothing(
     """BRINGUP-1995: `visualization:=rviz` (the default) starts rviz2 on the
     installed slam.rviz; `visualization:=none` starts no rviz2."""
     rviz = (
-        Path(get_package_share_directory("racing_vehicle_description"))
+        Path(get_package_share_directory("roboracer_vehicle_description"))
         / "rviz"
         / "slam.rviz"
     )
@@ -500,7 +502,7 @@ def test_bringup_1995_slam_rviz_shows_both_methods_maps() -> None:
             REPOSITORY_ROOT
             / "ros_ws"
             / "src"
-            / "racing_vehicle_description"
+            / "roboracer_vehicle_description"
             / "rviz"
             / "slam.rviz"
         ).read_text(encoding="utf-8")

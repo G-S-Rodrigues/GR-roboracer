@@ -4,8 +4,8 @@ import math
 from pathlib import Path
 
 import pytest
-import racing_common
-from racing_evaluation.localization import (
+import roboracer_common
+from roboracer_evaluation.localization import (
     Pose,
     absolute_trajectory_error,
     lateral_longitudinal_heading_error,
@@ -82,7 +82,7 @@ def test_eval_1020_lateral_longitudinal_heading_by_hand(
 ) -> None:
     track_file = tmp_path / "square.yaml"
     track_file.write_text(SQUARE_TRACK, encoding="utf-8")
-    track = racing_common.Track.from_yaml(track_file)
+    track = roboracer_common.Track.from_yaml(track_file)
 
     # First edge runs along +x, so s = x and d = y (d positive left).
     component = lateral_longitudinal_heading_error(
@@ -101,7 +101,7 @@ def test_eval_1020_longitudinal_error_wraps_across_the_start_line(
     (s = 1): 2 m ahead, not 38 m behind."""
     track_file = tmp_path / "square.yaml"
     track_file.write_text(SQUARE_TRACK, encoding="utf-8")
-    track = racing_common.Track.from_yaml(track_file)
+    track = roboracer_common.Track.from_yaml(track_file)
 
     component = lateral_longitudinal_heading_error(
         Pose(0.0, 1.0, 0.0, 0.0),

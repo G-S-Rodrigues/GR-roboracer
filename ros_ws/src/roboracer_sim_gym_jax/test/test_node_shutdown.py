@@ -10,7 +10,7 @@ caught by it.
 import signal
 
 import pytest
-from racing_sim_gym_jax import node as sim_node
+from roboracer_sim_gym_jax import node as sim_node
 
 TAKE_AFTER_SHUTDOWN = RuntimeError(
     "Unable to convert call argument '0' to Python object"

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 from _porto_drive import SPAWN_MAP, SPAWN_TOL_M, SPAWN_TOL_RAD, drive_porto
-from racing_test_keywords.autodrive_live import (
+from roboracer_test_keywords.autodrive_live import (
     judge_stale_input,
     stale_input_timeout_s,
 )

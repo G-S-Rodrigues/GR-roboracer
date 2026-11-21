@@ -1,7 +1,7 @@
 """EVAL-1640/1650: the qualification score (#44 part 10)."""
 
 import pytest
-from racing_evaluation.qualification import Score, score
+from roboracer_evaluation.qualification import Score, score
 
 LAPS = [30.0 + k for k in range(12)]  # lap 1 is the 30.0 s warm-up
 

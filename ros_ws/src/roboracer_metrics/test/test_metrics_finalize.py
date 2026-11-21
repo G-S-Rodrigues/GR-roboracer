@@ -1,6 +1,6 @@
 """METRICS-1030: ``~/finalize`` on a lap that never completed.
 
-Nothing called ``racing_metrics``'s finalize service before the frozen-pose
+Nothing called ``roboracer_metrics``'s finalize service before the frozen-pose
 stop (``run_scenario(stop_on_frozen_pose=...)``) did. The contract it relies
 on: the first call publishes one ``ScenarioMetrics`` with
 ``lap_completed=false`` and writes the JSON, and a second call succeeds without
@@ -22,7 +22,6 @@ import launch_testing
 import launch_testing.actions
 import pytest
 import rclpy
-from racing_interfaces.msg import ScenarioMetrics, TrackRelativeState
 from rclpy.qos import (
     DurabilityPolicy,
     HistoryPolicy,
@@ -30,6 +29,7 @@ from rclpy.qos import (
     ReliabilityPolicy,
     qos_profile_sensor_data,
 )
+from roboracer_interfaces.msg import ScenarioMetrics, TrackRelativeState
 from sensor_msgs.msg import LaserScan
 from std_srvs.srv import Trigger
 
@@ -70,8 +70,8 @@ def generate_test_description():
     return launch.LaunchDescription(
         [
             launch_ros.actions.Node(
-                package="racing_metrics",
-                executable="racing_metrics_node",
+                package="roboracer_metrics",
+                executable="roboracer_metrics_node",
                 name=NODE,
                 parameters=[
                     {"track_path": str(TRACK), "output_path": str(OUTPUT)}
@@ -88,8 +88,8 @@ def generate_test_description():
                 output="screen",
             ),
             launch_ros.actions.Node(
-                package="racing_metrics",
-                executable="racing_metrics_node",
+                package="roboracer_metrics",
+                executable="roboracer_metrics_node",
                 name=NODE2,
                 parameters=[
                     {
@@ -235,8 +235,8 @@ class TestMetricsFinalize(unittest.TestCase):
             [
                 "ros2",
                 "run",
-                "racing_metrics",
-                "racing_metrics_node",
+                "roboracer_metrics",
+                "roboracer_metrics_node",
                 "--ros-args",
                 "-p",
                 f"track_path:={TRACK}",

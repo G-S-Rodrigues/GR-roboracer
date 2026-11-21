@@ -5,7 +5,7 @@
 #include <fstream>
 #include <string>
 
-namespace racing_recording {
+namespace roboracer_recording {
 
 struct RecordingManifest {
     std::string source;
@@ -45,4 +45,4 @@ class EventRecorder {
     std::ofstream output_;
 };
 
-}  // namespace racing_recording
+}  // namespace roboracer_recording

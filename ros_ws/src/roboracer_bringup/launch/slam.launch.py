@@ -10,7 +10,7 @@ mode. Without the support node the SLAM method is the only owner of
 Run from the repository root: the config paths here are relative to the
 working directory, as in sim_pure_pursuit.launch.py. The simulator connects
 once and never reconnects (repo-gotchas #30), so restart it for every launch.
-Arguments: `ros2 launch racing_bringup slam.launch.py -s`.
+Arguments: `ros2 launch roboracer_bringup slam.launch.py -s`.
 """
 
 from pathlib import Path
@@ -20,10 +20,10 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from racing_bringup import autodrive, estimators, slam, visualization
-from racing_bringup.scenario_parameters import track_parameters
-from racing_bringup.simulators import sim_time_for
-from racing_bringup.vehicle_description import description_for
+from roboracer_bringup import autodrive, estimators, slam, visualization
+from roboracer_bringup.scenario_parameters import track_parameters
+from roboracer_bringup.simulators import sim_time_for
+from roboracer_bringup.vehicle_description import description_for
 
 SCENARIO = "config/scenarios/porto.yaml"
 VEHICLE = "config/vehicles/autodrive_roboracer.yaml"
@@ -92,9 +92,9 @@ def _launch_described(context, description_share: Path) -> list:
         raise RuntimeError(str(error)) from error
 
     server_node = Node(
-        package="racing_sim_autodrive",
-        executable="racing_sim_autodrive_server",
-        name="racing_sim",
+        package="roboracer_sim_autodrive",
+        executable="roboracer_sim_autodrive_server",
+        name="roboracer_sim",
         parameters=autodrive.server_parameters(
             tracks, LaunchConfiguration("port").perform(context)
         ),
@@ -125,7 +125,7 @@ def _launch_described(context, description_share: Path) -> list:
 
 def generate_launch_description() -> LaunchDescription:
     description_share = Path(
-        get_package_share_directory("racing_vehicle_description")
+        get_package_share_directory("roboracer_vehicle_description")
     )
     return LaunchDescription(
         [

@@ -2,8 +2,8 @@
 
 The Unity sim connects here as a client, once, and sends `Bridge` frames; this
 node answers each with throttle, steering and reset, and publishes the
-simulator contract's topics (racing_sim_adapter/contract.hpp) under the node
-name `racing_sim`. Every conversion is `bridge.BridgeSession` (ROS-free).
+simulator contract's topics (roboracer_sim_adapter/contract.hpp) under the node
+name `roboracer_sim`. Every conversion is `bridge.BridgeSession` (ROS-free).
 
 Threading (validated in plan step 1, no monkey-patching): the gevent
 WSGIServer runs on the main thread and calls the Bridge handler; the rclpy
@@ -30,8 +30,8 @@ from gevent import pywsgi
 from geventwebsocket.handler import WebSocketHandler
 from rclpy.executors import SingleThreadedExecutor
 
-from racing_sim_autodrive import bridge, core
-from racing_sim_autodrive.contract_node import (  # noqa: F401
+from roboracer_sim_autodrive import bridge, core
+from roboracer_sim_autodrive.contract_node import (  # noqa: F401
     SCAN_FRAME_ID,
     SENSOR_QOS,
     STATE_QOS,

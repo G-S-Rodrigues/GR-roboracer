@@ -8,7 +8,7 @@ set, the node must publish, per ``/odom`` message, the latest map -> odom
 composed with that dead reckoning - and must never broadcast map -> odom
 itself, or the TF tree has two owners of one edge.
 
-Runs the node in-process on a private ROS domain. racing_bringup is an
+Runs the node in-process on a private ROS domain. roboracer_bringup is an
 ament_python package, so colcon runs every pytest file here under --fast;
 this test costs ~1 s.
 """
@@ -21,7 +21,6 @@ import pytest
 import rclpy
 from geometry_msgs.msg import TransformStamped
 from nav_msgs.msg import Odometry
-from racing_bringup.support_node import SupportNode
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.qos import (
     DurabilityPolicy,
@@ -29,6 +28,7 @@ from rclpy.qos import (
     QoSProfile,
     ReliabilityPolicy,
 )
+from roboracer_bringup.support_node import SupportNode
 from tf2_msgs.msg import TFMessage
 from tf2_ros import TransformBroadcaster
 

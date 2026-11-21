@@ -59,8 +59,8 @@ def generate_test_description():
     return launch.LaunchDescription(
         [
             launch_ros.actions.Node(
-                package="racing_sim_gym_jax",
-                executable="racing_sim_gym_jax_node",
+                package="roboracer_sim_gym_jax",
+                executable="roboracer_sim_gym_jax_node",
                 namespace=NAMESPACE,
                 remappings=[(n, _name(n)) for n in ABSOLUTE_NAMES],
                 output="screen",

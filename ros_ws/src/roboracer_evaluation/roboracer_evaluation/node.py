@@ -1,8 +1,8 @@
 """Thin ROS shell: score a live pose estimate against ground truth.
 
-Publishes one ``racing_interfaces/LocalizationError`` per ground-truth sample
+Publishes one ``roboracer_interfaces/LocalizationError`` per ground-truth sample
 on ``/evaluation/localization_error``. Every decision - alignment, staleness,
-the error measures - lives in ``racing_evaluation.localization``.
+the error measures - lives in ``roboracer_evaluation.localization``.
 """
 
 from __future__ import annotations
@@ -10,11 +10,10 @@ from __future__ import annotations
 import math
 import signal
 
-import racing_common
 import rclpy
+import roboracer_common
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from nav_msgs.msg import Odometry
-from racing_interfaces.msg import LocalizationError
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import (
@@ -23,8 +22,9 @@ from rclpy.qos import (
     QoSProfile,
     ReliabilityPolicy,
 )
+from roboracer_interfaces.msg import LocalizationError
 
-from racing_evaluation.localization import (
+from roboracer_evaluation.localization import (
     DEFAULT_WINDOW,
     AlignedPair,
     Aligner,
@@ -88,7 +88,7 @@ def pose_from_odometry(
 
 class EvaluationNode(Node):
     def __init__(self) -> None:
-        super().__init__("racing_evaluation")
+        super().__init__("roboracer_evaluation")
         self._estimate_topic = self.declare_parameter(
             "estimate_topic", GROUND_TRUTH_TOPIC
         ).value
@@ -106,7 +106,7 @@ class EvaluationNode(Node):
             )
         if not track_path:
             raise ValueError("track_path is required")
-        self._track = racing_common.Track.from_yaml(track_path)
+        self._track = roboracer_common.Track.from_yaml(track_path)
         self._aligner = Aligner(window)
         self._truth_frame = ""
         self._running = RunningError()

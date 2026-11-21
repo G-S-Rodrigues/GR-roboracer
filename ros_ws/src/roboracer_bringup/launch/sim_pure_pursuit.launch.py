@@ -17,15 +17,15 @@ from launch.conditions import IfCondition
 from launch.logging import get_logger
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from racing_bringup import autodrive
-from racing_bringup.autodrive import (
+from roboracer_bringup import autodrive
+from roboracer_bringup.autodrive import (
     AUTODRIVE_PORT,
     AUTODRIVE_SCENARIO,
     AUTODRIVE_SERVER_CONFIG,
     world_to_map,
 )
-from racing_bringup.estimators import amcl, mola, slam_toolbox
-from racing_bringup.scenario_parameters import (
+from roboracer_bringup.estimators import amcl, mola, slam_toolbox
+from roboracer_bringup.scenario_parameters import (
     AUTODRIVE_BRIDGES,
     GYM_INCOMPATIBLE_VEHICLES,
     PLANNERS,
@@ -34,8 +34,8 @@ from racing_bringup.scenario_parameters import (
     scan_beam_count,
     track_parameters,
 )
-from racing_bringup.simulators import sim_time_for
-from racing_bringup.vehicle_description import description_for
+from roboracer_bringup.simulators import sim_time_for
+from roboracer_bringup.vehicle_description import description_for
 
 LOGGER = get_logger("sim_pure_pursuit.launch")
 VEHICLE_CONFIG = "config/vehicles/f1tenth_default.yaml"
@@ -44,7 +44,7 @@ SCENARIO = "config/scenarios/contract_test.yaml"
 # the speed each /trajectory point carries (a raceline's).
 SPEED_SOURCES = ("curvature_schedule", "trajectory")
 REC_DEFAULT = "log/recording.jsonl"
-# The pose the controller drives on, and so the estimate racing_evaluation
+# The pose the controller drives on, and so the estimate roboracer_evaluation
 # scores by default: ground truth, the reference stack's pose source
 # (config/reference_stack.yaml).
 GROUND_TRUTH_POSE = "/ground_truth/odom"
@@ -250,7 +250,7 @@ def _launch_nodes(context, robot_description: str, rviz_config: str):
         raise RuntimeError(str(error)) from error
     if (
         speed_source == "trajectory"
-        and tracks["racing_bringup_support"]["raceline_path"] == ""
+        and tracks["roboracer_bringup_support"]["raceline_path"] == ""
     ):
         # track_centerline on a map with no raceline publishes the
         # centerline at speed 0: the car would never move, with no error.
@@ -267,8 +267,8 @@ def _launch_nodes(context, robot_description: str, rviz_config: str):
     # timer is not driven by the clock it is itself responsible for
     # advancing. Every other node reads time through /clock instead.
     sim_node = Node(
-        package="racing_sim_gym_jax",
-        executable="racing_sim_gym_jax_node",
+        package="roboracer_sim_gym_jax",
+        executable="roboracer_sim_gym_jax_node",
         # The vehicle file carries the laser mount /scan is cast from
         # (BRINGUP-1050).
         parameters=[
@@ -290,14 +290,14 @@ def _launch_nodes(context, robot_description: str, rviz_config: str):
         # bridge process on its own ROS domain; this node reads it there. No
         # port: the sim connects to the devkit, not to us.
         autodrive_node = Node(
-            package="racing_sim_autodrive",
-            executable="racing_sim_autodrive_devkit",
-            name="racing_sim",
+            package="roboracer_sim_autodrive",
+            executable="roboracer_sim_autodrive_devkit",
+            name="roboracer_sim",
             parameters=[
                 AUTODRIVE_SERVER_CONFIG,
                 {
                     **world_to_map(),
-                    "track_path": tracks["racing_safety_supervisor"][
+                    "track_path": tracks["roboracer_safety_supervisor"][
                         "track_path"
                     ],
                     "scenario_id": AUTODRIVE_SCENARIO,
@@ -307,19 +307,19 @@ def _launch_nodes(context, robot_description: str, rviz_config: str):
         )
     elif use_autodrive:
         autodrive_node = Node(
-            package="racing_sim_autodrive",
-            executable="racing_sim_autodrive_server",
-            name="racing_sim",
+            package="roboracer_sim_autodrive",
+            executable="roboracer_sim_autodrive_server",
+            name="roboracer_sim",
             parameters=autodrive.server_parameters(
                 tracks, LaunchConfiguration("autodrive_port").perform(context)
             ),
         )
     support_node = Node(
-        package="racing_bringup",
-        executable="racing_bringup_support",
+        package="roboracer_bringup",
+        executable="roboracer_bringup_support",
         parameters=[
             vehicle,
-            tracks["racing_bringup_support"],
+            tracks["roboracer_bringup_support"],
             {
                 "use_sim_time": use_sim_time,
                 # An active estimator owns map -> odom; the support node
@@ -338,8 +338,8 @@ def _launch_nodes(context, robot_description: str, rviz_config: str):
         ],
     )
     controller_node = Node(
-        package="racing_controller_baseline",
-        executable="racing_controller_baseline_node",
+        package="roboracer_controller_baseline",
+        executable="roboracer_controller_baseline_node",
         parameters=[
             vehicle,
             {
@@ -356,20 +356,20 @@ def _launch_nodes(context, robot_description: str, rviz_config: str):
         else [("/odom", ESTIMATED_POSE)],
     )
     supervisor_node = Node(
-        package="racing_safety_supervisor",
-        executable="racing_safety_supervisor_node",
+        package="roboracer_safety_supervisor",
+        executable="roboracer_safety_supervisor_node",
         parameters=[
             vehicle,
-            tracks["racing_safety_supervisor"],
+            tracks["roboracer_safety_supervisor"],
             {"use_sim_time": use_sim_time},
         ],
     )
     metrics_node = Node(
-        package="racing_metrics",
-        executable="racing_metrics_node",
+        package="roboracer_metrics",
+        executable="roboracer_metrics_node",
         parameters=[
             vehicle,
-            tracks["racing_metrics"],
+            tracks["roboracer_metrics"],
             {"seed": seed, "laps": laps, "use_sim_time": use_sim_time},
         ],
     )
@@ -377,19 +377,19 @@ def _launch_nodes(context, robot_description: str, rviz_config: str):
     # (ground truth scored against itself) every error is zero: SIM-3060,
     # the check that the ruler itself is straight.
     evaluation_node = Node(
-        package="racing_evaluation",
-        executable="racing_evaluation_node",
+        package="roboracer_evaluation",
+        executable="roboracer_evaluation_node",
         parameters=[
-            tracks["racing_evaluation"],
+            tracks["roboracer_evaluation"],
             {"estimate_topic": estimate_topic, "use_sim_time": use_sim_time},
         ],
     )
     recording_node = Node(
-        package="racing_recording",
-        executable="racing_recording_node",
+        package="roboracer_recording",
+        executable="roboracer_recording_node",
         parameters=[
             vehicle,
-            tracks["racing_recording"],
+            tracks["roboracer_recording"],
             {
                 "seed": seed,
                 "output_path": recording_path,
@@ -493,7 +493,7 @@ def _launch_described(context, description_share: Path, rviz_config: str):
 
 def generate_launch_description() -> LaunchDescription:
     description_share = Path(
-        get_package_share_directory("racing_vehicle_description")
+        get_package_share_directory("roboracer_vehicle_description")
     )
     rviz_config = str(description_share / "rviz" / "sim_pure_pursuit.rviz")
 
@@ -501,7 +501,7 @@ def generate_launch_description() -> LaunchDescription:
     # with, its seed, where the replay
     # log lands, whether RViz starts alongside the graph, how fast
     # simulated time advances relative to wall clock (ADR 0006), and which
-    # pose racing_evaluation scores.
+    # pose roboracer_evaluation scores.
     scenario_arg = DeclareLaunchArgument("scenario", default_value=SCENARIO)
     vehicle_arg = DeclareLaunchArgument("vehicle", default_value=VEHICLE_CONFIG)
     simulator_arg = DeclareLaunchArgument(
@@ -527,7 +527,7 @@ def generate_launch_description() -> LaunchDescription:
     laps_arg = DeclareLaunchArgument(
         "laps",
         default_value="1",
-        description="Laps that complete the run (racing_metrics `laps`).",
+        description="Laps that complete the run (roboracer_metrics `laps`).",
     )
     rec_arg = DeclareLaunchArgument("recording_path", default_value=REC_DEFAULT)
     use_rviz_arg = DeclareLaunchArgument("use_rviz", default_value="true")

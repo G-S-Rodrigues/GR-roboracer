@@ -1,9 +1,9 @@
-#include "racing_safety_supervisor/supervisor.hpp"
+#include "roboracer_safety_supervisor/supervisor.hpp"
 
 #include <algorithm>
 #include <stdexcept>
 
-namespace racing_safety_supervisor {
+namespace roboracer_safety_supervisor {
 namespace {
 
 std::uint32_t clamp_mask(Clamp clamp) {
@@ -33,7 +33,7 @@ Supervisor::Supervisor(SupervisorParams params) : params_(params) {
 
 SafetyDecision Supervisor::evaluate(const DriveCommand &command,
                                     const VehicleState &state,
-                                    const racing_common::Track &track,
+                                    const roboracer_common::Track &track,
                                     Clock::time_point now) {
     SafetyDecision decision{command};
     if (command.has_command &&
@@ -91,4 +91,4 @@ bool Supervisor::emergency_stop_latched() const {
     return emergency_stop_latched_;
 }
 
-}  // namespace racing_safety_supervisor
+}  // namespace roboracer_safety_supervisor

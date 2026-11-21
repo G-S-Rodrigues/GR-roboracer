@@ -28,16 +28,16 @@ import launch_ros.actions
 import launch_testing
 import launch_testing.actions
 import pytest
-import racing_common
 import rclpy
+import roboracer_common
 from nav_msgs.msg import Odometry
-from racing_interfaces.msg import LocalizationError
 from rclpy.qos import (
     DurabilityPolicy,
     HistoryPolicy,
     QoSProfile,
     ReliabilityPolicy,
 )
+from roboracer_interfaces.msg import LocalizationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import graph_isolation  # noqa: E402
@@ -65,8 +65,8 @@ RELIABLE_QOS = QoSProfile(
 @pytest.mark.launch_test
 def generate_test_description():
     evaluation = launch_ros.actions.Node(
-        package="racing_evaluation",
-        executable="racing_evaluation_node",
+        package="roboracer_evaluation",
+        executable="roboracer_evaluation_node",
         name=EVALUATOR_NAME,
         namespace=EVALUATOR_NAMESPACE,
         remappings=[
@@ -99,7 +99,7 @@ class TestEvaluationNode(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         rclpy.init()
-        cls.node = rclpy.create_node("racing_evaluation_contract_test")
+        cls.node = rclpy.create_node("roboracer_evaluation_contract_test")
         cls.received = []
         cls.node.create_subscription(
             LocalizationError, ERROR_TOPIC, cls.received.append, RELIABLE_QOS
@@ -142,7 +142,7 @@ class TestEvaluationNode(unittest.TestCase):
 
         # Poses generated from Frenet coordinates, so the answer is known by
         # construction: truth on the centerline, the estimate 0.3 m left.
-        track = racing_common.Track.from_yaml(TRACK)
+        track = roboracer_common.Track.from_yaml(TRACK)
         live_samples = 50
         stall_samples = 100  # 1 s: twice the default 0.5 s window
         for index in range(live_samples + stall_samples):
@@ -150,11 +150,13 @@ class TestEvaluationNode(unittest.TestCase):
             # Inside the first of the octagon's 7.65 m edges: at a vertex a
             # point 0.3 m off the line is equally near two edges.
             s = 1.0 + 0.02 * index
-            on_line = track.to_cartesian(racing_common.FrenetPoint(s, 0.0, 0.0))
+            on_line = track.to_cartesian(
+                roboracer_common.FrenetPoint(s, 0.0, 0.0)
+            )
             truth.publish(_odometry(stamp, on_line.x, on_line.y, on_line.psi))
             if index < live_samples:
                 left = track.to_cartesian(
-                    racing_common.FrenetPoint(s, OFFSET, 0.0)
+                    roboracer_common.FrenetPoint(s, OFFSET, 0.0)
                 )
                 estimate.publish(_odometry(stamp, left.x, left.y, left.psi))
             # At the simulator's own 100 Hz: the estimate subscription is

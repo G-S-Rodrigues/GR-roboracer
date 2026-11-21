@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from racing_sim_autodrive import replay
+from roboracer_sim_autodrive import replay
 
 HERE = Path(__file__).resolve().parent
 FIXTURE = Path(__file__).parent / "fixtures" / "porto_stream.jsonl.gz"
@@ -195,13 +195,13 @@ def test_simad_1320_conformance_loop_moves_the_car_in_every_window():
     window; a window across the wrap still moves it more than 0.5 m with the
     wrap jump taken out; no step inside the loop is a teleport, reset or
     respawn; and the median period meets ADAPT-2030's 50 ms."""
-    for directory in (HERE, HERE.parents[1] / "racing_sim_adapter" / "test"):
+    for directory in (HERE, HERE.parents[1] / "roboracer_sim_adapter" / "test"):
         if str(directory) not in sys.path:
             sys.path.insert(0, str(directory))
     import _replay_loop
     import _vehicle_values
     import conformance
-    from racing_sim_autodrive import core
+    from roboracer_sim_autodrive import core
 
     args = replay.build_parser().parse_args(
         conformance.autodrive_replay_args(port=0)

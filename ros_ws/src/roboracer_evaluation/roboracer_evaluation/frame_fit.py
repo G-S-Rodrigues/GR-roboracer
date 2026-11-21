@@ -22,7 +22,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from racing_evaluation.map_accuracy import (
+from roboracer_evaluation.map_accuracy import (
     Grid,
     _nearest_distance,
     wall_edges,

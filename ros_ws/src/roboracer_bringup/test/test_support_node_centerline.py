@@ -18,9 +18,6 @@ from pathlib import Path
 import pytest
 import rclpy
 import yaml
-from racing_bringup.scenario_parameters import track_parameters
-from racing_bringup.support_node import SupportNode
-from racing_interfaces.msg import Trajectory
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.parameter import Parameter
 from rclpy.qos import (
@@ -29,6 +26,9 @@ from rclpy.qos import (
     QoSProfile,
     ReliabilityPolicy,
 )
+from roboracer_bringup.scenario_parameters import track_parameters
+from roboracer_bringup.support_node import SupportNode
+from roboracer_interfaces.msg import Trajectory
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 PORTO = REPOSITORY_ROOT / "config/scenarios/porto.yaml"
@@ -47,7 +47,7 @@ def test_bringup_1580_no_raceline_file_means_the_centerline_planner() -> None:
     raceline_path under track_centerline; one that has the file keeps it, and
     optimized_raceline never falls back to the centerline."""
     porto = track_parameters(PORTO)
-    assert porto["racing_bringup_support"]["raceline_path"] == ""
+    assert porto["roboracer_bringup_support"]["raceline_path"] == ""
     porto_raceline = (
         REPOSITORY_ROOT
         / "third_party/GR-roboracer-data/tracks/Porto"
@@ -58,7 +58,7 @@ def test_bringup_1580_no_raceline_file_means_the_centerline_planner() -> None:
         "Porto gained a raceline: this fallback is no longer needed"
     )
 
-    spielberg = track_parameters(SPIELBERG)["racing_bringup_support"]
+    spielberg = track_parameters(SPIELBERG)["roboracer_bringup_support"]
     assert spielberg["raceline_path"].endswith("_raceline.csv")
     assert Path(spielberg["raceline_path"]).is_file()
 

@@ -49,8 +49,8 @@ LATCHED_QOS = QoSProfile(
 
 def _supervisor(name, use_sim_time):
     return launch_ros.actions.Node(
-        package="racing_safety_supervisor",
-        executable="racing_safety_supervisor_node",
+        package="roboracer_safety_supervisor",
+        executable="roboracer_safety_supervisor_node",
         name=name,
         namespace=PREFIX,
         parameters=[{"track_path": str(TRACK), "use_sim_time": use_sim_time}],

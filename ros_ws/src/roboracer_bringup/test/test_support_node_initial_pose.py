@@ -26,16 +26,16 @@ import pytest
 import rclpy
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from nav_msgs.msg import Odometry
-from racing_bringup.support_node import (
-    INITIAL_POSE_VARIANCES,
-    SupportNode,
-)
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.qos import (
     DurabilityPolicy,
     HistoryPolicy,
     QoSProfile,
     ReliabilityPolicy,
+)
+from roboracer_bringup.support_node import (
+    INITIAL_POSE_VARIANCES,
+    SupportNode,
 )
 
 REPOSITORY_ROOT = os.path.abspath(

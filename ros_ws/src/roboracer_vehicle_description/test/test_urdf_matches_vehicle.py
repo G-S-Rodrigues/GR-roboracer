@@ -59,7 +59,7 @@ def test_desc_1010_wheel_axles_are_wheelbase_apart() -> None:
     front wheel origin must be that far ahead of the rear one, per side.
     """
     config = yaml.safe_load(VEHICLE_CONFIG.read_text())
-    wheelbase = config["racing_controller_baseline"]["ros__parameters"][
+    wheelbase = config["roboracer_controller_baseline"]["ros__parameters"][
         "wheelbase"
     ]
     root = ET.parse(URDF_PATH).getroot()

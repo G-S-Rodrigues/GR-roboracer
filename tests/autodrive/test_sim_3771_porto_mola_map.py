@@ -36,12 +36,12 @@ from _porto_drive import (
     _wrap,
     drive_porto,
 )
-from racing_evaluation.map_accuracy import (
+from roboracer_evaluation.map_accuracy import (
     load_grid,
     map_to_wall,
     scenario_truth_grid,
 )
-from racing_test_keywords.autodrive_live import (
+from roboracer_test_keywords.autodrive_live import (
     judge_stale_input,
     stale_input_timeout_s,
 )
@@ -58,7 +58,7 @@ VEHICLE = "config/vehicles/autodrive_roboracer.yaml"
 LAUNCH = [
     "ros2",
     "launch",
-    "racing_bringup",
+    "roboracer_bringup",
     "sim_pure_pursuit.launch.py",
     "simulator:=autodrive",
     f"vehicle:={VEHICLE}",
@@ -96,7 +96,7 @@ def test_sim_3771_porto_mola_map(tmp_path: Path) -> None:
                     [
                         "ros2",
                         "launch",
-                        "racing_bringup",
+                        "roboracer_bringup",
                         "mola_mapping.launch.py",
                         f"simplemap_output:={simplemap}",
                         "simulator:=autodrive",

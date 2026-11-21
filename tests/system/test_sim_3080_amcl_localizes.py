@@ -2,7 +2,7 @@
 Spielberg lap against the track's committed occupancy grid, and the pose it
 puts under the stack stays inside the catastrophic bounds (ADR 0008); how
 well it tracks is reported (`log/reports/SIM-3080.json`), scored live by
-racing_evaluation and again offline by `scripts/compare_localization.py`.
+roboracer_evaluation and again offline by `scripts/compare_localization.py`.
 
 The same claim as SIM-3070, the same harness, the same comparator, a
 different implementation underneath - which is what makes the pair evidence
@@ -23,12 +23,12 @@ filter, and this test would pass on it while measuring nothing
 
 from pathlib import Path
 
-from racing_test_keywords.report import (
+from roboracer_test_keywords.report import (
     catastrophic,
     catastrophic_violations,
     write_report,
 )
-from racing_test_keywords.scenario_runner import run_scenario
+from roboracer_test_keywords.scenario_runner import run_scenario
 
 from scripts.compare_localization import (
     compare_localization,
@@ -50,7 +50,7 @@ TIMEOUT_SECONDS = 400.0
 # The seed-42 measurements the old per-method bounds rested on (D4), kept as
 # the baseline a report is read against (ADR 0008). No assert reads them:
 # the only quality asserts are the catastrophic bounds in
-# `racing_test_keywords.report`. SIM-5030 runs this same lap RUNS_PER_SEED
+# `roboracer_test_keywords.report`. SIM-5030 runs this same lap RUNS_PER_SEED
 # times per seed at this scale and reports the spread - a particle filter
 # has no seed, so one run is one draw of its RNG.
 SIM_5030_MEASUREMENT = (

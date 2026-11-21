@@ -1,7 +1,7 @@
 """Pure tests for the sim node's simulated-time and wall-timer arithmetic."""
 
 import pytest
-from racing_sim_gym_jax.clock import (
+from roboracer_sim_gym_jax.clock import (
     simulated_clock_message,
     step_due,
     wall_timer_period,

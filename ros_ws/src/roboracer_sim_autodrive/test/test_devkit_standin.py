@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from racing_sim_autodrive import core, devkit_standin, replay
+from roboracer_sim_autodrive import core, devkit_standin, replay
 
 FIXTURE = Path(__file__).parent / "fixtures" / "porto_stream.jsonl.gz"
 

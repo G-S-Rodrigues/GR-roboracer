@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(racing_controller_baseline)
+project(roboracer_controller_baseline)
 
 find_package(ament_cmake REQUIRED)
 find_package(ament_cmake_python REQUIRED)
@@ -7,7 +7,7 @@ find_package(ackermann_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(Python3 REQUIRED COMPONENTS Interpreter Development)
 find_package(pybind11 REQUIRED)
-find_package(racing_interfaces REQUIRED)
+find_package(roboracer_interfaces REQUIRED)
 find_package(rclcpp REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED src/pure_pursuit.cpp)
@@ -29,7 +29,7 @@ add_executable(${PROJECT_NAME}_node src/node.cpp)
 target_compile_features(${PROJECT_NAME}_node PUBLIC cxx_std_17)
 target_link_libraries(${PROJECT_NAME}_node ${PROJECT_NAME})
 ament_target_dependencies(${PROJECT_NAME}_node
-  ackermann_msgs nav_msgs racing_interfaces rclcpp
+  ackermann_msgs nav_msgs roboracer_interfaces rclcpp
 )
 
 install(TARGETS ${PROJECT_NAME}

@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from f1tenth_gym_jax.envs.utils import Param
-from racing_sim_gym_jax.laser import LaserMount, laser_poses
+from roboracer_sim_gym_jax.laser import LaserMount, laser_poses
 
 # SIMJAX-1090: the float32 cast against the float64 reference measured a
 # worst 1.9e-6 m over 3 poses x 64 beams (plan D6); the gym's cast measured
@@ -97,8 +97,8 @@ def _sphere_trace(grid, x, y, angle, eps, max_range):
 @pytest.fixture(scope="module")
 def spielberg_backend():
     """One backend per process: jax_pf asserts it traces its scan once."""
-    from racing_sim_gym_jax.backend import DriveCommand, GymBackend
-    from racing_sim_gym_jax.scenario import load_scenario
+    from roboracer_sim_gym_jax.backend import DriveCommand, GymBackend
+    from roboracer_sim_gym_jax.scenario import load_scenario
 
     backend = GymBackend(load_scenario(SPIELBERG), 42, MOUNT)
     backend.set_command(DriveCommand(speed=2.0))
@@ -180,14 +180,14 @@ def test_simjax_1100_ground_truth_scan_declares_the_gym_spacing(
     """SIMJAX-1100: /ground_truth/scan's angle_increment is the spacing
     the gym actually casts at, fov/(N-1) * N/(N-1).
 
-    Its ranges are the gym's own and stay so: racing_metrics and every
+    Its ranges are the gym's own and stay so: roboracer_metrics and every
     golden read them. Only the label is made honest, as D4 did for its
-    frame; no consumer reads its angles (racing_metrics uses ranges only).
+    frame; no consumer reads its angles (roboracer_metrics uses ranges only).
     Measured against the exact-angle reference: the gym's scan carries its
     own N(0, 0.01 m) noise and a truncated theta_dis-table angle (up to
     2pi/2000 rad), so the bound is looser than SIMJAX-1090's.
     """
-    from racing_sim_gym_jax.laser import gym_angle_increment
+    from roboracer_sim_gym_jax.laser import gym_angle_increment
 
     backend = spielberg_backend
     env = backend._env

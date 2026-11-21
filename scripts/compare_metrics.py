@@ -17,8 +17,9 @@ from typing import Any
 # agreed on maximum_tracking_error to every one of six decimal places, and on
 # lap_time to 0.01s. minimum_wall_clearance across those same five runs took
 # three discrete values spanning 0.021 m (1.746242 / 1.743318 / 1.725195).
-# The nadir sits in the first ticks of the run, and racing_metrics only starts
-# accumulating once its best-effort /scan subscription has delivered something
+# The nadir sits in the first ticks of the run, and roboracer_metrics only
+# starts accumulating once its best-effort /scan subscription has delivered
+# something
 # - so how many opening ticks the DDS discovery race costs decides whether the
 # nadir sample is in the window at all.
 #

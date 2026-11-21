@@ -1,6 +1,6 @@
 """Static RViz display of a vehicle's description -- no sim, nothing moves.
 
-Complements racetrack driving slices like racing_bringup's sim_pure_pursuit
+Complements racetrack driving slices like roboracer_bringup's sim_pure_pursuit
 (the full vertical slice with a moving car); this launch is for inspecting the
 model itself. It starts just robot_state_publisher (publishing the URDF's
 fixed-joint TF tree) and RViz pointed at rviz/display.rviz.
@@ -15,8 +15,8 @@ the RViz twin of scripts/render_urdf.py's offline renders.
 
 Run from anywhere (share path resolves handled below):
 
-    ros2 launch racing_vehicle_description display.launch.py
-    ros2 launch racing_vehicle_description display.launch.py \
+    ros2 launch roboracer_vehicle_description display.launch.py
+    ros2 launch roboracer_vehicle_description display.launch.py \
         vehicle:=config/vehicles/autodrive_roboracer.yaml
 """
 
@@ -33,8 +33,8 @@ from launch_ros.actions import Node
 def description_for(vehicle: str, share: Path) -> Path:
     """The URDF that draws `vehicle` (a vehicle file path; only its stem).
 
-    Mirrors racing_bringup.vehicle_description.description_for: this package
-    must not depend on racing_bringup. DESC-1090 and BRINGUP-1056 pin both to
+    Mirrors roboracer_bringup.vehicle_description.description_for: this package
+    must not depend on roboracer_bringup. DESC-1090 and BRINGUP-1056 pin both to
     urdf/descriptions.yaml.
     """
     share = Path(share)
@@ -66,7 +66,7 @@ def _nodes(context, share: Path):
 
 
 def generate_launch_description() -> LaunchDescription:
-    share = Path(get_package_share_directory("racing_vehicle_description"))
+    share = Path(get_package_share_directory("roboracer_vehicle_description"))
     return LaunchDescription(
         [
             DeclareLaunchArgument(

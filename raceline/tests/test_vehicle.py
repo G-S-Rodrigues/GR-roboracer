@@ -70,14 +70,16 @@ def _copy_vehicle(tmp_path, edit=None, ggv=None, machines=None):
 
 def _controller(key, value):
     def edit(document):
-        document["racing_controller_baseline"]["ros__parameters"][key] = value
+        document["roboracer_controller_baseline"]["ros__parameters"][key] = (
+            value
+        )
 
     return edit
 
 
 def _supervisor(key, value):
     def edit(document):
-        document["racing_safety_supervisor"]["ros__parameters"][key] = value
+        document["roboracer_safety_supervisor"]["ros__parameters"][key] = value
 
     return edit
 
@@ -127,11 +129,13 @@ def test_raceline_1540_fast_file_is_the_base_file_but_four_values():
     fast = yaml.safe_load(
         (VEHICLES / "autodrive_roboracer_fast.yaml").read_text()
     )
-    base["racing_controller_baseline"]["ros__parameters"]["maximum_speed"] = 4.5
-    sup = base["racing_safety_supervisor"]["ros__parameters"]
+    base["roboracer_controller_baseline"]["ros__parameters"][
+        "maximum_speed"
+    ] = 4.5
+    sup = base["roboracer_safety_supervisor"]["ros__parameters"]
     sup["maximum_speed"] = 4.5
     sup["maximum_acceleration"] = 4.0
-    for section in ("racing_metrics", "racing_recording"):
+    for section in ("roboracer_metrics", "roboracer_recording"):
         base[section]["ros__parameters"]["vehicle_parameter_version"] = (
             "autodrive-roboracer-fast-v1"
         )
@@ -156,7 +160,7 @@ def test_raceline_1550_fast_tables_track_the_base():
         assert (fast_dir / name).read_bytes() == (base_dir / name).read_bytes()
     cap = yaml.safe_load(
         (VEHICLES / "autodrive_roboracer_fast.yaml").read_text()
-    )["racing_safety_supervisor"]["ros__parameters"]["maximum_acceleration"]
+    )["roboracer_safety_supervisor"]["ros__parameters"]["maximum_acceleration"]
     for name in ("ggv.csv", "ax_max_machines.csv"):
         base = _table_rows(base_dir / name)
         fast = _table_rows(fast_dir / name)
@@ -202,7 +206,7 @@ def test_raceline_1230_a_changed_wheelbase_moves_wheelbase_and_kappa(
     from raceline.vehicle import load_vehicle
 
     def edit(document):
-        document["racing_controller_baseline"]["ros__parameters"][
+        document["roboracer_controller_baseline"]["ros__parameters"][
             "wheelbase"
         ] = 0.5
 
@@ -220,7 +224,7 @@ def _drop(section, key):
 
 
 def _metrics_version(document):
-    document["racing_metrics"]["ros__parameters"][
+    document["roboracer_metrics"]["ros__parameters"][
         "vehicle_parameter_version"
     ] = "other-v1"
 
@@ -256,11 +260,11 @@ MACHINES_OK = "0,9.51\n20,3.0\n"
         ),
         ({"machines": "0,9.51\n10,3\n10,3\n20,3\n"}, "increasing"),
         (
-            {"edit": _drop("racing_safety_supervisor", "maximum_speed")},
+            {"edit": _drop("roboracer_safety_supervisor", "maximum_speed")},
             "maximum_speed",
         ),
         (
-            {"edit": _drop("racing_controller_baseline", "wheelbase")},
+            {"edit": _drop("roboracer_controller_baseline", "wheelbase")},
             "wheelbase",
         ),
     ],

@@ -1,8 +1,8 @@
 # Control
 
 Pure Pursuit, the safety supervisor below it, the speed loops below that, and the controllers planned
-to sit beside Pure Pursuit. Read before a grill, spec or plan that touches `racing_controller_baseline`,
-`racing_safety_supervisor`, a new controller, AutoDRIVE's throttle loop, or how a run starts at t=0.
+to sit beside Pure Pursuit. Read before a grill, spec or plan that touches `roboracer_controller_baseline`,
+`roboracer_safety_supervisor`, a new controller, AutoDRIVE's throttle loop, or how a run starts at t=0.
 The line the controller follows and its speed profile are in [raceline.md](raceline.md). The pose it
 drives on is in [localization-slam.md](localization-slam.md). The simulators' action contracts and
 bridges are in [simulation.md](simulation.md), the league's rules in [competition.md](competition.md),
@@ -14,10 +14,10 @@ Verified against `origin/main` 7c9ff4a on 2026-11-14.
 
 ### Pure Pursuit is the only controller
 
-- Package [`racing_controller_baseline`](../../ros_ws/src/racing_controller_baseline/). The ROS-free core
-  is [`pure_pursuit.cpp`](../../ros_ws/src/racing_controller_baseline/src/pure_pursuit.cpp), the ROS shell
-  is [`node.cpp`](../../ros_ws/src/racing_controller_baseline/src/node.cpp), and
-  [`python/bindings.cpp`](../../ros_ws/src/racing_controller_baseline/python/bindings.cpp) exposes the
+- Package [`roboracer_controller_baseline`](../../ros_ws/src/roboracer_controller_baseline/). The ROS-free core
+  is [`pure_pursuit.cpp`](../../ros_ws/src/roboracer_controller_baseline/src/pure_pursuit.cpp), the ROS shell
+  is [`node.cpp`](../../ros_ws/src/roboracer_controller_baseline/src/node.cpp), and
+  [`python/bindings.cpp`](../../ros_ws/src/roboracer_controller_baseline/python/bindings.cpp) exposes the
   same core to [`sim/rollout.py`](../../sim/rollout.py), which generates the goldens. The package's
   CLAUDE.md keeps the core authoritative for both.
 - In [`config/reference_stack.yaml`](../../config/reference_stack.yaml) the `controller` role is
@@ -30,7 +30,7 @@ Verified against `origin/main` 7c9ff4a on 2026-11-14.
   command on `/controller/drive`, stamped with the `/odom` stamp. There is no timer.
 - It reads x, y, yaw and `twist.linear.x` (the CoG speed). The launch picks the pose by remap only:
   `/ground_truth/odom` by default, `/localization/odom` under `drive_on_estimate`. The composed
-  estimate carries the dead-reckoning twist (`racing_bringup/support_node.py`, "composed.twist"), and
+  estimate carries the dead-reckoning twist (`roboracer_bringup/support_node.py`, "composed.twist"), and
   the AutoDRIVE bridge publishes a body twist.
 - `/trajectory` (reliable, transient-local) is a list of (x, y, v). `planner:=track_centerline`
   publishes the centerline with a constant v of 1.0. `planner:=optimized_raceline` publishes a
@@ -66,9 +66,9 @@ call #27).
 
 ### The safety supervisor
 
-[`racing_safety_supervisor`](../../ros_ws/src/racing_safety_supervisor/) takes `/controller/drive` and
+[`roboracer_safety_supervisor`](../../ros_ws/src/roboracer_safety_supervisor/) takes `/controller/drive` and
 `/ground_truth/odom` and publishes `/drive` and `/safety/status`. The core is
-[`supervisor.cpp`](../../ros_ws/src/racing_safety_supervisor/src/supervisor.cpp). In order:
+[`supervisor.cpp`](../../ros_ws/src/roboracer_safety_supervisor/src/supervisor.cpp). In order:
 
 1. **STALE_INPUT** latches when the last command is older than `stale_input_timeout_ms`. It is measured
    on the node's ROS clock, so it follows `/clock` under `use_sim_time` (ADR 0006). Gotcha #19 explains
@@ -89,7 +89,7 @@ in [competition.md](competition.md)). Under `use_sim_time` it also latches its f
 - **Gym.** The speed and steering commands go through deadbeat laws with gain 1/timestep = 100
   ([ADR 0001](../adr/0001-simulator-action-contract.md)). The gym's speed follows the command almost
   exactly, so **a gym run cannot show a difference in longitudinal control**.
-- **AutoDRIVE.** `racing_sim_autodrive/control.py`'s `ThrottleLoop` is feed-forward v/gain plus PI on
+- **AutoDRIVE.** `roboracer_sim_autodrive/control.py`'s `ThrottleLoop` is feed-forward v/gain plus PI on
   encoder speed (allowed at race time). `throttle_gain` is 24.86 m/s per unit. The gains `kp 0.02,
   ki 0.05` carry the comment "UNTUNED: no gains exist yet"
   ([`server.yaml`](../../config/vehicles/autodrive_roboracer/server.yaml)). Full throttle spins the
@@ -98,9 +98,9 @@ in [competition.md](competition.md)). Under `use_sim_time` it also latches its f
 
 ### Held start and t=0, as the controller sees them
 
-- **Gym** has `start_held` (`racing_sim_gym_jax/capabilities.py`). Since
+- **Gym** has `start_held` (`roboracer_sim_gym_jax/capabilities.py`). Since
   [PR #95](https://github.com/G-S-Rodrigues/GR-roboracer/pull/95) (F-T0) the runner's deterministic t=0
-  waits for the supervisor's `~/clock_received`, racing_metrics' `~/started` and **one
+  waits for the supervisor's `~/clock_received`, roboracer_metrics' `~/started` and **one
   `/controller/drive` sample** before it calls the sim's `~/reset`. A truth-driven run whose first
   motion comes later than 3 ticks raises `StartMissed` (`drive-start-missed`, provisional owner call
   #23). Gotcha #19 holds the details.
@@ -115,13 +115,13 @@ in [competition.md](competition.md)). Under `use_sim_time` it also latches its f
 
 ### How a controller is measured today
 
-- `racing_metrics` records lap times, collisions, minimum wall clearance, maximum and p95 tracking
+- `roboracer_metrics` records lap times, collisions, minimum wall clearance, maximum and p95 tracking
   error, and `control_saturation_events`.
 - **`tracking_error` is |d| in the track centerline's Frenet frame** (from
   `/ground_truth/track_relative_state`). It is not the distance to the line being driven. On an
   optimized line it mixes the line's offset from the centerline with tracking error. **Nothing
   measures path or speed tracking against `/trajectory`.**
-- `racing_recording` keeps `/ground_truth/odom`, `/drive`, the track-relative state and `/safety/status`,
+- `roboracer_recording` keeps `/ground_truth/odom`, `/drive`, the track-relative state and `/safety/status`,
   and the line is a committed CSV. A line-relative error can therefore be computed offline from a
   recording, with no ROS change.
 - `scripts/benchmark.py` ([PR #90](https://github.com/G-S-Rodrigues/GR-roboracer/pull/90)) benchmarks
@@ -203,7 +203,7 @@ From the F-T0 ready gate's failure ([PR #95](https://github.com/G-S-Rodrigues/GR
 - The body hit the wall at 97.03 s (s 111.27, d 0.81). The supervisor raised no TRACK_LIMIT, because
   it tests the CoG with half-width 0.15 and at a heading error the box's corner reaches the wall
   first.
-- `racing_metrics` reported `collision_count` 0 and `minimum_wall_clearance` 0.208 m. Its collision
+- `roboracer_metrics` reported `collision_count` 0 and `minimum_wall_clearance` 0.208 m. Its collision
   threshold is 0.01 m on CoG-cast ranges, so it never sees a body collision. The runner's frozen-pose
   stop caught the crash.
 - The drive stream never paused: every drive stamp came 10 ms apart, and the last status was
@@ -274,7 +274,7 @@ demonstration video on the fast car (deferred V2b).
 Points the draft recorded:
 
 - Scope A verifies the metric module on synthetic recordings (a line shifted 0.2 m reads 0.2 m). Its one
-  live check is an equivalence: on the centerline, line-relative p95 must equal `racing_metrics`'
+  live check is an equivalence: on the centerline, line-relative p95 must equal `roboracer_metrics`'
   centerline p95.
 - Without ground truth on the real car, the same module runs on `/localization/odom` labelled "relative
   to the estimate". Lap-to-lap repeatability and encoder vs commanded speed are the other checks. For
@@ -316,7 +316,7 @@ Points the draft recorded:
 - **Part 4 is unanswered.** The draft's 11 questions to the owner are open: scope and order (A then C,
   A then B, A alone, D first); priority against the race-time path; whether benchmark rows may be
   parameter sets, which stretches ADR 0008 §5, and how the gain is passed; whether line-relative
-  tracking is offline or a `racing_metrics` field, and whether the centerline field is renamed
+  tracking is offline or a `roboracer_metrics` field, and whether the centerline field is renamed
   "centerline offset"; whether a solver dependency is allowed and whether a tier-1 "solve time < 10 ms"
   check is a structural guard or reported only; whether the speed policy is shared with Pure Pursuit;
   whether the reference point is the CoG or the natural axle; the package name; which cars and tracks

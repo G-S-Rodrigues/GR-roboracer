@@ -43,8 +43,8 @@ from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import Imu, JointState, LaserScan
 from std_msgs.msg import Bool, Float32, Int32
 
-from racing_sim_autodrive import bridge, core, devkit
-from racing_sim_autodrive.contract_node import ContractNode, _ignore_signals
+from roboracer_sim_autodrive import bridge, core, devkit
+from roboracer_sim_autodrive.contract_node import ContractNode, _ignore_signals
 
 # A topic silent this long while others flow is named in a stall warning.
 STALL_TIMEOUT_S = 0.5
@@ -121,10 +121,10 @@ class DevkitLink:
         self, namespace, reset_topic, on_frame, context=None, node_namespace=""
     ):
         self.node = Node(
-            "racing_sim_devkit_link",
+            "roboracer_sim_devkit_link",
             context=context,
             namespace=node_namespace or None,
-            # not the process's `--ros-args`: its `__node:=racing_sim` would
+            # not the process's `--ros-args`: its `__node:=roboracer_sim` would
             # rename this node too, and every name here is already absolute
             use_global_arguments=False,
         )

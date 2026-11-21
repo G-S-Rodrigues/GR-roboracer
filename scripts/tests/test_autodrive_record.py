@@ -26,7 +26,7 @@ FIXTURE = (
     REPO_ROOT
     / "ros_ws"
     / "src"
-    / "racing_sim_autodrive"
+    / "roboracer_sim_autodrive"
     / "test"
     / "fixtures"
     / "porto_stream.jsonl.gz"

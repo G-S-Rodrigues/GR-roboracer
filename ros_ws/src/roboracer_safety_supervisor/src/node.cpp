@@ -5,19 +5,19 @@
 #include <filesystem>
 #include <memory>
 #include <nav_msgs/msg/odometry.hpp>
-#include <racing_interfaces/msg/safety_status.hpp>
 #include <rclcpp/create_timer.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <roboracer_interfaces/msg/safety_status.hpp>
 #include <rosgraph_msgs/msg/clock.hpp>
 #include <std_srvs/srv/trigger.hpp>
 #include <stdexcept>
 #include <string>
 #include <utility>
 
-#include "racing_common/track.hpp"
-#include "racing_safety_supervisor/supervisor.hpp"
+#include "roboracer_common/track.hpp"
+#include "roboracer_safety_supervisor/supervisor.hpp"
 
-namespace racing_safety_supervisor {
+namespace roboracer_safety_supervisor {
 namespace {
 
 constexpr auto default_control_period = std::chrono::milliseconds{10};
@@ -45,7 +45,7 @@ Clock::time_point to_clock_time_point(const rclcpp::Time &time) {
 
 class SafetySupervisorNode : public rclcpp::Node {
    public:
-    SafetySupervisorNode() : Node("racing_safety_supervisor") {
+    SafetySupervisorNode() : Node("roboracer_safety_supervisor") {
         SupervisorParams params;
         params.maximum_speed = declare_parameter("maximum_speed", 3.0);
         params.maximum_steering_angle =
@@ -67,8 +67,9 @@ class SafetySupervisorNode : public rclcpp::Node {
             throw std::invalid_argument("control_period_ms must be positive");
         }
 
-        track_ = std::make_shared<racing_common::Track>(
-            racing_common::Track::from_yaml(std::filesystem::path{track_path}));
+        track_ = std::make_shared<roboracer_common::Track>(
+            roboracer_common::Track::from_yaml(
+                std::filesystem::path{track_path}));
         supervisor_ = std::make_unique<Supervisor>(params);
         state_.pose = track_->to_cartesian({0.0, 0.0, 0.0});
 
@@ -76,7 +77,7 @@ class SafetySupervisorNode : public rclcpp::Node {
             create_publisher<ackermann_msgs::msg::AckermannDriveStamped>(
                 "/drive", rclcpp::QoS(10).reliable());
         status_publisher_ =
-            create_publisher<racing_interfaces::msg::SafetyStatus>(
+            create_publisher<roboracer_interfaces::msg::SafetyStatus>(
                 "/safety/status", rclcpp::QoS(10).reliable());
         command_subscription_ =
             create_subscription<ackermann_msgs::msg::AckermannDriveStamped>(
@@ -170,7 +171,7 @@ class SafetySupervisorNode : public rclcpp::Node {
             static_cast<float>(decision.command.steering_angle_velocity);
         command_publisher_->publish(command_message);
 
-        racing_interfaces::msg::SafetyStatus status;
+        roboracer_interfaces::msg::SafetyStatus status;
         status.header.stamp = stamp;
         status.header.frame_id = "base_link";
         status.source = get_name();
@@ -185,12 +186,12 @@ class SafetySupervisorNode : public rclcpp::Node {
 
     DriveCommand command_;
     VehicleState state_;
-    std::shared_ptr<racing_common::Track> track_;
+    std::shared_ptr<roboracer_common::Track> track_;
     std::unique_ptr<Supervisor> supervisor_;
     std::uint64_t heartbeat_{0};
     rclcpp::Publisher<ackermann_msgs::msg::AckermannDriveStamped>::SharedPtr
         command_publisher_;
-    rclcpp::Publisher<racing_interfaces::msg::SafetyStatus>::SharedPtr
+    rclcpp::Publisher<roboracer_interfaces::msg::SafetyStatus>::SharedPtr
         status_publisher_;
     rclcpp::Subscription<ackermann_msgs::msg::AckermannDriveStamped>::SharedPtr
         command_subscription_;
@@ -206,12 +207,12 @@ class SafetySupervisorNode : public rclcpp::Node {
     rclcpp::TimerBase::SharedPtr timer_;
 };
 
-}  // namespace racing_safety_supervisor
+}  // namespace roboracer_safety_supervisor
 
 int main(int argc, char **argv) {
     rclcpp::init(argc, argv);
     rclcpp::spin(
-        std::make_shared<racing_safety_supervisor::SafetySupervisorNode>());
+        std::make_shared<roboracer_safety_supervisor::SafetySupervisorNode>());
     rclcpp::shutdown();
     return 0;
 }

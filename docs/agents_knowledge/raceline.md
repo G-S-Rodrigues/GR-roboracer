@@ -92,7 +92,7 @@ SLAM map -> (1) extract track -> (2) min-curvature path -> (3) speed profile -> 
 - **Racing a line.** `planner:=optimized_raceline raceline_optimizer:=<opt> speed_source:=trajectory`
   ([#35](https://github.com/G-S-Rodrigues/GR-roboracer/pull/35)); `config/reference_stack.yaml` lists
   `optimized_raceline` as an alternative to `track_centerline`, verified by SIM-3110 (min-curv lap),
-  SIM-3120 (min-time lap) and ACC-4040 (min-curv on amcl). Lookup (`racing_bringup/track_data.py`)
+  SIM-3120 (min-time lap) and ACC-4040 (min-curv on amcl). Lookup (`roboracer_bringup/track_data.py`)
   fails closed, never falls back to the centerline. `speed_source:=trajectory` on a map with no
   raceline raises in the launch (the centerline carries v = 0). On AutoDRIVE, SIM-3750 drives the
   Porto fast line (local only).

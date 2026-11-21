@@ -111,7 +111,7 @@ def start_bridge(tmp_path, **parameters):
     }
     params = tmp_path / "params.yaml"
     params.write_text(yaml.safe_dump({"/**": {"ros__parameters": values}}))
-    remaps = ["-r", f"__ns:={PREFIX}", "-r", "__node:=racing_sim"]
+    remaps = ["-r", f"__ns:={PREFIX}", "-r", "__node:=roboracer_sim"]
     for name in ABSOLUTE_NAMES:
         remaps += ["-r", f"{name}:={topic(name)}"]
     log = tmp_path / "bridge.log"
@@ -119,7 +119,7 @@ def start_bridge(tmp_path, **parameters):
         [
             sys.executable,
             "-m",
-            "racing_sim_autodrive.devkit_node",
+            "roboracer_sim_autodrive.devkit_node",
             "--ros-args",
             *remaps,
             "--params-file",
@@ -152,7 +152,7 @@ def start_standin(tmp_path, *extra, replies="replies.jsonl", domain=None):
         [
             sys.executable,
             "-m",
-            "racing_sim_autodrive.devkit_standin",
+            "roboracer_sim_autodrive.devkit_standin",
             "--fixture",
             str(FIXTURE),
             "--namespace",

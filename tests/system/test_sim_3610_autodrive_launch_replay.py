@@ -3,7 +3,7 @@ recorded AutoDRIVE stream, with every node on wall time and no stale-input
 latch (#44 part 8).
 
 The Unity sim is not in CI, so the replay client stands in for it (the
-tier-2 server tests' stand-in): `racing_sim_autodrive.replay` connects to
+tier-2 server tests' stand-in): `roboracer_sim_autodrive.replay` connects to
 the launch's server once, the way the sim does (gotcha 30), and sends the
 recorded frames at their recorded pace. This verifies the launch wiring and
 the clock rule (ADR 0006: AutoDRIVE is free-running, so no node reads
@@ -23,7 +23,7 @@ wrap would teleport the car. Frame 132 starts the driving segment (the fixture
 respawns at frames 83 and 131 and drives to about 337; it stands from about
 360).
 
-No `/racing_sim/reset` is called: t=0 here is the first replayed frame.
+No `/roboracer_sim/reset` is called: t=0 here is the first replayed frame.
 """
 
 import contextlib
@@ -38,31 +38,33 @@ from pathlib import Path
 
 import rclpy
 from nav_msgs.msg import Odometry
-from racing_test_keywords.autodrive_live import (
+from rclpy.qos import qos_profile_sensor_data
+from roboracer_test_keywords.autodrive_live import (
     judge_stale_input,
     stale_input_timeout_s,
 )
-from racing_test_keywords.ros_helpers import (
+from roboracer_test_keywords.ros_helpers import (
     ensure_rclpy_initialized,
     reset_rclpy,
     wait_for_endpoints,
     wait_for_node,
 )
-from racing_test_keywords.scenario_runner import (
+from roboracer_test_keywords.scenario_runner import (
     PARTICIPANT_NODES,
     _HangObserver,
 )
-from rclpy.qos import qos_profile_sensor_data
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 # The slice the conformance replay loops (7.1): one definition of where the
 # fixture starts driving.
-sys.path.append(str(REPOSITORY_ROOT / "ros_ws/src/racing_sim_autodrive/test"))
+sys.path.append(
+    str(REPOSITORY_ROOT / "ros_ws/src/roboracer_sim_autodrive/test")
+)
 from _replay_loop import PORTO_DRIVING_LOOP  # noqa: E402
 
 FIXTURE = (
     REPOSITORY_ROOT
-    / "ros_ws/src/racing_sim_autodrive/test/fixtures/porto_stream.jsonl.gz"
+    / "ros_ws/src/roboracer_sim_autodrive/test/fixtures/porto_stream.jsonl.gz"
 )
 START_FRAME = PORTO_DRIVING_LOOP[0]  # the fixture drives 132..337 (7.1)
 LAST_FRAME = 324  # COMMAND_LIMIT latches ~frame 331 on the recorded crash
@@ -75,7 +77,7 @@ END_LATCH_WAIT_SECONDS = 1.0
 LAUNCH = [
     "ros2",
     "launch",
-    "racing_bringup",
+    "roboracer_bringup",
     "sim_pure_pursuit.launch.py",
     "simulator:=autodrive",
     f"vehicle:={VEHICLE}",
@@ -153,7 +155,7 @@ def test_sim_3610_autodrive_launch_replay_runs_on_wall_time_without_a_latch(
             )
         wait_for_endpoints(
             node,
-            "racing_sim",
+            "roboracer_sim",
             {"/odom", "/ground_truth/odom", "/scan"},
             "publisher",
             max(deadline - time.monotonic(), 1.0),
@@ -172,7 +174,7 @@ def test_sim_3610_autodrive_launch_replay_runs_on_wall_time_without_a_latch(
         # The vehicle file's timeout reaches the running supervisor (200 ms on
         # AutoDRIVE, owner call #27), so the judge's window is the node's.
         timeout_ms = _param(
-            "racing_safety_supervisor", "stale_input_timeout_ms"
+            "roboracer_safety_supervisor", "stale_input_timeout_ms"
         )
         assert timeout_ms.split()[-1] == str(
             round(stale_input_timeout_s(VEHICLE) * 1000)
@@ -182,7 +184,7 @@ def test_sim_3610_autodrive_launch_replay_runs_on_wall_time_without_a_latch(
             [
                 sys.executable,
                 "-m",
-                "racing_sim_autodrive.replay",
+                "roboracer_sim_autodrive.replay",
                 "--fixture",
                 str(FIXTURE),
                 "--url",
@@ -243,7 +245,7 @@ def test_sim_3610_autodrive_launch_replay_runs_on_wall_time_without_a_latch(
     errors = [
         line
         for line in log_text.splitlines()
-        if "racing_sim_autodrive_server" in line
+        if "roboracer_sim_autodrive_server" in line
         and "[ERROR]" in line
         and "sim disconnected" not in line
     ]

@@ -70,13 +70,13 @@ TYRE_SETS = ("forzaeth_f110", "gym_fit")
 
 @dataclass(frozen=True)
 class VehicleLimits:
-    version: str  # racing_metrics.vehicle_parameter_version
-    half_width: float  # racing_safety_supervisor.vehicle_half_width
-    wheelbase: float  # racing_controller_baseline.wheelbase
-    max_steering_angle: float  # racing_safety_supervisor
+    version: str  # roboracer_metrics.vehicle_parameter_version
+    half_width: float  # roboracer_safety_supervisor.vehicle_half_width
+    wheelbase: float  # roboracer_controller_baseline.wheelbase
+    max_steering_angle: float  # roboracer_safety_supervisor
     kappa_max: float  # tan(max_steering_angle) / wheelbase
-    v_max: float  # racing_safety_supervisor.maximum_speed
-    a_x_max: float  # racing_safety_supervisor.maximum_acceleration
+    v_max: float  # roboracer_safety_supervisor.maximum_speed
+    a_x_max: float  # roboracer_safety_supervisor.maximum_acceleration
     ggv: np.ndarray  # (n, 3): v, ax, ay -- TUM's ggv.csv
     ax_max_machines: np.ndarray  # (m, 2): v, ax
     ggv_path: Path
@@ -186,9 +186,9 @@ def load_vehicle(path: Path) -> VehicleLimits:
     def get(node, key):
         return _parameter(document, node, key, path)
 
-    supervisor = "racing_safety_supervisor"
-    version = get("racing_metrics", "vehicle_parameter_version")
-    recorded = get("racing_recording", "vehicle_parameter_version")
+    supervisor = "roboracer_safety_supervisor"
+    version = get("roboracer_metrics", "vehicle_parameter_version")
+    recorded = get("roboracer_recording", "vehicle_parameter_version")
     if version != recorded:
         raise ValueError(
             f"{path}: version mismatch, metrics {version!r} vs "
@@ -198,10 +198,12 @@ def load_vehicle(path: Path) -> VehicleLimits:
     a_x_max = float(get(supervisor, "maximum_acceleration"))
     steering = float(get(supervisor, "maximum_steering_angle"))
     half_width = float(get(supervisor, "vehicle_half_width"))
-    wheelbase = float(get("racing_controller_baseline", "wheelbase"))
+    wheelbase = float(get("roboracer_controller_baseline", "wheelbase"))
     # Pure Pursuit clamps its command to its own cap, so a planner speed above
     # it would be unreachable and read as a slow but plausible lap.
-    controller_v_max = float(get("racing_controller_baseline", "maximum_speed"))
+    controller_v_max = float(
+        get("roboracer_controller_baseline", "maximum_speed")
+    )
     if controller_v_max != v_max:
         raise ValueError(
             f"{path}: maximum_speed differs, controller {controller_v_max} "

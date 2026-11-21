@@ -23,9 +23,9 @@ class CenterlinePoint:
 
 def _load_points(path: Path) -> tuple[str, list[CenterlinePoint]]:
     # Validate with the authoritative C++ parser before deriving gym assets.
-    import racing_common
+    import roboracer_common
 
-    racing_common.Track.from_yaml(path)
+    roboracer_common.Track.from_yaml(path)
     document = yaml.safe_load(path.read_text(encoding="utf-8"))
     name = str(document["metadata"]["name"])
     points = [

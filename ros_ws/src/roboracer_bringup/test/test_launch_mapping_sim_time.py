@@ -4,7 +4,8 @@
 `slam_toolbox_mapping.launch.py` and `mola_mapping.launch.py` ran only on the
 gym, where `use_sim_time` is True. On AutoDRIVE (free-running, ADR 0006) that
 waits on a /clock nobody publishes. Both now take the value from the
-simulator's `capability.clock` through `racing_bringup.simulators.sim_time_for`,
+simulator's `capability.clock` through
+`roboracer_bringup.simulators.sim_time_for`,
 the same rule `sim_pure_pursuit.launch.py` applies to every other node
 (BRINGUP-1630). The defaults keep the gym exactly as it was.
 """
@@ -35,7 +36,7 @@ def _repository_root(monkeypatch):
 
 def _module(name: str):
     spec = importlib.util.spec_from_file_location(
-        f"racing_{name}_launch", LAUNCH_DIR / f"{name}.launch.py"
+        f"roboracer_{name}_launch", LAUNCH_DIR / f"{name}.launch.py"
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -93,7 +94,7 @@ def test_bringup_1980_sim_time_for_and_both_mapping_launches() -> None:
     slam_toolbox mapping launch and MOLA's mapping launch both read
     `simulator` (default the gym) and hand that value to their node:
     True by default, False under `simulator:=autodrive`."""
-    from racing_bringup.simulators import sim_time_for
+    from roboracer_bringup.simulators import sim_time_for
 
     assert sim_time_for("f1tenth_gym_jax") is True
     assert sim_time_for("autodrive") is False

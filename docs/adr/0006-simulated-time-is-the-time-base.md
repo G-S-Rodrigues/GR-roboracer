@@ -3,14 +3,14 @@
 **Status:** accepted
 **Date:** 2026-09-10
 **Amended:** 2026-10-25 (autodrive-sim part 6, #44) — see "Amendment — a simulator without a clock".
-**Amends:** ADR 0003 — its Context claimed `racing_sim_gym_jax` is "bound to real time by
+**Amends:** ADR 0003 — its Context claimed `roboracer_sim_gym_jax` is "bound to real time by
 construction". That sentence has been corrected in ADR 0003 itself; ADR 0003's decision is unaffected.
 **Does not change:** ADR 0002's CUDA-stays-in-`fast-sim` decision — see below. Its *reason* changed,
 and `docs/agents/repo-gotchas.md` #4 has been rewritten accordingly.
 
 ## Context
 
-`racing_sim_gym_jax` stamps every message from a simulated-time counter that starts at 0, while every
+`roboracer_sim_gym_jax` stamps every message from a simulated-time counter that starts at 0, while every
 node in the graph reads its own clock from system time. Nothing publishes `/clock`, and no node
 declares `use_sim_time` — zero occurrences repo-wide before this ADR.
 
@@ -37,7 +37,7 @@ answer. Simulated time can hide a node that is too slow to keep up on a car.
 
 ## Decision
 
-**The simulator owns the clock.** `racing_sim_gym_jax` publishes `rosgraph_msgs/msg/Clock` on
+**The simulator owns the clock.** `roboracer_sim_gym_jax` publishes `rosgraph_msgs/msg/Clock` on
 `/clock` from the same counter it already stamps messages with, and every node in the bringup launch
 runs with `use_sim_time: true`. A `time_scale` parameter (default **1.0**) sets how fast simulated
 time advances relative to wall clock. A run's t=0 is defined by the `~/reset` service, called only
@@ -88,7 +88,7 @@ on record is the one that is still true.
 ## Amendment — a simulator without a clock
 
 "The simulator owns the clock" holds **when it has one**. A backend states which it is as
-`capability.clock` (a read-only parameter on `racing_sim`, `racing_sim_adapter`'s contract):
+`capability.clock` (a read-only parameter on `roboracer_sim`, `roboracer_sim_adapter`'s contract):
 `owns_clock` publishes `/clock` and is the case above; `free_running` is a source that has no
 clock of its own to hand the graph. AutoDRIVE is that: no timestamp, no step counter, a fixed
 20 Hz. A real car is free-running too. For `free_running` the stack runs with `use_sim_time:=false` and
@@ -109,7 +109,7 @@ Consequences for a `free_running` backend:
   reported not applicable by name, never skipped.
 - Gotcha #19's deterministic t=0 becomes "the first frame after a reset". The launch adds no sequencing
   for it: the server listens before the sim exists, and the runner waits for every participant and then
-  calls `/racing_sim/reset` (part 8 defines it; `run_scenario` learns it in part 10).
+  calls `/roboracer_sim/reset` (part 8 defines it; `run_scenario` learns it in part 10).
 - **2026-10-28 (autodrive-sim part 7): a `free_running` AutoDRIVE backend stamps with the node clock at
   frame receipt, as the official devkit does.** Its `dt` for the throttle loop and dead reckoning is
   `V1 Lap Time` deltas under our own server (development only; `dt_source=lap_time`, the default), or
@@ -118,4 +118,4 @@ Consequences for a `free_running` backend:
 - **2026-11-10 (call #7): the AutoDRIVE server's published stamps never go backwards.** The node clock is
   the wall clock, which steps back (gotcha #45), so each frame's stamp is `max(now, last + 1 µs)`, one stamp
   per frame for every topic, never earlier than 1 µs after the last published stamp; clamps are reported on
-  `/racing_sim/stamp_status` (gotcha #45). `received_at` and dt are unchanged.
+  `/roboracer_sim/stamp_status` (gotcha #45). `received_at` and dt are unchanged.

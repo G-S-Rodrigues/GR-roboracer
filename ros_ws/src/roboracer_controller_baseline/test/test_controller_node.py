@@ -9,7 +9,7 @@ two seams a core test cannot see:
 
 Every node here is renamed and every topic remapped to a `/test_pp2010/` name:
 colcon runs other packages' tier-2 tests in parallel on one domain, and
-racing_sim_adapter and racing_evaluation publish `/odom`.
+roboracer_sim_adapter and roboracer_evaluation publish `/odom`.
 """
 
 import math
@@ -24,13 +24,13 @@ import pytest
 import rclpy
 from ackermann_msgs.msg import AckermannDriveStamped
 from nav_msgs.msg import Odometry
-from racing_interfaces.msg import Trajectory, TrajectoryPoint
 from rclpy.qos import (
     DurabilityPolicy,
     HistoryPolicy,
     QoSProfile,
     ReliabilityPolicy,
 )
+from roboracer_interfaces.msg import Trajectory, TrajectoryPoint
 
 PREFIX = "/test_pp2010"
 TRAJECTORY_V = 2.2
@@ -53,8 +53,8 @@ LATCHED_QOS = QoSProfile(
 
 def _controller(name, odom, trajectory, drive, **parameters):
     return launch_ros.actions.Node(
-        package="racing_controller_baseline",
-        executable="racing_controller_baseline_node",
+        package="roboracer_controller_baseline",
+        executable="roboracer_controller_baseline_node",
         name=name,
         parameters=[{"closed_trajectory": False, **parameters}],
         remappings=[

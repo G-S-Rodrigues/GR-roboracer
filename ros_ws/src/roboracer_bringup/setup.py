@@ -1,10 +1,10 @@
-"""Build metadata for the racing_bringup ROS package."""
+"""Build metadata for the roboracer_bringup ROS package."""
 
 from glob import glob
 
 from setuptools import find_packages, setup
 
-package_name = "racing_bringup"
+package_name = "roboracer_bringup"
 
 setup(
     name=package_name,
@@ -30,7 +30,7 @@ setup(
     tests_require=["pytest"],
     entry_points={
         "console_scripts": [
-            "racing_bringup_support = racing_bringup.support_node:main",
+            "roboracer_bringup_support = roboracer_bringup.support_node:main",
         ],
     },
 )

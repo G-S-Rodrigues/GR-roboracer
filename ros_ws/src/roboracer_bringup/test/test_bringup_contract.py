@@ -45,13 +45,13 @@ def test_launch_composes_the_complete_runtime_graph() -> None:
     }
 
     assert {
-        ("racing_sim_gym_jax", "racing_sim_gym_jax_node"),
-        ("racing_controller_baseline", "racing_controller_baseline_node"),
-        ("racing_safety_supervisor", "racing_safety_supervisor_node"),
-        ("racing_metrics", "racing_metrics_node"),
-        ("racing_evaluation", "racing_evaluation_node"),
-        ("racing_recording", "racing_recording_node"),
-        ("racing_bringup", "racing_bringup_support"),
+        ("roboracer_sim_gym_jax", "roboracer_sim_gym_jax_node"),
+        ("roboracer_controller_baseline", "roboracer_controller_baseline_node"),
+        ("roboracer_safety_supervisor", "roboracer_safety_supervisor_node"),
+        ("roboracer_metrics", "roboracer_metrics_node"),
+        ("roboracer_evaluation", "roboracer_evaluation_node"),
+        ("roboracer_recording", "roboracer_recording_node"),
+        ("roboracer_bringup", "roboracer_bringup_support"),
         ("robot_state_publisher", "robot_state_publisher"),
         ("rviz2", "rviz2"),
     }.issubset(nodes)
@@ -87,11 +87,11 @@ def test_default_vehicle_configuration_covers_each_configurable_node() -> None:
     source = VEHICLE_CONFIG.read_text(encoding="utf-8")
     assert "vehicle_parameter_version: f1tenth-default-v1" in source
     for node_name in (
-        "racing_controller_baseline",
-        "racing_safety_supervisor",
-        "racing_bringup_support",
-        "racing_metrics",
-        "racing_recording",
+        "roboracer_controller_baseline",
+        "roboracer_safety_supervisor",
+        "roboracer_bringup_support",
+        "roboracer_metrics",
+        "roboracer_recording",
     ):
         assert f"{node_name}:\n  ros__parameters:" in source
     for parameter in (
@@ -105,9 +105,9 @@ def test_default_vehicle_configuration_covers_each_configurable_node() -> None:
 
 def test_support_node_declares_the_visualization_contract() -> None:
     """The support node owns the missing trajectory, boundary and TF outputs."""
-    support = (PACKAGE_ROOT / "racing_bringup" / "support_node.py").read_text(
-        encoding="utf-8"
-    )
+    support = (
+        PACKAGE_ROOT / "roboracer_bringup" / "support_node.py"
+    ).read_text(encoding="utf-8")
     for contract in (
         '"/trajectory"',
         '"/track/boundaries"',
@@ -124,23 +124,23 @@ def test_bringup_1010_the_scenario_selects_every_nodes_track() -> None:
     track every track-aware node loads.
 
     Otherwise a scenario selects the sim's world while the supervisor, the
-    support node's trajectory and racing_metrics' lap length stay on the
+    support node's trajectory and roboracer_metrics' lap length stay on the
     vehicle file's track - repo-gotchas #15's shape: the run completes,
     publishes metrics and passes every structural check on the wrong track.
     """
-    from racing_bringup.scenario_parameters import track_parameters
+    from roboracer_bringup.scenario_parameters import track_parameters
 
     spielberg = track_parameters(
         REPOSITORY_ROOT / "config" / "scenarios" / "spielberg.yaml"
     )
     track = str(REPOSITORY_ROOT / "config" / "tracks" / "spielberg.yaml")
     raceline = str(TRACKS / "Spielberg" / "Spielberg_raceline.csv")
-    assert spielberg["racing_safety_supervisor"]["track_path"] == track
-    assert spielberg["racing_metrics"]["track_path"] == track
-    assert spielberg["racing_evaluation"]["track_path"] == track
-    assert spielberg["racing_bringup_support"]["track_path"] == track
-    assert spielberg["racing_bringup_support"]["raceline_path"] == raceline
-    for reporter in ("racing_metrics", "racing_recording"):
+    assert spielberg["roboracer_safety_supervisor"]["track_path"] == track
+    assert spielberg["roboracer_metrics"]["track_path"] == track
+    assert spielberg["roboracer_evaluation"]["track_path"] == track
+    assert spielberg["roboracer_bringup_support"]["track_path"] == track
+    assert spielberg["roboracer_bringup_support"]["raceline_path"] == raceline
+    for reporter in ("roboracer_metrics", "roboracer_recording"):
         assert spielberg[reporter]["scenario_id"] == "spielberg"
         assert spielberg[reporter]["track_version"] == "spielberg-v1"
 
@@ -150,11 +150,11 @@ def test_bringup_1010_the_scenario_selects_every_nodes_track() -> None:
     circle = track_parameters(
         REPOSITORY_ROOT / "config" / "scenarios" / "contract_test.yaml"
     )
-    assert circle["racing_metrics"]["track_path"] == str(
+    assert circle["roboracer_metrics"]["track_path"] == str(
         REPOSITORY_ROOT / "config" / "tracks" / "analytic_circle.yaml"
     )
-    assert "scenario_id" not in circle["racing_metrics"]
-    assert "track_version" not in circle["racing_recording"]
+    assert "scenario_id" not in circle["roboracer_metrics"]
+    assert "track_version" not in circle["roboracer_recording"]
 
 
 def test_bringup_1030_the_launch_composes_the_reference_stack() -> None:
@@ -164,7 +164,7 @@ def test_bringup_1030_the_launch_composes_the_reference_stack() -> None:
     file is what actually runs, so a second, silently diverging description
     is the failure this prevents: every implementation named in the file is
     a node the launch starts, and the pose source it names is the pose the
-    controller drives on and racing_evaluation scores by default.
+    controller drives on and roboracer_evaluation scores by default.
     """
     import yaml
 
@@ -200,7 +200,7 @@ def test_bringup_1030_the_launch_composes_the_reference_stack() -> None:
     assert '"estimate_topic", default_value=GROUND_TRUTH_POSE' in source
     # The planner role: the default implementation is the launch's default
     # `planner`, and the implementations named agree with the resolver's.
-    from racing_bringup import scenario_parameters
+    from roboracer_bringup import scenario_parameters
 
     assert roles["planner"]["implementation"] == "track_centerline"
     assert '"planner", default_value="track_centerline"' in " ".join(
@@ -266,7 +266,7 @@ def test_bringup_1080_every_system_and_acceptance_test_has_an_owner() -> None:
 
     module_path = REPOSITORY_ROOT / "scripts" / "changed_scope.py"
     spec = importlib.util.spec_from_file_location(
-        "racing_changed_scope", module_path
+        "roboracer_changed_scope", module_path
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -318,7 +318,7 @@ def test_bringup_1050_the_sim_casts_scan_from_the_urdf_laser(
     import yaml
 
     urdf = REPOSITORY_ROOT / (
-        "ros_ws/src/racing_vehicle_description/urdf/f1tenth.urdf"
+        "ros_ws/src/roboracer_vehicle_description/urdf/f1tenth.urdf"
     )
     joint = (
         ElementTree.parse(urdf)
@@ -334,7 +334,7 @@ def test_bringup_1050_the_sim_casts_scan_from_the_urdf_laser(
     assert (roll, pitch) == (0.0, 0.0)
 
     mount = yaml.safe_load(vehicle_file.read_text(encoding="utf-8"))[
-        "racing_sim"
+        "roboracer_sim"
     ]["ros__parameters"]
     assert (mount["laser_x"], mount["laser_y"], mount["laser_yaw"]) == (
         x,
@@ -371,7 +371,7 @@ def _launch_context(**overrides: str):
     from launch import LaunchContext
 
     spec = importlib.util.spec_from_file_location(
-        "racing_sim_pure_pursuit_launch", LAUNCH_FILE
+        "roboracer_sim_pure_pursuit_launch", LAUNCH_FILE
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -439,12 +439,12 @@ def test_bringup_1090_the_vehicle_is_a_launch_argument(monkeypatch) -> None:
                 next(k.value.value for k in call.keywords if k.arg == "package")
             )
     assert takes_vehicle == {
-        "racing_sim_gym_jax",
-        "racing_bringup",
-        "racing_controller_baseline",
-        "racing_safety_supervisor",
-        "racing_metrics",
-        "racing_recording",
+        "roboracer_sim_gym_jax",
+        "roboracer_bringup",
+        "roboracer_controller_baseline",
+        "roboracer_safety_supervisor",
+        "roboracer_metrics",
+        "roboracer_recording",
     }
 
     # A file that does not exist raises first, whatever the other arguments
@@ -492,8 +492,8 @@ def test_bringup_1100_every_vehicle_file_covers_the_defaults_keys() -> None:
     for path in VEHICLE_FILES:
         document = yaml.safe_load(path.read_text(encoding="utf-8"))
         assert sections(path) == default, path.name
-        metrics = document["racing_metrics"]["ros__parameters"]
-        recording = document["racing_recording"]["ros__parameters"]
+        metrics = document["roboracer_metrics"]["ros__parameters"]
+        recording = document["roboracer_recording"]["ros__parameters"]
         assert (
             metrics["vehicle_parameter_version"]
             == recording["vehicle_parameter_version"]
@@ -513,7 +513,7 @@ def test_bringup_1060_the_scenario_selects_the_occupancy_grid() -> None:
     (scripts/map_track.sh), so the path is derived from the scenario rather
     than hand-set anywhere.
     """
-    from racing_bringup.scenario_parameters import track_parameters
+    from roboracer_bringup.scenario_parameters import track_parameters
 
     spielberg = track_parameters(
         REPOSITORY_ROOT / "config" / "scenarios" / "spielberg.yaml"
@@ -555,7 +555,7 @@ def test_bringup_1150_the_planner_selects_the_committed_raceline(
     the default planner still loads the scenario's own `<map>_raceline.csv`,
     byte for byte as before.
     """
-    from racing_bringup.scenario_parameters import track_parameters
+    from roboracer_bringup.scenario_parameters import track_parameters
 
     expected = (
         TRACKS
@@ -571,11 +571,13 @@ def test_bringup_1150_the_planner_selects_the_committed_raceline(
         raceline_optimizer="tum_mincurv_iqp",
         vehicle_path=vehicle,
     )
-    assert optimized["racing_bringup_support"]["raceline_path"] == str(expected)
+    assert optimized["roboracer_bringup_support"]["raceline_path"] == str(
+        expected
+    )
 
     legacy = track_parameters(SPIELBERG_SCENARIO, vehicle_path=vehicle)
     assert legacy == track_parameters(SPIELBERG_SCENARIO)
-    assert legacy["racing_bringup_support"]["raceline_path"].endswith(
+    assert legacy["roboracer_bringup_support"]["raceline_path"].endswith(
         "Spielberg/Spielberg_raceline.csv"
     )
 
@@ -615,7 +617,7 @@ def _raceline_world(tmp_path: Path) -> tuple[Path, Path]:
 
 
 def _resolve(scenario: Path, vehicle: Path | None, **keywords):
-    from racing_bringup.scenario_parameters import track_parameters
+    from roboracer_bringup.scenario_parameters import track_parameters
 
     return track_parameters(
         scenario,
@@ -682,12 +684,12 @@ def test_bringup_1160_the_resolver_fails_closed(tmp_path: Path) -> None:
     sidecar.write_text(yaml.safe_dump(original), encoding="utf-8")
 
     vehicle_document = yaml.safe_load(vehicle.read_text(encoding="utf-8"))
-    without = {name: {"ros__parameters": {}} for name in ("racing_metrics",)}
+    without = {name: {"ros__parameters": {}} for name in ("roboracer_metrics",)}
     vehicle.write_text(yaml.safe_dump(without), encoding="utf-8")
     with pytest.raises(ValueError, match="vehicle_parameter_version"):
         _resolve(scenario, vehicle)
     disagreeing = yaml.safe_load(yaml.safe_dump(vehicle_document))
-    disagreeing["racing_recording"]["ros__parameters"][
+    disagreeing["roboracer_recording"]["ros__parameters"][
         "vehicle_parameter_version"
     ] = "f1tenth-gym-limits-v1"
     vehicle.write_text(yaml.safe_dump(disagreeing), encoding="utf-8")
@@ -721,7 +723,7 @@ def test_bringup_1960_the_raceline_is_found_by_the_scenarios_map_name(
     shutil.copytree(tracks / "Spielberg", decoy)
 
     resolved = _resolve(scenario, vehicle)
-    assert resolved["racing_bringup_support"]["raceline_path"] == str(
+    assert resolved["roboracer_bringup_support"]["raceline_path"] == str(
         folder / "raceline.csv"
     )
 
@@ -818,7 +820,7 @@ def _effective(vehicle: Path, forwarded: dict, name: str):
     import yaml
 
     document = yaml.safe_load(vehicle.read_text(encoding="utf-8"))
-    values = document["racing_controller_baseline"]["ros__parameters"]
+    values = document["roboracer_controller_baseline"]["ros__parameters"]
     return {**values, **forwarded}.get(name)
 
 
@@ -834,8 +836,8 @@ def test_bringup_1170_the_launch_selects_the_planner_and_speed_source(
     scenario = "config/scenarios/spielberg.yaml"
 
     module, context = _launch_context(scenario=scenario)
-    support = _launched(context, module, "racing_bringup")
-    controller = _launched(context, module, "racing_controller_baseline")
+    support = _launched(context, module, "roboracer_bringup")
+    controller = _launched(context, module, "roboracer_controller_baseline")
     assert support["raceline_path"].endswith("Spielberg/Spielberg_raceline.csv")
     # Precedence: a given argument > the vehicle file > the node default.
     # Not given, nothing is forwarded, so the node default applies.
@@ -845,13 +847,13 @@ def test_bringup_1170_the_launch_selects_the_planner_and_speed_source(
     import yaml
 
     document = yaml.safe_load(DEFAULT_VEHICLE.read_text(encoding="utf-8"))
-    document["racing_controller_baseline"]["ros__parameters"][
+    document["roboracer_controller_baseline"]["ros__parameters"][
         "speed_source"
     ] = "trajectory"
     vehicle = tmp_path / "vehicle_trajectory.yaml"
     vehicle.write_text(yaml.safe_dump(document), encoding="utf-8")
     module, context = _launch_context(scenario=scenario, vehicle=str(vehicle))
-    controller = _launched(context, module, "racing_controller_baseline")
+    controller = _launched(context, module, "roboracer_controller_baseline")
     assert "speed_source" not in controller
     assert _effective(vehicle, controller, "speed_source") == "trajectory"
 
@@ -861,7 +863,7 @@ def test_bringup_1170_the_launch_selects_the_planner_and_speed_source(
         vehicle=str(vehicle),
         speed_source="curvature_schedule",
     )
-    controller = _launched(context, module, "racing_controller_baseline")
+    controller = _launched(context, module, "roboracer_controller_baseline")
     assert (
         _effective(vehicle, controller, "speed_source") == "curvature_schedule"
     )
@@ -872,8 +874,8 @@ def test_bringup_1170_the_launch_selects_the_planner_and_speed_source(
         raceline_optimizer="tum_mincurv_iqp",
         speed_source="trajectory",
     )
-    support = _launched(context, module, "racing_bringup")
-    controller = _launched(context, module, "racing_controller_baseline")
+    support = _launched(context, module, "roboracer_bringup")
+    controller = _launched(context, module, "roboracer_controller_baseline")
     assert support["raceline_path"] == str(
         TRACKS
         / "Spielberg"
@@ -907,7 +909,7 @@ def test_bringup_1180_every_raceline_optimizer_resolves_per_vehicle(
     the tuple omits, or a value with no line, fails here rather than at
     launch time.
     """
-    from racing_bringup.scenario_parameters import RACELINE_OPTIMIZERS
+    from roboracer_bringup.scenario_parameters import RACELINE_OPTIMIZERS
 
     committed = TRACKS / "Spielberg" / "racelines"
     assert set(RACELINE_OPTIMIZERS) == {
@@ -930,7 +932,7 @@ def test_bringup_1180_every_raceline_optimizer_resolves_per_vehicle(
                 planner="optimized_raceline",
                 raceline_optimizer=optimizer,
             )
-            support = _launched(context, module, "racing_bringup")
+            support = _launched(context, module, "roboracer_bringup")
             line = Path(support["raceline_path"])
             assert line.name == "raceline.csv"
             assert line.parent.parent.name == optimizer
@@ -950,13 +952,13 @@ def test_bringup_1520_mola_runs_localization_only_on_the_derived_map() -> None:
     puts that into the world frame. No value reads `/ground_truth` (AC6), and
     describing the nodes starts no process."""
     import yaml
-    from racing_bringup.estimators import (
+    from roboracer_bringup.estimators import (
         mola,
         mola_alignment_arguments,
         mola_launch_arguments,
     )
-    from racing_bringup.scenario_parameters import track_parameters
-    from racing_bringup.track_data import mola_files
+    from roboracer_bringup.scenario_parameters import track_parameters
+    from roboracer_bringup.track_data import mola_files
 
     track = track_parameters(SPIELBERG_SCENARIO)["track_data"]["directory"]
     mm, provenance = mola_files(Path(track))
@@ -1168,7 +1170,7 @@ def test_bringup_1810_the_scenario_selects_the_slam_toolbox_file(
 
 
 def _description_share():
-    return REPOSITORY_ROOT / "ros_ws/src/racing_vehicle_description"
+    return REPOSITORY_ROOT / "ros_ws/src/roboracer_vehicle_description"
 
 
 @pytest.mark.parametrize("vehicle_file", VEHICLE_FILES, ids=lambda p: p.stem)
@@ -1176,7 +1178,7 @@ def test_bringup_1056_the_vehicle_selects_its_description(
     vehicle_file: Path, monkeypatch
 ) -> None:
     """BRINGUP-1056: robot_state_publisher gets the URDF that
-    racing_vehicle_description/urdf/descriptions.yaml maps the vehicle to,
+    roboracer_vehicle_description/urdf/descriptions.yaml maps the vehicle to,
     byte for byte (f1tenth vehicles keep f1tenth.urdf)."""
     import yaml
 
@@ -1241,7 +1243,7 @@ def test_bringup_1057_the_laser_mount_is_its_own_description(
     assert joint is not None, f"{urdf.name}: no joint rear_axle_to_lidar"
     x, y, _z = (float(v) for v in joint.find("origin").attrib["xyz"].split())
     yaw = float(joint.find("origin").attrib["rpy"].split()[2])
-    sim = yaml.safe_load(vehicle_file.read_text())["racing_sim"][
+    sim = yaml.safe_load(vehicle_file.read_text())["roboracer_sim"][
         "ros__parameters"
     ]
     assert (x, y, yaw) == pytest.approx(

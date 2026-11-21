@@ -10,7 +10,7 @@ from functools import partial
 import jax
 import jax.numpy as jnp
 import numpy as np
-import racing_common
+import roboracer_common
 from f1tenth_gym_jax import make
 
 from .laser import (
@@ -43,7 +43,7 @@ class Snapshot:
     speed: float
     yaw: float
     yaw_rate: float
-    # Ray-marched from base_link: /ground_truth/scan, what racing_metrics'
+    # Ray-marched from base_link: /ground_truth/scan, what roboracer_metrics'
     # clearance and collisions read.
     scan: np.ndarray
     s: float
@@ -83,15 +83,15 @@ class GymBackend:
         self._beam_angles = declared_beam_angles(
             float(self._env.fov), int(self._env.num_beams)
         )
-        self._track = racing_common.Track.from_yaml(scenario.track_path)
+        self._track = roboracer_common.Track.from_yaml(scenario.track_path)
         self._command = DriveCommand()
-        self._action_spec = racing_common.EnvActionSpec(
+        self._action_spec = roboracer_common.EnvActionSpec(
             getattr(
-                racing_common.LongitudinalAction,
+                roboracer_common.LongitudinalAction,
                 scenario.longitudinal.upper(),
             ),
             getattr(
-                racing_common.SteeringAction,
+                roboracer_common.SteeringAction,
                 "STEERING_ANGLE"
                 if scenario.steering == "steeringangle"
                 else "STEERING_VELOCITY",
@@ -100,12 +100,14 @@ class GymBackend:
         self.compile_latency_seconds = self._warm(seed)
 
     def _action(self) -> dict[str, jax.Array]:
-        command = racing_common.DriveCommand()
+        command = roboracer_common.DriveCommand()
         command.steering_angle = self._command.steering_angle
         command.steering_angle_velocity = self._command.steering_angle_velocity
         command.speed = self._command.speed
         command.acceleration = self._command.acceleration
-        values = racing_common.apply_drive_command(command, self._action_spec)
+        values = roboracer_common.apply_drive_command(
+            command, self._action_spec
+        )
         vector = jnp.asarray(values, dtype=jnp.float32)
         return {agent: vector for agent in self._env.agents}
 
@@ -177,7 +179,7 @@ class GymBackend:
         Not through the env's `_scan`: jax_pf's `get_scan` puts its beams
         off the angles a LaserScan declares (plan D6), so /scan is cast by
         `cast_scan` on the env's own distance transform. The gym's scan -
-        `/ground_truth/scan`, what racing_metrics and every golden read -
+        `/ground_truth/scan`, what roboracer_metrics and every golden read -
         is untouched, and so is the run's key chain.
         """
         poses = laser_poses(
@@ -194,7 +196,7 @@ class GymBackend:
         """
         cartesian = np.asarray(self._state.cartesian_states[0])
         scan = np.asarray(self._state.scans[0], dtype=float)
-        pose = racing_common.CartesianPose(
+        pose = roboracer_common.CartesianPose(
             float(cartesian[0]), float(cartesian[1]), float(cartesian[4])
         )
         frenet = self._track.to_frenet(pose)

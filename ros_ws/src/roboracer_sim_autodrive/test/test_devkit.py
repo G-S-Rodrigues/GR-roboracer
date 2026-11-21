@@ -16,8 +16,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from racing_common import CartesianPose as Pose2D
-from racing_sim_autodrive import bridge, core, devkit, devkit_standin, replay
+from roboracer_common import CartesianPose as Pose2D
+from roboracer_sim_autodrive import bridge, core, devkit, devkit_standin, replay
 
 FIXTURE = Path(__file__).parent / "fixtures" / "porto_stream.jsonl.gz"
 VEHICLE = bridge.VehicleValues(

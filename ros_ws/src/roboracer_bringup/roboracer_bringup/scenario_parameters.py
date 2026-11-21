@@ -13,10 +13,10 @@ from typing import Any
 
 import yaml
 
-from racing_bringup import track_data
+from roboracer_bringup import track_data
 
-# Optional scenario keys that set the identity racing_metrics and
-# racing_recording report. Absent, the vehicle file's values stand - which is
+# Optional scenario keys that set the identity roboracer_metrics and
+# roboracer_recording report. Absent, the vehicle file's values stand - which is
 # what keeps the analytic_circle golden's record unchanged.
 REPORTING_KEYS = ("scenario_id", "track_version")
 
@@ -46,14 +46,14 @@ def _vehicle_version(vehicle_path: Path) -> str:
         name: ((document.get(name) or {}).get("ros__parameters") or {}).get(
             "vehicle_parameter_version"
         )
-        for name in ("racing_metrics", "racing_recording")
+        for name in ("roboracer_metrics", "roboracer_recording")
     }
     if None in versions.values() or len(set(versions.values())) != 1:
         raise ValueError(
             f"{vehicle_path}: vehicle_parameter_version must be set and equal "
-            f"under racing_metrics and racing_recording, got {versions}"
+            f"under roboracer_metrics and roboracer_recording, got {versions}"
         )
-    return str(versions["racing_metrics"])
+    return str(versions["roboracer_metrics"])
 
 
 def _optimized_raceline(
@@ -143,14 +143,14 @@ def track_parameters(
         key: reported[key] for key in REPORTING_KEYS if key in reported
     }
     return {
-        "racing_safety_supervisor": {"track_path": track},
-        "racing_bringup_support": {
+        "roboracer_safety_supervisor": {"track_path": track},
+        "roboracer_bringup_support": {
             "track_path": track,
             "raceline_path": raceline,
         },
-        "racing_metrics": {"track_path": track, **reporting},
-        "racing_evaluation": {"track_path": track},
-        "racing_recording": dict(reporting),
+        "roboracer_metrics": {"track_path": track, **reporting},
+        "roboracer_evaluation": {"track_path": track},
+        "roboracer_recording": dict(reporting),
         "map_server": {"yaml_filename": occupancy_grid},
         # The track's folder, for the readers that derive more from it (the
         # MOLA map); the launch indexes this dict by node name only.

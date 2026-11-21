@@ -38,7 +38,7 @@ case "$stem" in
 *) output=$(pwd)/$stem ;;
 esac
 
-setsid ros2 launch racing_bringup slam_toolbox_mapping.launch.py \
+setsid ros2 launch roboracer_bringup slam_toolbox_mapping.launch.py \
     scenario:="$scenario" use_rviz:=false seed:=42 \
     recording_path:=log/mapping.jsonl >log/mapping_launch.log 2>&1 &
 launch=$!
@@ -50,7 +50,7 @@ trap 'kill -TERM -- "-$launch" 2>/dev/null || true; sleep 5; kill -KILL -- "-$la
 # The lap's metrics are latched once it completes.
 timeout "$lap_wait" ros2 topic echo --once \
     --qos-durability transient_local --qos-reliability reliable \
-    /scenario/metrics racing_interfaces/msg/ScenarioMetrics \
+    /scenario/metrics roboracer_interfaces/msg/ScenarioMetrics \
     >log/mapping_metrics.txt
 grep -E "lap_completed|lap_time|collision_count" log/mapping_metrics.txt
 grep -q "lap_completed: true" log/mapping_metrics.txt

@@ -73,103 +73,103 @@
   <link name="rear_axle">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_000000.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_000000.stl"/>
       </geometry>
       <material name="ad_000000"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_1a1a1a.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_1a1a1a.stl"/>
       </geometry>
       <material name="ad_1a1a1a"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_1b1b1b.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_1b1b1b.stl"/>
       </geometry>
       <material name="ad_1b1b1b"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_333333.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_333333.stl"/>
       </geometry>
       <material name="ad_333333"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_3b3b3b.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_3b3b3b.stl"/>
       </geometry>
       <material name="ad_3b3b3b"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_4b4b4b.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_4b4b4b.stl"/>
       </geometry>
       <material name="ad_4b4b4b"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_555555.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_555555.stl"/>
       </geometry>
       <material name="ad_555555"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_636363.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_636363.stl"/>
       </geometry>
       <material name="ad_636363"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_7d7d7d.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_7d7d7d.stl"/>
       </geometry>
       <material name="ad_7d7d7d"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_afafaf.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_afafaf.stl"/>
       </geometry>
       <material name="ad_afafaf"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_c5c5c5.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_c5c5c5.stl"/>
       </geometry>
       <material name="ad_c5c5c5"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_c8c8c8.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_c8c8c8.stl"/>
       </geometry>
       <material name="ad_c8c8c8"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_d2cec9.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_d2cec9.stl"/>
       </geometry>
       <material name="ad_d2cec9"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_fae37e.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_fae37e.stl"/>
       </geometry>
       <material name="ad_fae37e"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_ffba00.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_ffba00.stl"/>
       </geometry>
       <material name="ad_ffba00"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_ffdd75.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_ffdd75.stl"/>
       </geometry>
       <material name="ad_ffdd75"/>
     </visual>
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/chassis_ffffff.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/chassis_ffffff.stl"/>
       </geometry>
       <material name="ad_ffffff"/>
     </visual>
@@ -183,7 +183,7 @@
   <link name="lidar">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/lidar.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/lidar.stl"/>
       </geometry>
       <material name="ad_1a1a1a"/>
     </visual>
@@ -197,7 +197,7 @@
   <link name="left_rear_wheel">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/wheel_rl.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/wheel_rl.stl"/>
       </geometry>
       <material name="ad_1b1b1b"/>
     </visual>
@@ -211,7 +211,7 @@
   <link name="right_rear_wheel">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/wheel_rr.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/wheel_rr.stl"/>
       </geometry>
       <material name="ad_1b1b1b"/>
     </visual>
@@ -225,7 +225,7 @@
   <link name="left_front_wheel">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/wheel_fl.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/wheel_fl.stl"/>
       </geometry>
       <material name="ad_1b1b1b"/>
     </visual>
@@ -239,7 +239,7 @@
   <link name="right_front_wheel">
     <visual>
       <geometry>
-        <mesh filename="package://racing_vehicle_description/meshes/autodrive_roboracer/wheel_fr.stl"/>
+        <mesh filename="package://roboracer_vehicle_description/meshes/autodrive_roboracer/wheel_fr.stl"/>
       </geometry>
       <material name="ad_1b1b1b"/>
     </visual>

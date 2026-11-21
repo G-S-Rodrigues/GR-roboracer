@@ -1,4 +1,4 @@
-#include "racing_recording/event_recorder.hpp"
+#include "roboracer_recording/event_recorder.hpp"
 
 #include <gtest/gtest.h>
 
@@ -7,12 +7,12 @@
 #include <iterator>
 #include <string>
 
-namespace racing_recording {
+namespace roboracer_recording {
 namespace {
 
 TEST(EventRecorderTest, WritesManifestBeforeReplayableEvents) {
     const auto output_path = std::filesystem::temp_directory_path() /
-                             "racing_recording_event_recorder_test.jsonl";
+                             "roboracer_recording_event_recorder_test.jsonl";
     std::filesystem::remove(output_path);
     const RecordingManifest manifest{
         "recording_test",  "synthetic",    42,         4,
@@ -23,7 +23,7 @@ TEST(EventRecorderTest, WritesManifestBeforeReplayableEvents) {
         EventRecorder recorder{output_path, manifest};
         recorder.record("/drive", "ackermann_msgs/AckermannDriveStamped",
                         1500000000, "{\"speed\":2.5}");
-        recorder.record("/safety/status", "racing_interfaces/SafetyStatus",
+        recorder.record("/safety/status", "roboracer_interfaces/SafetyStatus",
                         1750000000, "{\"active_clamps\":0}");
         recorder.flush();
 
@@ -60,7 +60,7 @@ TEST(EventRecorderTest, WritesManifestBeforeReplayableEvents) {
 // be on disk, whole, as soon as record() returns (gotcha: buffered tail).
 TEST(EventRecorderTest, Rec1010EveryRecordIsOnDiskBeforeDestruction) {
     const auto output_path = std::filesystem::temp_directory_path() /
-                             "racing_recording_rec1010_test.jsonl";
+                             "roboracer_recording_rec1010_test.jsonl";
     std::filesystem::remove(output_path);
     const RecordingManifest manifest{
         "recording_test",  "synthetic",    42,         4,
@@ -100,4 +100,4 @@ TEST(EventRecorderTest, Rec1010EveryRecordIsOnDiskBeforeDestruction) {
 }
 
 }  // namespace
-}  // namespace racing_recording
+}  // namespace roboracer_recording

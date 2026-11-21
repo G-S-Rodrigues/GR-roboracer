@@ -3,9 +3,9 @@
 #include <chrono>
 #include <cstdint>
 
-#include "racing_common/track.hpp"
+#include "roboracer_common/track.hpp"
 
-namespace racing_safety_supervisor {
+namespace roboracer_safety_supervisor {
 
 using Clock = std::chrono::steady_clock;
 
@@ -45,7 +45,7 @@ struct DriveCommand {
 };
 
 struct VehicleState {
-    racing_common::CartesianPose pose;
+    roboracer_common::CartesianPose pose;
 };
 
 struct SupervisorParams {
@@ -69,7 +69,7 @@ class Supervisor {
 
     SafetyDecision evaluate(const DriveCommand &command,
                             const VehicleState &state,
-                            const racing_common::Track &track,
+                            const roboracer_common::Track &track,
                             Clock::time_point now);
     void request_emergency_stop();
     void clear_emergency_stop();
@@ -80,4 +80,4 @@ class Supervisor {
     bool emergency_stop_latched_{false};
 };
 
-}  // namespace racing_safety_supervisor
+}  // namespace roboracer_safety_supervisor

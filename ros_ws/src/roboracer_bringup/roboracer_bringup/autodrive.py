@@ -27,7 +27,7 @@ def world_to_map() -> dict:
 
 
 def server_parameters(tracks: dict, port) -> list:
-    """The `parameters` of racing_sim_autodrive_server: the server's values
+    """The `parameters` of roboracer_sim_autodrive_server: the server's values
     file (not the vehicle file, BRINGUP-1670), the Porto frame and track, the
     scenario's id and the port it listens on.
 
@@ -39,7 +39,7 @@ def server_parameters(tracks: dict, port) -> list:
         AUTODRIVE_SERVER_CONFIG,
         {
             **world_to_map(),
-            "track_path": tracks["racing_safety_supervisor"]["track_path"],
+            "track_path": tracks["roboracer_safety_supervisor"]["track_path"],
             "scenario_id": AUTODRIVE_SCENARIO,
             "port": int(port),
         },

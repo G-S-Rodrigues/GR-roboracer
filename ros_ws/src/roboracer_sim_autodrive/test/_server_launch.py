@@ -48,7 +48,7 @@ def replay_command(port: int, *extra: str) -> list[str]:
     return [
         sys.executable,
         "-m",
-        "racing_sim_autodrive.replay",
+        "roboracer_sim_autodrive.replay",
         "--fixture",
         str(FIXTURE),
         "--url",
@@ -70,9 +70,9 @@ def server_description(port: int, **overrides):
         **overrides,
     }
     server = launch_ros.actions.Node(
-        package="racing_sim_autodrive",
-        executable="racing_sim_autodrive_server",
-        name="racing_sim",
+        package="roboracer_sim_autodrive",
+        executable="roboracer_sim_autodrive_server",
+        name="roboracer_sim",
         namespace=PREFIX,
         remappings=[(n, topic(n)) for n in ABSOLUTE_NAMES],
         parameters=[parameters],

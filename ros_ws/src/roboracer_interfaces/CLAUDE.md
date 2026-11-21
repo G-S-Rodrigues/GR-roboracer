@@ -1,4 +1,4 @@
-# racing_interfaces
+# roboracer_interfaces
 
 This package owns the racing-domain ROS interface contract.
 

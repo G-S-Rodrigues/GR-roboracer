@@ -14,7 +14,6 @@ import pytest
 import rclpy
 from ackermann_msgs.msg import AckermannDriveStamped
 from nav_msgs.msg import Odometry
-from racing_interfaces.srv import Reset, SetStepMode
 from rcl_interfaces.srv import SetParameters
 from rclpy.parameter import Parameter
 from rclpy.qos import (
@@ -25,6 +24,7 @@ from rclpy.qos import (
     ReliabilityPolicy,
     qos_check_compatible,
 )
+from roboracer_interfaces.srv import Reset, SetStepMode
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import Imu, LaserScan
 from tf2_msgs.msg import TFMessage
@@ -33,8 +33,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import conformance  # noqa: E402  (the capability vocabulary)
 
-# EVAL-2030's probe (racing_evaluation's file, imported by path, never copied).
-sys.path.insert(0, str(conformance.REPO / "ros_ws/src/racing_evaluation/test"))
+# EVAL-2030's probe (roboracer_evaluation's file, imported by path, never
+# copied).
+sys.path.insert(
+    0, str(conformance.REPO / "ros_ws/src/roboracer_evaluation/test")
+)
 import graph_isolation  # noqa: E402
 
 ADAPTER_NODE = conformance.ADAPTER_NAME
@@ -93,7 +96,7 @@ class TestAdapterContract(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         rclpy.init()
-        cls.node = rclpy.create_node("racing_sim_adapter_contract_test")
+        cls.node = rclpy.create_node("roboracer_sim_adapter_contract_test")
 
     @classmethod
     def tearDownClass(cls):
@@ -443,7 +446,7 @@ class TestAdapterContract(unittest.TestCase):
         /clock since startup - exactly the case ADAPT-2080's held-then-
         released sim does not cover. Zeroing the simulated-time counter on
         this reset would publish a stamp behind ones a use_sim_time
-        consumer already followed; racing_metrics aborts a run on a
+        consumer already followed; roboracer_metrics aborts a run on a
         non-monotonic stamp for exactly this reason.
         """
         self._require_adapter()

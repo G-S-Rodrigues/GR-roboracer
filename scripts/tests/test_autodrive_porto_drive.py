@@ -22,7 +22,7 @@ for extra in (ROOT / "tests" / "lib", ROOT / "tests" / "autodrive"):
         sys.path.insert(0, str(extra))
 
 import _porto_drive  # noqa: E402
-from racing_test_keywords import scenario_runner  # noqa: E402
+from roboracer_test_keywords import scenario_runner  # noqa: E402
 
 
 def test_check_2483_estimator_waits_per_pose_source() -> None:

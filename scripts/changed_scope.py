@@ -326,10 +326,10 @@ def load_stack(root: Path) -> StackMap:
 # the map itself and the composition code every implementation runs inside.
 READY_WHOLE_TREE_FILES = (
     "config/reference_stack.yaml",
-    "ros_ws/src/racing_bringup/launch/sim_pure_pursuit.launch.py",
-    "ros_ws/src/racing_bringup/racing_bringup/support_node.py",
-    "ros_ws/src/racing_bringup/racing_bringup/scenario_parameters.py",
-    "ros_ws/src/racing_bringup/setup.py",
+    "ros_ws/src/roboracer_bringup/launch/sim_pure_pursuit.launch.py",
+    "ros_ws/src/roboracer_bringup/roboracer_bringup/support_node.py",
+    "ros_ws/src/roboracer_bringup/roboracer_bringup/scenario_parameters.py",
+    "ros_ws/src/roboracer_bringup/setup.py",
 )
 
 

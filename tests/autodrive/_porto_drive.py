@@ -24,21 +24,28 @@ from ackermann_msgs.msg import AckermannDriveStamped
 from conftest import stop
 from diagnostic_msgs.msg import DiagnosticStatus
 from nav_msgs.msg import Odometry
-from racing_interfaces.msg import (
+from rclpy.qos import (
+    DurabilityPolicy,
+    HistoryPolicy,
+    QoSProfile,
+    ReliabilityPolicy,
+    qos_profile_sensor_data,
+)
+from roboracer_interfaces.msg import (
     SafetyStatus,
     ScenarioMetrics,
     SimCounters,
     TrackRelativeState,
 )
-from racing_interfaces.srv import Reset
-from racing_test_keywords.ros_helpers import (
+from roboracer_interfaces.srv import Reset
+from roboracer_test_keywords.ros_helpers import (
     ensure_rclpy_initialized,
     reset_rclpy,
     wait_for_endpoints,
     wait_for_message,
     wait_for_node,
 )
-from racing_test_keywords.scenario_runner import (
+from roboracer_test_keywords.scenario_runner import (
     ESTIMATE_TOPIC,
     METRICS_QOS,
     PARTICIPANT_NODES,
@@ -47,13 +54,6 @@ from racing_test_keywords.scenario_runner import (
     _HangObserver,
     host_load_delta,
     read_host_load,
-)
-from rclpy.qos import (
-    DurabilityPolicy,
-    HistoryPolicy,
-    QoSProfile,
-    ReliabilityPolicy,
-    qos_profile_sensor_data,
 )
 from sensor_msgs.msg import Imu, JointState, LaserScan
 from std_srvs.srv import Trigger
@@ -71,8 +71,8 @@ SPAWN_TOL_M = 0.05
 SPAWN_TOL_RAD = 0.05
 # The held start (A6): the supervisor's own services, and what the hold waits
 # for. Each wait has a deadline and fails naming the pose, speed and reason.
-ESTOP_SERVICE = "/racing_safety_supervisor/emergency_stop"
-CLEAR_SERVICE = "/racing_safety_supervisor/clear_emergency_stop"
+ESTOP_SERVICE = "/roboracer_safety_supervisor/emergency_stop"
+CLEAR_SERVICE = "/roboracer_safety_supervisor/clear_emergency_stop"
 REST_SPEED = 0.05  # m/s
 HOLD_WAIT_S = 30.0
 RELEASE_WAIT_S = 1.0
@@ -203,7 +203,7 @@ def _subscribe_channels(node, rows: list[dict]) -> None:
     )
     node.create_subscription(
         JointState,
-        "/racing_sim/wheel_encoders",
+        "/roboracer_sim/wheel_encoders",
         on_encoders,
         DEEP_SENSOR_QOS,
     )
@@ -253,7 +253,7 @@ class PortoRun:
     spawn_error: tuple[float, float] | None  # None: no frame after reset
     first_pose: tuple | None
     reasons: Counter = field(default_factory=Counter)
-    # The server's last `racing_sim: stamps` status (Step 5.0), only with
+    # The server's last `roboracer_sim: stamps` status (Step 5.0), only with
     # `channels`; None with channels off, or from a server before 5.0.
     stamp_status: dict | None = None
     # Only with `held_start`: what the hold got wrong (`hold_error`; None is
@@ -396,7 +396,7 @@ def drive_porto(
             )
         wait_for_endpoints(
             node,
-            "racing_sim",
+            "roboracer_sim",
             {"/ground_truth/odom", "/ground_truth/scan"},
             "publisher",
             max(deadline - time.monotonic(), 1.0),
@@ -468,7 +468,7 @@ def drive_porto(
         )
         node.create_subscription(
             SimCounters,
-            "/racing_sim/autodrive_counters",
+            "/roboracer_sim/autodrive_counters",
             counters.append,
             DEEP_STATE_QOS if channels else RELIABLE_QOS,
         )
@@ -480,12 +480,12 @@ def drive_porto(
             _subscribe_channels(node, rows)
 
             def on_stamp_status(m):
-                if m.name == "racing_sim: stamps":
+                if m.name == "roboracer_sim: stamps":
                     stamp_status[:] = [{v.key: v.value for v in m.values}]
 
             node.create_subscription(
                 DiagnosticStatus,
-                "/racing_sim/stamp_status",
+                "/roboracer_sim/stamp_status",
                 on_stamp_status,
                 QoSProfile(
                     history=HistoryPolicy.KEEP_LAST,
@@ -542,7 +542,7 @@ def drive_porto(
                 f" (under {REST_SPEED} m/s)",
             )
 
-        client = node.create_client(Reset, "/racing_sim/reset")
+        client = node.create_client(Reset, "/roboracer_sim/reset")
         assert client.wait_for_service(timeout_sec=30.0)
         future = client.call_async(Reset.Request(seed=42, scenario_id=""))
         rclpy.spin_until_future_complete(node, future, timeout_sec=30.0)

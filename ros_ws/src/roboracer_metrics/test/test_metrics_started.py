@@ -1,7 +1,7 @@
 """METRICS-2020/2030: ``~/started``, the latched first accepted sample.
 
 The scenario runner proves t=0 by delivery on each link a seeded metric reads
-(findings 2026-11-11, sim3030 root cause). racing_metrics emits nothing until
+(findings 2026-11-11, sim3030 root cause). roboracer_metrics emits nothing until
 a lap ends, so it latches the first sample it *accepts* (it needs both a
 ``/ground_truth/scan`` and a state) on ``~/started``, under ``use_sim_time``
 only, as the supervisor's ``~/clock_received`` is.
@@ -25,7 +25,6 @@ import launch_testing
 import launch_testing.actions
 import pytest
 import rclpy
-from racing_interfaces.msg import TrackRelativeState
 from rclpy.duration import Duration
 from rclpy.qos import (
     DurabilityPolicy,
@@ -34,6 +33,7 @@ from rclpy.qos import (
     ReliabilityPolicy,
     qos_profile_sensor_data,
 )
+from roboracer_interfaces.msg import TrackRelativeState
 from sensor_msgs.msg import LaserScan
 from std_srvs.srv import Trigger
 
@@ -71,8 +71,8 @@ LATCHED_QOS = QoSProfile(
 
 def _node(prefix, name, output, use_sim_time):
     return launch_ros.actions.Node(
-        package="racing_metrics",
-        executable="racing_metrics_node",
+        package="roboracer_metrics",
+        executable="roboracer_metrics_node",
         name=name,
         namespace=prefix,
         parameters=[
@@ -141,7 +141,7 @@ class TestMetricsStarted(unittest.TestCase):
             self._state(0, SENT_S)
         self.assertTrue(
             self.states.wait_for_all_acked(Duration(seconds=TIMEOUT_SECONDS)),
-            "flush states not acked by racing_metrics",
+            "flush states not acked by roboracer_metrics",
         )
 
     def test_metrics_2020_started_latches_first_accepted_sample(self):

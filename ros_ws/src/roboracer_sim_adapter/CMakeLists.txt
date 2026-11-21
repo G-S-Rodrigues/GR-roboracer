@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(racing_sim_adapter)
+project(roboracer_sim_adapter)
 
 find_package(ament_cmake REQUIRED)
 

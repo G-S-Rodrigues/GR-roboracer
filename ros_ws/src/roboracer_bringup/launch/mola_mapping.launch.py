@@ -12,8 +12,8 @@ root, as for slam_toolbox_mapping.launch.py.
 from launch import LaunchContext, LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
-from racing_bringup.estimators import mola_mapping
-from racing_bringup.simulators import sim_time_for
+from roboracer_bringup.estimators import mola_mapping
+from roboracer_bringup.simulators import sim_time_for
 
 MAPPING_CONFIG = "config/localization/mola_lidar2d_mapping.yaml"
 

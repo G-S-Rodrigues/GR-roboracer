@@ -1,4 +1,4 @@
-# racing_recording
+# roboracer_recording
 
 Purpose: preserve compact, replayable evidence for every scenario run.
 
@@ -9,5 +9,5 @@ SIGKILLed node leaves only parseable lines (REC-1010/2010).
 
 Keep `EventRecorder` ROS-free; message serialization stays in the node shell.
 
-Test: `colcon test --packages-select racing_recording`; one tier-2 file:
-`launch_test ros_ws/src/racing_recording/test/test_recorder_sigkill.py`.
+Test: `colcon test --packages-select roboracer_recording`; one tier-2 file:
+`launch_test ros_ws/src/roboracer_recording/test/test_recorder_sigkill.py`.

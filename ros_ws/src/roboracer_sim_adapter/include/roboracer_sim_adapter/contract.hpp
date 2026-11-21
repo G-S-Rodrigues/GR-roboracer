@@ -4,9 +4,9 @@
 #include <cstddef>
 #include <string_view>
 
-namespace racing_sim_adapter::contract {
+namespace roboracer_sim_adapter::contract {
 
-inline constexpr std::string_view kNodeName{"racing_sim"};
+inline constexpr std::string_view kNodeName{"roboracer_sim"};
 
 // /scan and /odom carry their standard ROS meanings: noisy ranges, and noisy
 // dead reckoning in kOdomFrame. The exact values are published alongside on
@@ -21,8 +21,8 @@ inline constexpr std::string_view kTrackRelativeStateTopic{
     "/ground_truth/track_relative_state"};
 inline constexpr std::string_view kDriveTopic{"/drive"};
 
-inline constexpr std::string_view kResetService{"/racing_sim/reset"};
-inline constexpr std::string_view kStepModeService{"/racing_sim/step_mode"};
+inline constexpr std::string_view kResetService{"/roboracer_sim/reset"};
+inline constexpr std::string_view kStepModeService{"/roboracer_sim/step_mode"};
 
 // What a backend can do. Each is a read-only parameter on kNodeName that the
 // backend declares itself; conformance tests select by them, and a test whose
@@ -50,6 +50,6 @@ inline constexpr double kDefaultPublishRateHz{100.0};
 inline constexpr std::size_t kSensorQueueDepth{5};
 inline constexpr std::size_t kStateQueueDepth{10};
 
-}  // namespace racing_sim_adapter::contract
+}  // namespace roboracer_sim_adapter::contract
 
 #endif  // RACING_SIM_ADAPTER__CONTRACT_HPP_

@@ -10,7 +10,7 @@ as position error.
 import math
 
 import pytest
-from racing_evaluation.localization import (
+from roboracer_evaluation.localization import (
     Aligner,
     Pose,
     absolute_trajectory_error,

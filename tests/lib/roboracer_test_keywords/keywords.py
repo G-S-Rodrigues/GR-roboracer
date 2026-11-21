@@ -1,6 +1,6 @@
 """Robot Framework keyword library wrapping the scenario runner for tier 4.
 
-Kept a thin adapter over :mod:`racing_test_keywords.scenario_runner` — the
+Kept a thin adapter over :mod:`roboracer_test_keywords.scenario_runner` — the
 scenario-running logic itself is exercised directly (and more cheaply, with
 per-field assertions) by the tier-3 pytest suite in ``tests/system/``. This
 library only adds the Robot Framework keyword surface tier-4 acceptance specs
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from racing_interfaces.msg import SafetyStatus
+from roboracer_interfaces.msg import SafetyStatus
 from robot.libraries.BuiltIn import BuiltIn
 
 from .report import CATASTROPHIC_BOUNDS, write_report

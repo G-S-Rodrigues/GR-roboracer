@@ -21,8 +21,8 @@ from launch.actions import (
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
-from racing_bringup.estimators import slam_toolbox
-from racing_bringup.simulators import sim_time_for
+from roboracer_bringup.estimators import slam_toolbox
+from roboracer_bringup.simulators import sim_time_for
 
 SURVEY_CONFIG = "config/localization/slam_toolbox_survey.yaml"
 
@@ -52,7 +52,7 @@ def _mapper(context: LaunchContext) -> list:
 
 def generate_launch_description() -> LaunchDescription:
     bringup = (
-        Path(get_package_share_directory("racing_bringup"))
+        Path(get_package_share_directory("roboracer_bringup"))
         / "launch"
         / "sim_pure_pursuit.launch.py"
     )

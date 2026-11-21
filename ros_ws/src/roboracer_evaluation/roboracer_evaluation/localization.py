@@ -14,7 +14,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-import racing_common
+import roboracer_common
 
 # How far apart two estimates may be and still be interpolated between, and
 # so how stale an estimate may be before a truth sample counts as
@@ -90,7 +90,7 @@ class ComponentError:
 
 
 class FrenetTrack(Protocol):
-    """What the decomposition needs: racing_common.Track satisfies it."""
+    """What the decomposition needs: roboracer_common.Track satisfies it."""
 
     def to_frenet(self, pose): ...
 
@@ -334,10 +334,10 @@ def lateral_longitudinal_heading_error(
     the start line is slightly ahead, not a lap behind.
     """
     estimated = track.to_frenet(
-        racing_common.CartesianPose(estimate.x, estimate.y, estimate.yaw)
+        roboracer_common.CartesianPose(estimate.x, estimate.y, estimate.yaw)
     )
     true = track.to_frenet(
-        racing_common.CartesianPose(truth.x, truth.y, truth.yaw)
+        roboracer_common.CartesianPose(truth.x, truth.y, truth.yaw)
     )
     length = track.length()
     return ComponentError(

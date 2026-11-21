@@ -1,4 +1,4 @@
-#include "racing_metrics/metrics_accumulator.hpp"
+#include "roboracer_metrics/metrics_accumulator.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -8,7 +8,7 @@
 #include <string_view>
 #include <utility>
 
-namespace racing_metrics {
+namespace roboracer_metrics {
 namespace {
 
 void require_finite_nonnegative(double value, const char *name) {
@@ -199,4 +199,4 @@ std::string to_json(const ScenarioMetricsData &metrics,
     return output.str();
 }
 
-}  // namespace racing_metrics
+}  // namespace roboracer_metrics

@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdint>
 
-namespace racing_common {
+namespace roboracer_common {
 
 enum class LongitudinalAction : std::uint8_t {
     ACCELERATION,
@@ -30,4 +30,4 @@ struct EnvActionSpec {
 std::array<double, 2> apply_drive_command(const DriveCommand &command,
                                           const EnvActionSpec &spec);
 
-}  // namespace racing_common
+}  // namespace roboracer_common

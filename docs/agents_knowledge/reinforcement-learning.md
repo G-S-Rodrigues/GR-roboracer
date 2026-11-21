@@ -22,7 +22,7 @@ Verified against `origin/main` 7c9ff4a on 2026-11-14.
   generates the goldens and runs in the `fast-sim` container on the GPU
   ([running.md](../running.md#running-a-scenario), ADR 0002, ADR 0003).
 - **Rollouts are single-environment.** `jax.vmap` appears only in scan casting
-  (`racing_sim_gym_jax/backend.py` vmaps the cast over agents' poses, `laser.py` over beams). No code
+  (`roboracer_sim_gym_jax/backend.py` vmaps the cast over agents' poses, `laser.py` over beams). No code
   steps a batch of environments. Batched `vmap` rollouts were a non-goal of the bootstrap, and RL is
   what would bring them in.
 - **Traps an RL loop would hit are already gotchas.** Call `step_env`, not `step`, which auto-resets on
@@ -98,7 +98,7 @@ holds each stage's scope and exit criteria.
 
 - **Stage 4: changed boundaries, static and dynamic obstacles.** Its exit criterion includes a seeded
   barrier-shift scenario. The owner parked localization with moving barriers "for later"
-  ([localization-slam.md](localization-slam.md)). `racing_metrics` keeps a scan-based clearance so it
+  ([localization-slam.md](localization-slam.md)). `roboracer_metrics` keeps a scan-based clearance so it
   also sees obstacles that are not in the track geometry (gotcha #17).
 - **Stage 5: multi-car racing, prediction, overtaking.** The tactical-decision step of the RL order
   lands here.

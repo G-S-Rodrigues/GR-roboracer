@@ -102,7 +102,7 @@ def installed_mismatches(pins: dict[str, str], version_of) -> list[str]:
 def test_simad_1150_the_running_image_carries_the_pinned_closure() -> None:
     """SIMAD-1150: the interpreter running the tests has every Socket.IO
     closure pin installed. A stale `dev` image (rebuilt after the merge, ADR
-    0002) then fails here, by name, instead of as "racing_sim not found" or
+    0002) then fails here, by name, instead of as "roboracer_sim not found" or
     "replay stalled" in the tier-2 server tests."""
     from importlib.metadata import version
 

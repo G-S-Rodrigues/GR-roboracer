@@ -12,13 +12,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 import yaml
-from racing_evaluation.frame_fit import (
+from roboracer_evaluation.frame_fit import (
     Correction,
     apply_correction,
     compose,
     fit_correction,
 )
-from racing_evaluation.map_accuracy import load_grid
+from roboracer_evaluation.map_accuracy import load_grid
 
 REPO = Path(__file__).resolve().parents[4]
 PORTO_MAP = REPO / "third_party/GR-roboracer-data/tracks/Porto/Porto.yaml"

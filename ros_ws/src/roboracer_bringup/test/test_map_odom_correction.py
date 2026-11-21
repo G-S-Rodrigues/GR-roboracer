@@ -1,7 +1,7 @@
 import math
 
 import pytest
-from racing_bringup.support_node import _planar_compose, _planar_correction
+from roboracer_bringup.support_node import _planar_compose, _planar_correction
 
 
 def _compose(first, second):

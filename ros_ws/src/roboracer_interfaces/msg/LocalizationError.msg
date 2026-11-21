@@ -1,4 +1,4 @@
-# One ground-truth sample scored against a pose estimate (racing_evaluation).
+# One ground-truth sample scored against a pose estimate (roboracer_evaluation).
 # header.stamp is the truth sample's time; header.frame_id is truth's frame.
 std_msgs/Header header
 string source

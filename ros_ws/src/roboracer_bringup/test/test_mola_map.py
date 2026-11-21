@@ -52,8 +52,8 @@ def test_bringup_1500_the_scenario_selects_its_mola_map() -> None:
     localized on its own track, and both files exist. A map that was never
     built says which script builds it (BRINGUP-2601 holds that on a tmp
     tree)."""
-    from racing_bringup.scenario_parameters import track_parameters
-    from racing_bringup.track_data import mola_files
+    from roboracer_bringup.scenario_parameters import track_parameters
+    from roboracer_bringup.track_data import mola_files
 
     track = track_parameters(SCENARIOS / "spielberg.yaml")["track_data"][
         "directory"
@@ -151,7 +151,7 @@ def test_bringup_1540_the_mapping_script_never_fails_silently() -> None:
     assert "json.JSONDecodeError" in script
     # The metrics subscriber starts while the sim is held, not after t=0.
     assert script.index("topic echo") < script.index(
-        "ros2 service call /racing_sim/reset"
+        "ros2 service call /roboracer_sim/reset"
     )
 
 
@@ -159,23 +159,25 @@ def test_bringup_1550_the_alignment_publisher_dies_with_its_session() -> None:
     """The stock `static_transform_publisher` lives under /opt/ros, so a
     path-matching kill never reached it and it outlived the stack (gotcha
     #10). It is a child of the mapping launch, so the launch's own session
-    cleanup reaches it with no name match (it keeps its racing_ node name,
+    cleanup reaches it with no name match (it keeps its roboracer_ node name,
     which the gotcha's kill lists use)."""
-    from racing_bringup.estimators import mola
-    from racing_bringup.scenario_parameters import track_parameters
+    from roboracer_bringup.estimators import mola
+    from roboracer_bringup.scenario_parameters import track_parameters
 
     scenario = REPOSITORY_ROOT / "config/scenarios/spielberg.yaml"
     track = track_parameters(str(scenario))["track_data"]["directory"]
     configuration = REPOSITORY_ROOT / "config/localization/mola_lidar2d.yaml"
     static, _ = mola(str(configuration), track)
     name = static._Node__node_name  # not expanded before launch
-    assert name == "racing_mola_map_alignment"
+    assert name == "roboracer_mola_map_alignment"
     script = (REPOSITORY_ROOT / "scripts" / "mola_map_track.sh").read_text()
     _assert_scoped_cleanup(script)
-    assert "setsid ros2 launch racing_bringup mola_mapping.launch.py" in script
-    assert "pkill -f racing_mola_map_alignment" not in script
+    assert (
+        "setsid ros2 launch roboracer_bringup mola_mapping.launch.py" in script
+    )
+    assert "pkill -f roboracer_mola_map_alignment" not in script
     gotchas = (REPOSITORY_ROOT / "docs/agents/repo-gotchas.md").read_text()
-    assert "racing_mola_map_alignment" in gotchas
+    assert "roboracer_mola_map_alignment" in gotchas
 
 
 def test_bringup_1560_localization_pipeline_differs_by_three_values() -> None:
@@ -225,7 +227,7 @@ def test_bringup_1710_mapping_arguments_name_no_initial_map() -> None:
     """BRINGUP-1710: `mola_launch_arguments(cfg, None)` is the mapping form: it
     has no `mola_initial_map_mm_file` (a mapping lap starts from nothing), and
     the localization form (cfg, mm) is unchanged."""
-    from racing_bringup.estimators import mola_launch_arguments
+    from roboracer_bringup.estimators import mola_launch_arguments
 
     mapping = mola_launch_arguments(str(MAPPING_CONFIGURATION), None)
     assert "mola_initial_map_mm_file" not in mapping
@@ -244,7 +246,7 @@ def test_bringup_1700_mola_mapping_is_the_mapping_yaml_plus_an_output() -> None:
     variable the pipeline reads, to the given path. No value reads
     `/ground_truth` (acceptance 6)."""
     from launch.actions import IncludeLaunchDescription, SetEnvironmentVariable
-    from racing_bringup.estimators import mola_mapping
+    from roboracer_bringup.estimators import mola_mapping
 
     actions = mola_mapping(str(MAPPING_CONFIGURATION), "/x/out.simplemap")
     environment = [a for a in actions if isinstance(a, SetEnvironmentVariable)]
@@ -269,7 +271,7 @@ def test_bringup_1982_mola_mapping_takes_use_sim_time() -> None:
     gym's value, BRINGUP-1700 stays unedited) and passes False through to
     MOLA's launch arguments, for a simulator with no /clock."""
     from launch.actions import IncludeLaunchDescription
-    from racing_bringup.estimators import mola_mapping
+    from roboracer_bringup.estimators import mola_mapping
 
     def argument(**keywords) -> str:
         actions = mola_mapping(
@@ -327,12 +329,12 @@ def test_bringup_1720_the_mapping_launch_starts_only_mola() -> None:
 
 def test_bringup_1730_the_script_drives_the_mapping_launch() -> None:
     """BRINGUP-1730: `mola_map_track.sh` starts MOLA through
-    `racing_bringup mola_mapping.launch.py` (no yaml parsed in a heredoc, no
+    `roboracer_bringup mola_mapping.launch.py` (no yaml parsed in a heredoc, no
     direct `mola_lidar_odometry` launch), and its order is lap, simplemap,
     .mm, T, grid, provenance. The seed is a positional, so the recorded
     command's stem stays at `split()[-2]`."""
     script = (REPOSITORY_ROOT / "scripts" / "mola_map_track.sh").read_text()
-    assert "ros2 launch racing_bringup mola_mapping.launch.py" in script
+    assert "ros2 launch roboracer_bringup mola_mapping.launch.py" in script
     assert 'simplemap_output:="$simplemap"' in script
     assert "ros2 launch mola_lidar_odometry" not in script
     assert "config/localization/mola_lidar2d_mapping.yaml" not in script
@@ -397,7 +399,7 @@ def check_grid_provenance(provenance_path: Path, directory: Path) -> None:
     """The provenance's grid keys agree with the grid files in `directory`
     and the grid yaml has map_server's key set; raises AssertionError naming
     what disagrees."""
-    from racing_evaluation.map_accuracy import load_grid
+    from roboracer_evaluation.map_accuracy import load_grid
 
     provenance = yaml.safe_load(provenance_path.read_text())
     for key in GRID_PROVENANCE_KEYS:
@@ -439,7 +441,7 @@ def test_bringup_1740_the_provenance_agrees_with_the_grid_files(
 def _rotated_90(grid):
     """`grid` rotated 90 degrees about its centre."""
     import numpy as np
-    from racing_evaluation.map_accuracy import Grid
+    from roboracer_evaluation.map_accuracy import Grid
 
     height, width = grid.occupied.shape
     centre = (
@@ -463,7 +465,7 @@ def test_bringup_1750_the_grid_is_in_the_world_frame() -> None:
     wrong T, is caught in seconds. The bound is this test's own, copied as a
     number from SIM-3530's ten laps (seeds 7 and 42). Bite proof: the grid
     rotated 90 degrees about its centre is at least 3x the bound."""
-    from racing_evaluation.map_accuracy import (
+    from roboracer_evaluation.map_accuracy import (
         load_grid,
         map_to_wall,
         scenario_truth_grid,
@@ -481,7 +483,7 @@ def _frame_deltas(grid, points, transform) -> tuple[float, float]:
     """(grid -> voxels, voxels -> grid) nearest-neighbour p95 in metres,
     the voxel centres moved into the world by `transform` (x, y, yaw)."""
     import numpy as np
-    from racing_evaluation.map_accuracy import nearest_p95
+    from roboracer_evaluation.map_accuracy import nearest_p95
 
     x, y, yaw = transform
     c, s = np.cos(yaw), np.sin(yaw)
@@ -509,7 +511,7 @@ def test_bringup_1760_the_grid_and_the_mm_agree_under_the_provenance_t(
     within `GRID_VOXEL_P95_BOUND`, in both directions. On a real car T is the
     identity and the check holds unchanged. Bite proofs: T taken as the
     identity, and T with its yaw's sign flipped, are at least 3x the bound."""
-    from racing_evaluation.map_accuracy import load_grid, mm_layer_points
+    from roboracer_evaluation.map_accuracy import load_grid, mm_layer_points
 
     assert GRID_VOXEL_P95_BOUND is not None, "bound is not measured yet"
     provenance = yaml.safe_load((MOLA_DIR / "Spielberg.yaml").read_text())

@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <memory>
 
-namespace racing_common {
+namespace roboracer_common {
 
 struct CartesianPose {
     double x{};
@@ -35,4 +35,4 @@ class Track {
     std::shared_ptr<const Data> data_;
 };
 
-}  // namespace racing_common
+}  // namespace roboracer_common

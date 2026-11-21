@@ -3,7 +3,7 @@
 CHECK-2010 walks the whole repo and fails on any text that names a frame
 with the old word. CHECK-2020 holds the three Python mirrors and the URDF
 link of contract.hpp's `kLaserFrame` to it. Device identifiers (`laser_x`,
-`LaserMount`, the `racing_sim_gym_jax.laser` module) keep the word and are
+`LaserMount`, the `roboracer_sim_gym_jax.laser` module) keep the word and are
 pinned as not flagged. Nothing here imports ROS.
 """
 
@@ -23,18 +23,22 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 THIS_FILE = Path(__file__).resolve()
 HEADER = (
     REPO_ROOT
-    / "ros_ws/src/racing_sim_adapter/include/racing_sim_adapter/contract.hpp"
+    / "ros_ws/src/roboracer_sim_adapter/include/roboracer_sim_adapter"
+    / "contract.hpp"
 )
-DESCRIPTION = REPO_ROOT / "ros_ws/src/racing_vehicle_description"
+DESCRIPTION = REPO_ROOT / "ros_ws/src/roboracer_vehicle_description"
 URDF = DESCRIPTION / "urdf/f1tenth.urdf"
 # The lidar mesh of f1tenth.urdf and of autodrive_roboracer.urdf.
 LIDAR_MESHES = ("hokuyo.stl", "autodrive_roboracer/lidar.stl")
 # Module-level `NAME = "..."` mirrors of the contract's scan frame.
 MIRRORS = (
-    ("ros_ws/src/racing_sim_adapter/test/conformance.py", "SCAN_FRAME"),
-    ("ros_ws/src/racing_sim_gym_jax/racing_sim_gym_jax/laser.py", "SCAN_FRAME"),
+    ("ros_ws/src/roboracer_sim_adapter/test/conformance.py", "SCAN_FRAME"),
     (
-        "ros_ws/src/racing_sim_autodrive/racing_sim_autodrive/bridge.py",
+        "ros_ws/src/roboracer_sim_gym_jax/roboracer_sim_gym_jax/laser.py",
+        "SCAN_FRAME",
+    ),
+    (
+        "ros_ws/src/roboracer_sim_autodrive/roboracer_sim_autodrive/bridge.py",
         "SCAN_FRAME_ID",
     ),
 )
@@ -152,7 +156,7 @@ FLAGGED = [
 NOT_FLAGGED = [
     "OLD_x: 0.275",
     "LaserMount(",
-    "racing_sim_gym_jax.OLD.cast_scan",
+    "roboracer_sim_gym_jax.OLD.cast_scan",
     "from .OLD import (",
     "sensor_msgs/LaserScan",
     "lidar_topic_type: LaserScan",
@@ -168,7 +172,7 @@ NOT_FLAGGED = [
     (
         "The lidar's TF frame is lidar, renamed from OLD on 2026-10-28 to "
         "match the AutoDRIVE devkit; device identifiers (OLD_x, LaserMount, "
-        "the racing_sim_gym_jax.OLD module) keep the old word, and a bag or "
+        "the roboracer_sim_gym_jax.OLD module) keep the old word, and a bag or "
         "RViz config recorded before the rename still names OLD."
     ),
 ]

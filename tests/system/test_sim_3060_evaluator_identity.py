@@ -1,4 +1,4 @@
-"""SIM-3060: racing_evaluation fed ground truth *as* the estimate reports
+"""SIM-3060: roboracer_evaluation fed ground truth *as* the estimate reports
 error == 0 and full availability - the check that the ruler is straight.
 
 It gates PR 3: an evaluator that misaligns time, mixes frames or drops
@@ -17,7 +17,7 @@ circle's lap is ~6.5x cheaper than Spielberg's.
 
 from pathlib import Path
 
-from racing_test_keywords.scenario_runner import run_scenario
+from roboracer_test_keywords.scenario_runner import run_scenario
 
 from scripts.compare_localization import (
     compare_localization,

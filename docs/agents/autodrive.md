@@ -123,7 +123,7 @@ porto-race-direction); Pure Pursuit on that centerline is part 10's to settle.
 
 ## Front end B, the official devkit bridge (part 9)
 
-`autodrive_bridge:=official` runs `racing_sim_autodrive_devkit` (node `racing_sim`) in place of the server.
+`autodrive_bridge:=official` runs `roboracer_sim_autodrive_devkit` (node `roboracer_sim`) in place of the server.
 The devkit container bridges the simulator's Socket.IO to 13 ROS topics on its own domain `D`; B holds two
 rclpy contexts, the stack's and `D`, and feeds the same `BridgeSession` as A through `on_sim_frame`. Frames are
 assembled by DDS `publication_sequence_number` (a gap is a lost frame, dropped and counted, never paired
@@ -134,7 +134,7 @@ effect, then False.
 
 Three places hold its tests, by what each needs:
 - CI-able: tier 1 `SIMAD-14xx`, tier 2 `SIMAD-22xx`, the conformance row `autodrive_official`, and tier 3
-  `SIM-3620` (the whole launch against `racing_sim_autodrive.devkit_standin`).
+  `SIM-3620` (the whole launch against `roboracer_sim_autodrive.devkit_standin`).
 - Local, with the devkit container and no simulator: `tests/autodrive/` holds `SIM-3710` (B equals A on the
   contract, command lag at most 3 frames) and `SIM-3720` (the stand-in equals the real devkit). They fail,
   never skip, while the container is down. Never move them under `tests/system/`. Run, from `dev`:
@@ -173,9 +173,9 @@ Three places hold its tests, by what each needs:
   runs the test in dev, then runs `scripts/windows/autodrive.ps1` (needs `AUTODRIVE_SIM_EXE`, the Windows path of
   `Simulator.exe`; `AUTODRIVE_WSL_IP` overrides the address; the Windows culture must be en-US, gotcha #38). It refuses a
   running headless container (exit 5), needs `powershell.exe` (6), and the sim window stays open: close it yourself.
-- `/racing_sim/autodrive_counters` is debug-only (league rules restrict the counters at race time).
-- Published stamps never go backwards (the wall clock steps); the clamps are on `/racing_sim/stamp_status`, see gotcha #45.
-- Known problems: `racing_metrics`' collision threshold (0.01 m) is below the AutoDRIVE lidar's 0.06 m `range_min`, so its count
+- `/roboracer_sim/autodrive_counters` is debug-only (league rules restrict the counters at race time).
+- Published stamps never go backwards (the wall clock steps); the clamps are on `/roboracer_sim/stamp_status`, see gotcha #45.
+- Known problems: `roboracer_metrics`' collision threshold (0.01 m) is below the AutoDRIVE lidar's 0.06 m `range_min`, so its count
   cannot see a contact and the sim's counter is the collision truth here; stack lap 1 is longer than the sim's (the stack
   times from the reset, the sim from the line) and is not compared; lap times are wall-clock in the stack and Unity time in the
   sim; SIM-3730 is not in CI; the official-bridge (front end B) run of this was not rehearsed.
@@ -188,9 +188,9 @@ controller, supervisor or support node. In Manual mode the window ignores our dr
 keeps streaming to the server: measured 2026-11-20, `/scan` and `/odom` never fell below 50 Hz over
 4 minutes of driving (max `/scan` gap 0.19 s). Run every `ros2` command in `dev` from `/ws`.
 
-1. Clear any stale graph first (gotcha 10): `pkill -f 'install/racing[_]|mola-cl[i]'`. It kills
+1. Clear any stale graph first (gotcha 10): `pkill -f 'install/roboracer[_]|mola-cl[i]'`. It kills
    every session's nodes on every domain, so only when nothing else is running.
-2. Start the launch: `ros2 launch racing_bringup slam.launch.py method:=slam_toolbox`.
+2. Start the launch: `ros2 launch roboracer_bringup slam.launch.py method:=slam_toolbox`.
 3. On the host: `scripts/autodrive_route.sh` (server first, then the route, then the sim).
 4. In Windows, start the simulator with `-ip <WSL IP>`, click **Menu → Connection** once, then switch
    to **Manual**. The sim connects once (gotcha 30): restart it for every launch.
@@ -203,7 +203,7 @@ keeps streaming to the server: measured 2026-11-20, `/scan` and `/odom` never fe
      Only a graph serialized from this launch's mapping run localizes; a survey graph
      (`slam_toolbox_survey*.yaml`, matcher off) segfaults slam_toolbox's localization mode.
 7. Ctrl+C, restart the simulator, then
-   `ros2 launch racing_bringup slam.launch.py method:=slam_toolbox mode:=localization map:=/ws/log/maps/porto_manual`.
+   `ros2 launch roboracer_bringup slam.launch.py method:=slam_toolbox mode:=localization map:=/ws/log/maps/porto_manual`.
    Drive, and check that the scan stays on the map's walls.
 8. MOLA: `method:=mola` (mapping). Watch the PointCloud2 local map grow; Ctrl+C writes
    `log/maps/mola_manual.simplemap` (`simplemap_output:=` moves it). Convert it to a map MOLA
@@ -212,5 +212,5 @@ keeps streaming to the server: measured 2026-11-20, `/scan` and `/odom` never fe
    `map:=log/maps/mola_manual.mm` on your own, with `map -> mola_map` the identity unless a
    `mola_manual.yaml` provenance file sits beside it. No `/initialpose` is needed on a fresh sim: the
    AutoDRIVE spawn equals Porto.mm's start within 1 cm.
-10. `ros2 launch racing_bringup slam.launch.py -s` prints every argument; `method:=far_lio` exits
+10. `ros2 launch roboracer_bringup slam.launch.py -s` prints every argument; `method:=far_lio` exits
     with "not integrated yet".

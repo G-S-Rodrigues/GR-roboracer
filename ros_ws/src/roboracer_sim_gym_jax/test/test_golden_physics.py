@@ -13,7 +13,7 @@ SCENARIOS = ROOT / "config" / "scenarios"
 # and field of view change what the scan sees, not the dynamics: collision is
 # vertex-vs-map (f110_env.py:544-579), not scan-based. Keyed by file name,
 # never by "id matches no golden": contract_test.yaml has no metrics id and
-# racing_metrics defaults it to "baseline", so that rule would exempt it.
+# roboracer_metrics defaults it to "baseline", so that rule would exempt it.
 SENSOR_VARIANTS = {"spielberg_1080.yaml": frozenset({"num_beams", "fov"})}
 
 

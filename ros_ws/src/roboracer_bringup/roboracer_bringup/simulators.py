@@ -1,7 +1,7 @@
 """Facts about the simulators that more than one launch file needs."""
 
-from racing_sim_autodrive.capabilities import CAPABILITIES as AUTODRIVE_CAPS
-from racing_sim_gym_jax.capabilities import CAPABILITIES as GYM_CAPS
+from roboracer_sim_autodrive.capabilities import CAPABILITIES as AUTODRIVE_CAPS
+from roboracer_sim_gym_jax.capabilities import CAPABILITIES as GYM_CAPS
 
 # The simulator capability tables, by `simulator:=` value; `capability.clock`
 # decides whether the rest of the graph reads /clock (ADR 0006).

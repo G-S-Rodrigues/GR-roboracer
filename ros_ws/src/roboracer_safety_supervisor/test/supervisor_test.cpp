@@ -1,4 +1,4 @@
-#include "racing_safety_supervisor/supervisor.hpp"
+#include "roboracer_safety_supervisor/supervisor.hpp"
 
 #include <gtest/gtest.h>
 
@@ -7,18 +7,18 @@
 
 namespace {
 
-using racing_safety_supervisor::Clamp;
-using racing_safety_supervisor::DriveCommand;
-using racing_safety_supervisor::SafetyReason;
-using racing_safety_supervisor::Supervisor;
-using racing_safety_supervisor::SupervisorParams;
-using racing_safety_supervisor::VehicleState;
+using roboracer_safety_supervisor::Clamp;
+using roboracer_safety_supervisor::DriveCommand;
+using roboracer_safety_supervisor::SafetyReason;
+using roboracer_safety_supervisor::Supervisor;
+using roboracer_safety_supervisor::SupervisorParams;
+using roboracer_safety_supervisor::VehicleState;
 
 constexpr auto now =
     std::chrono::steady_clock::time_point{std::chrono::seconds{10}};
 
-racing_common::Track test_track() {
-    return racing_common::Track::from_yaml(
+roboracer_common::Track test_track() {
+    return roboracer_common::Track::from_yaml(
         std::filesystem::path{RACING_SAFETY_TEST_TRACK});
 }
 

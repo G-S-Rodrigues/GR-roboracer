@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(racing_vehicle_description)
+project(roboracer_vehicle_description)
 
 find_package(ament_cmake REQUIRED)
 

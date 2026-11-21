@@ -1,11 +1,11 @@
-"""Build metadata for the racing_sim_gym_jax ROS package."""
+"""Build metadata for the roboracer_sim_gym_jax ROS package."""
 
 import os
 from pathlib import Path
 
 from setuptools import find_packages, setup
 
-package_name = "racing_sim_gym_jax"
+package_name = "roboracer_sim_gym_jax"
 package_root = Path(__file__).resolve().parent
 
 
@@ -14,7 +14,7 @@ def find_source_root(start):
 
     A fixed number of parent hops is wrong the moment this file is read from
     somewhere other than the source tree: colcon reads it from
-    <base>/build/racing_sim_gym_jax/, three parents above which is the
+    <base>/build/roboracer_sim_gym_jax/, three parents above which is the
     directory holding the build base, not the repository. Inside a
     /ws/.scratch/<worktree> that is /ws/.scratch, so every worktree installs
     the same shared /ws/.scratch/config -- missing, or another branch's
@@ -66,7 +66,7 @@ setup(
     tests_require=["pytest"],
     entry_points={
         "console_scripts": [
-            "racing_sim_gym_jax_node = racing_sim_gym_jax.node:main",
+            "roboracer_sim_gym_jax_node = roboracer_sim_gym_jax.node:main",
         ],
     },
 )

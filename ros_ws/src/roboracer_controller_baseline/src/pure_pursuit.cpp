@@ -1,4 +1,4 @@
-#include "racing_controller_baseline/pure_pursuit.hpp"
+#include "roboracer_controller_baseline/pure_pursuit.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace racing_controller_baseline {
+namespace roboracer_controller_baseline {
 namespace {
 
 struct Segment {
@@ -211,4 +211,4 @@ DriveCommand PurePursuit::compute(const VehicleState &state,
             curvature, target.x, target.y};
 }
 
-}  // namespace racing_controller_baseline
+}  // namespace roboracer_controller_baseline

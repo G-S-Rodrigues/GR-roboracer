@@ -6,7 +6,7 @@ a scenario, or its odometry sigmas set to zero, /odom is ground truth under
 another frame name, every localization test in PR 3 becomes vacuous, and all
 of them stay green. This is the only test that notices.
 
-Scored with racing_evaluation itself: `estimate_topic:=/odom` makes the live
+Scored with roboracer_evaluation itself: `estimate_topic:=/odom` makes the live
 evaluator score dead reckoning, the recording carries both streams, and
 `scripts/compare_localization.py` rescores them offline. Dead reckoning
 starts at the true pose (odom == map at t=0), so its position in `odom` is
@@ -18,7 +18,7 @@ repo-gotchas #18's symmetry does not apply, and the lap is ~6.5x cheaper.
 
 from pathlib import Path
 
-from racing_test_keywords.scenario_runner import run_scenario
+from roboracer_test_keywords.scenario_runner import run_scenario
 
 from scripts.compare_localization import (
     compare_localization,

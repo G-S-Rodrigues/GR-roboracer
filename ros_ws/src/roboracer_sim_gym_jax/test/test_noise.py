@@ -3,7 +3,7 @@
 import math
 
 import numpy as np
-from racing_sim_gym_jax.noise import (
+from roboracer_sim_gym_jax.noise import (
     ImuNoise,
     NoiseStreams,
     OdometryNoise,

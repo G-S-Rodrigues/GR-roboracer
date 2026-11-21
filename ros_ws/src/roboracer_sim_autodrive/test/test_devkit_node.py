@@ -1,6 +1,6 @@
 """Tier 2: front end B against the devkit stand-in (SIMAD-2200 to 2280, 2320).
 
-B (`racing_sim_autodrive.devkit_node`) and the devkit stand-in run as
+B (`roboracer_sim_autodrive.devkit_node`) and the devkit stand-in run as
 processes: B's stack side on the domain S, its devkit side and the stand-in on
 `_devkit_launch.devkit_domain()` = S+1. Names: stack side under
 `/test_simad_devkit`, devkit side under `/test_simad_devkit_dk<S>`. Needs
@@ -20,7 +20,6 @@ import rclpy
 from ackermann_msgs.msg import AckermannDriveStamped
 from diagnostic_msgs.msg import DiagnosticStatus
 from nav_msgs.msg import Odometry
-from racing_interfaces.srv import Reset
 from rclpy.context import Context
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.qos import (
@@ -29,6 +28,7 @@ from rclpy.qos import (
     QoSProfile,
     ReliabilityPolicy,
 )
+from roboracer_interfaces.srv import Reset
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Bool
 
@@ -226,7 +226,7 @@ def test_simad_2200_every_contract_topic_flows_from_the_devkit(run, observer):
     assert scans[0].header.frame_id == "lidar"
     assert len(truth) >= int(0.98 * (FRAMES - 1)) and len(odoms) > 0
     assert len(imus) > 0
-    from racing_sim_autodrive import core, devkit_standin, replay
+    from roboracer_sim_autodrive import core, devkit_standin, replay
 
     cog, rear = [], []
     for _, raw in replay.load_frames(dl.FIXTURE)[1:41]:
@@ -385,7 +385,7 @@ def test_simad_2220_reset_service_gives_one_true_run_then_false(run, observer):
         ready=lambda: reset_sub.get_publisher_count() >= 1,
     )
     client = observer.stack.create_client(
-        Reset, f"{dl.PREFIX}/racing_sim/reset"
+        Reset, f"{dl.PREFIX}/roboracer_sim/reset"
     )
     assert client.wait_for_service(timeout_sec=10.0)
     spin(observer, 1.5)
@@ -423,9 +423,9 @@ def test_simad_2240_every_name_is_under_a_test_prefix(run, observer):
     # B's stack node names only the stack prefix, its devkit link and the
     # stand-in only the devkit prefix.
     nodes = [
-        ("racing_sim", dl.PREFIX, observer.stack, f"{dl.PREFIX}/"),
+        ("roboracer_sim", dl.PREFIX, observer.stack, f"{dl.PREFIX}/"),
         (
-            "racing_sim_devkit_link",
+            "roboracer_sim_devkit_link",
             dl.PREFIX,
             observer.devkit,
             f"{dl.DEVKIT_PREFIX}/",
@@ -790,7 +790,7 @@ def test_simad_2320_b_clamps_a_lidar_stamp_that_steps_back(run, observer):
         ),
         stack.create_subscription(
             DiagnosticStatus,
-            dl.topic("/racing_sim/stamp_status"),
+            dl.topic("/roboracer_sim/stamp_status"),
             statuses.append,
             LATCHED,
         ),

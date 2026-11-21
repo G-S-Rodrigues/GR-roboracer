@@ -30,9 +30,9 @@ import logging
 from collections import deque
 from dataclasses import dataclass
 
-from racing_common import CartesianPose as Pose2D
+from roboracer_common import CartesianPose as Pose2D
 
-from racing_sim_autodrive import bridge, core
+from roboracer_sim_autodrive import bridge, core
 
 __all__ = [
     "ALLOWED",

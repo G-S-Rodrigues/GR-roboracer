@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>racing_vehicle_description</name>
+  <name>roboracer_vehicle_description</name>
   <version>0.1.0</version>
   <description>RViz-only URDF and RViz configuration for the F1TENTH vehicle. No Gazebo, no sensor simulation.</description>
   <maintainer email="guilherme6821@gmail.com">Guilherme Rodrigues</maintainer>

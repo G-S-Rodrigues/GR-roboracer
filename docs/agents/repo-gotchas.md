@@ -34,18 +34,18 @@ Traps any task in this repository can hit. Each one cost real time at least once
    existing HTTPS remote; an HTTPS clone prompts for a username and password forever. Fix with
    `git remote set-url origin git@github.com:<owner>/<repo>.git`.
 
-20. **A colcon build in a `.scratch/` worktree reads the wrong `config/`.** `racing_sim_gym_jax`'s
+20. **A colcon build in a `.scratch/` worktree reads the wrong `config/`.** `roboracer_sim_gym_jax`'s
     `setup.py` installs `config/` from `parents[3]` of itself, which a symlink install inside
     `/ws/.scratch/<worktree>/` resolves through the build directory to `/ws/.scratch/config` — a
     shared path that may point at some other, possibly deleted, worktree. Every tier-2 adapter test
     there then dies with `FileNotFoundError` on a scenario file. Symptom: tests that pass in `/ws`
     fail in the worktree on a file that plainly exists. Point the worktree's
-    `install/racing_sim_gym_jax/share/racing_sim_gym_jax/config` at its own `config/`.
+    `install/roboracer_sim_gym_jax/share/roboracer_sim_gym_jax/config` at its own `config/`.
     The remedy has its own trap: with that symlink in place, the next `colcon build` of
-    `racing_sim_gym_jax` copies `config/` onto itself, fails with `cannot copy /ws/.scratch/config/...`,
+    `roboracer_sim_gym_jax` copies `config/` onto itself, fails with `cannot copy /ws/.scratch/config/...`,
     and deletes tracked files under the worktree's `config/` (seen 2026-10-30). Remove the link before
-    rebuilding. To recover: `git checkout -- config/`, `rm -rf build/racing_sim_gym_jax
-    install/racing_sim_gym_jax`, rebuild, link again.
+    rebuilding. To recover: `git checkout -- config/`, `rm -rf build/roboracer_sim_gym_jax
+    install/roboracer_sim_gym_jax`, rebuild, link again.
 
 21. **Rebuilding the image can strand the colcon build volume.** The apt layer resolves current
     Jazzy binaries, so a rebuild may bump a library the overlay linked against (seen: `libfastcdr`
@@ -107,7 +107,7 @@ Traps any task in this repository can hit. Each one cost real time at least once
 8. **`sim/`, `tools/`, `scripts/` and `raceline/` are excluded from `ament_lint`** and linted by `ruff` from
    `scripts/check.sh` instead. Do not remove the exclusion to "fix" a lint gap.
 
-9. **Never add a ROS dependency to `racing_common`.** Tier 1 depends on it having none: that is what
+9. **Never add a ROS dependency to `roboracer_common`.** Tier 1 depends on it having none: that is what
    lets the whole track/Frenet/action layer be tested in milliseconds with no graph.
 
 19. **A late-starting estimator latches an emergency stop before it ever publishes.**
@@ -125,7 +125,7 @@ Traps any task in this repository can hit. Each one cost real time at least once
     latch (Step 1) and 1 of 48 lag runs (Step A).
     The runner proves t=0 by delivery on each link a seeded metric reads, not by discovery (in 21 of
     72 launches the sim's endpoints took 0.15-1.07 s to match). The links: the supervisor's
-    `~/clock_received` (its first `/clock` delivery), racing_metrics' `~/started` (its first
+    `~/clock_received` (its first `/clock` delivery), roboracer_metrics' `~/started` (its first
     accepted sample) and one `/controller/drive` (where the controller's input exists while held).
     The supervisor's `/drive` into the sim is not proven by a wait. `drive-start-missed` (a
     truth-driven car's first motion later than 3 ticks) is its only guard. Normal first motion is 1
@@ -133,7 +133,7 @@ Traps any task in this repository can hit. Each one cost real time at least once
     non-zero velocity into the first step is not established (a `/drive` reaching the sim before
     its first step, or a non-zero velocity independent of `/drive`; a probe that stamps `/drive`
     writes around `~/reset` would tell them apart).
-    Every gym runner in `tests/lib/racing_test_keywords/scenario_runner.py` takes this t=0 (SIM-3610/3620
+    Every gym runner in `tests/lib/roboracer_test_keywords/scenario_runner.py` takes this t=0 (SIM-3610/3620
     on AutoDRIVE launch free-running by design, ADR 0006). ACC-4020's injector ran free until F2 and
     latched in 4 of 15 runs on main, against 0 of 15 on the fix; CHECK-2250 fails a gym runner that
     does not.
@@ -141,23 +141,23 @@ Traps any task in this repository can hit. Each one cost real time at least once
 10. **A stale ROS graph outlives the launch that started it.** `pkill -f 'ros2 launch'` kills the
     launcher and leaves every node running; they keep publishing on the same `ROS_DOMAIN_ID` and
     contaminate the next run with a *second* supervisor and controller. Symptom: impossible message
-    rates, or an emergency stop latched before your run began. Kill `install/racing_` too, `lib/mola_launcher`, `mola-cli` (measured outliving `ros2 launch` by 15 minutes, `test_mola_map.py`) and `racing_mola_map_alignment` (`pose_source:=mola`'s `map -> mola_map` static_transform_publisher lives under `/opt/ros`, so the first pattern never matched it), and note
+    rates, or an emergency stop latched before your run began. Kill `install/roboracer_` too, `lib/mola_launcher`, `mola-cli` (measured outliving `ros2 launch` by 15 minutes, `test_mola_map.py`) and `roboracer_mola_map_alignment` (`pose_source:=mola`'s `map -> mola_map` static_transform_publisher lives under `/opt/ros`, so the first pattern never matched it), and note
     that `ros2 node list` shows stale discovery entries for a few seconds after.
     The same shape in a test: `subprocess.Popen(["ros2", "run", ...]).terminate()` signals the Python
     `ros2` CLI and orphans the node, still active on the domain, and `subprocess.run(timeout=)` SIGKILLs
     only its direct child, so a script's EXIT trap never fires and its `setsid` stacks survive. Start it
     with `start_new_session=True`, signal its group and its children's groups, and check the groups are
     empty (SIM-3530; a leaked map_server fed amcl a second `/map`).
-    Two gates on one `ROS_DOMAIN_ID` hear each other's graph: each `racing_metrics_node` received the
+    Two gates on one `ROS_DOMAIN_ID` hear each other's graph: each `roboracer_metrics_node` received the
     other's `/track_relative_state` and aborted with `elapsed_time must be monotonic`, and 9 of 11
     tier-3 tests failed (2026-10-25); SIM-3060 run twice at once on one domain failed both times while
     each passed alone. Run gates through `scripts/heavy_lane.sh` (#48), which serializes them. A
     TaskStop on a runner does not kill what it started through `docker exec`, and a cleanup `pkill -f
-    install/racing_` in `dev` kills every session's nodes, in every domain and worktree: kill your own
+    install/roboracer_` in `dev` kills every session's nodes, in every domain and worktree: kill your own
     process group instead.
     `pkill -f <pattern>` run through `docker exec ... bash -lc` matches its own command line and kills
     the `docker exec` that carries it, with no error. Bracket one character (`pkill -f
-    'install/racing[_]'`).
+    'install/roboracer[_]'`).
 
 47. **A process that launch escalates to SIGKILL loses its buffered tail, and the reader fails far from the cause.**
     In the 2026-11-05 SIM-3510 run the recorder was killed (exit -9) with a partly written line, and
@@ -221,7 +221,7 @@ Traps any task in this repository can hit. Each one cost real time at least once
     4.775 rad for 64 beams, not 4.7; the last beam is 4.3 deg off. It also reads each angle from a
     `linspace(0, 2pi, theta_dis)` table (endpoint included) at a truncated index. Nothing errors:
     slam_toolbox built a warped, unclosed Spielberg map from it that looked like a tuning problem.
-    `/scan` is therefore cast by `racing_sim_gym_jax.laser.cast_scan` at the declared angles
+    `/scan` is therefore cast by `roboracer_sim_gym_jax.laser.cast_scan` at the declared angles
     (SIMJAX-1090); `/ground_truth/scan` keeps the gym's ranges (metrics and goldens read them) and
     declares the gym's spacing (SIMJAX-1100). Never compare two scans beam-by-index: read both at
     their declared angles. Plan D6 has the measurements.
@@ -241,7 +241,7 @@ Traps any task in this repository can hit. Each one cost real time at least once
     per lap), so never rebuild a centerline from it.
 
 52. **`/imu`'s orientation is the ground-truth orientation, in both simulators.** The gym copies
-    `ground_truth.pose.pose.orientation` into the `Imu` message (`racing_sim_gym_jax/node.py`) and the
+    `ground_truth.pose.pose.orientation` into the `Imu` message (`roboracer_sim_gym_jax/node.py`) and the
     AutoDRIVE contract node does the same (`contract_node.py`). Yaw rate and linear acceleration carry
     the scenario's noise; the orientation carries none and never drifts. An estimator that fuses `/imu`
     orientation is fusing truth, and its ATE comes out good with no error. Fuse only angular velocity
@@ -261,7 +261,7 @@ Traps any task in this repository can hit. Each one cost real time at least once
 16. **A missing mesh is invisible, not an error.** `robot_state_publisher` never loads geometry, so a
     URDF referencing meshes that do not exist starts cleanly and passes every structural test; only
     RViz shows the hole. Meshes other than `hokuyo.stl` and the two wheels are generated by
-    `racing_vehicle_description/scripts/generate_f1tenth_meshes.py` — run it after changing the URDF's
+    `roboracer_vehicle_description/scripts/generate_f1tenth_meshes.py` — run it after changing the URDF's
     dimensions, and let `test_every_referenced_mesh_exists` confirm the set is complete. The AutoDRIVE meshes
     come from `import_autodrive_meshes.py` instead (DESC-1030 runs the same check over every URDF in
     `urdf/descriptions.yaml`).
@@ -278,11 +278,11 @@ Traps any task in this repository can hit. Each one cost real time at least once
     inventory. That was a reclassification, not a widening, and it is never repeated test by test to
     green a run.
 
-17. **Noise on `/scan` silently rewrites two metrics.** `racing_metrics` subscribes `/scan` and
+17. **Noise on `/scan` silently rewrites two metrics.** `roboracer_metrics` subscribes `/scan` and
     uses it for `minimum_wall_clearance` *and* for `collision_count`
-    (`racing_metrics/src/node.cpp:105,132,160`). The moment `/scan` carries sensor noise, both
+    (`roboracer_metrics/src/node.cpp:105,132,160`). The moment `/scan` carries sensor noise, both
     measure the noise floor rather than the vehicle, and both then vary with the noise seed while
-    passing every structural check. `racing_metrics` reads **`/ground_truth/scan`** for this reason.
+    passing every structural check. `roboracer_metrics` reads **`/ground_truth/scan`** for this reason.
     It is deliberately not switched to a geometry-derived clearance, which would be simpler: a
     scan-based clearance also detects obstacles that are not in the track geometry, which is what
     Stage 4-5 opponents will be.
@@ -294,8 +294,8 @@ Traps any task in this repository can hit. Each one cost real time at least once
     "still-unexplained" 2x discrepancy that sat in a test docstring for a while.
     The same trap sat in the golden generator: `sim/rollout.py` ended a lap on the gym's winding
     number (angle swept around a point beside s=0), which on a non-circular track fires early —
-    after 331.6 m of Spielberg's 343.3 m — while `racing_metrics` ends it on centerline distance.
-    The rollout now reuses `racing_metrics`' rule (`CenterlineLap`, SIM-1010). A generator and a
+    after 331.6 m of Spielberg's 343.3 m — while `roboracer_metrics` ends it on centerline distance.
+    The rollout now reuses `roboracer_metrics`' rule (`CenterlineLap`, SIM-1010). A generator and a
     live consumer that each define "a lap" will disagree, invisibly, on the first track where it
     matters.
 
@@ -328,7 +328,7 @@ Traps any task in this repository can hit. Each one cost real time at least once
 
 24. **The sourced ROS `PYTHONPATH` leaks into every uv venv run after it.** `check.sh` sources ROS and
     the overlay, and `PYTHONPATH` is honoured inside a uv venv, ahead of its site-packages. A
-    `raceline/` run without `env -u PYTHONPATH` can import `rclpy` and `racing_common` (ADR 0003's
+    `raceline/` run without `env -u PYTHONPATH` can import `rclpy` and `roboracer_common` (ADR 0003's
     no-ROS rule broken, no error) and pytest itself may die loading ROS's launch plugin. Run raceline
     code as `env -u PYTHONPATH uv run --project raceline --locked ...`. Guard: RACELINE-1020. The
     TUM optimizer runs in `raceline/tum_env/` (Python 3.8, original pins with two bumped: tph 0.78, quadprog 0.1.12; see the README), reached as a subprocess
@@ -347,10 +347,10 @@ Traps any task in this repository can hit. Each one cost real time at least once
     the axle centre (a wheel radius higher), because every mesh is authored there. The AutoDRIVE
     description uses lr 0.15532 / h 0.07354, in its own URDF.
     The lidar's TF frame is lidar, renamed from laser on 2026-10-28 to match the AutoDRIVE devkit;
-    device identifiers (laser_x, LaserMount, the racing_sim_gym_jax.laser module) keep the old word,
+    device identifiers (laser_x, LaserMount, the roboracer_sim_gym_jax.laser module) keep the old word,
     and a bag or RViz config recorded before the rename still names laser.
 
-51. **A gym body collision reads as 0 collisions and no TRACK_LIMIT.** `racing_metrics` counts a
+51. **A gym body collision reads as 0 collisions and no TRACK_LIMIT.** `roboracer_metrics` counts a
     collision when a `/ground_truth/scan` range cast from the CoG is at or under `collision_threshold`
     (0.01 m), and the supervisor's TRACK_LIMIT tests the CoG point with `vehicle_half_width`. At a
     heading error the car's corner reaches the wall first. Seen in the 2026-11-11 ACC-4040 amcl failure
@@ -366,7 +366,7 @@ Traps any task in this repository can hit. Each one cost real time at least once
     `V1 LIDAR Range Array` (every later one does; `V1 Front Camera Image` is present on all), the
     handler raises `KeyError`, sends no reply, and the lock-step exchange stops: topics exist, nothing
     publishes. Seen live in `autodrive-devkit`'s log. Anything that stands in for the devkit must
-    reply to the first message too (the recorded stream, `ros_ws/src/racing_sim_autodrive/test/fixtures/`).
+    reply to the first message too (the recorded stream, `ros_ws/src/roboracer_sim_autodrive/test/fixtures/`).
 
 30. **The sim connects once and never reconnects, and speaks an older Socket.IO than its URL says.** A
     bridge started late or restarted gets nothing; restart the sim (`autodrive-sim` waits for the
@@ -417,7 +417,7 @@ Traps any task in this repository can hit. Each one cost real time at least once
     0.007) when dt is the `V1 Lap Time` delta, and by 0.106 (max 0.305) when dt is the receive time of
     the frame, 0.069 (max 0.214) over windows of at least 0.5 s. Sim time over wall time, over sliding 3 s
     windows within each stretch where the lap time rises (296 windows), ran 0.90-1.04, and the frame period was ~80 ms there against an 18 ms median overall. Nothing
-    errors: a wall-clock dt gives a plausible speed. `racing_sim_autodrive.sim_dt` is the lap-time delta;
+    errors: a wall-clock dt gives a plausible speed. `roboracer_sim_autodrive.sim_dt` is the lap-time delta;
     it is `None` whenever the lap clock does not rise (40 pairs in the fixture, all while the reset
     level was held; a drop at the lap line is presumed, not recorded). Lap time is not a race-time
     input. Which clock a front end feeds the throttle loop is open topic autodrive-clock-for-dt.
@@ -432,13 +432,13 @@ Traps any task in this repository can hit. Each one cost real time at least once
     from `identified.yaml` as the car's.
 
 37. **The AutoDRIVE server's `/ground_truth/scan` is lidar-relative; the gym's is CoG-relative.**
-    `racing_metrics` reads `/ground_truth/scan` for `minimum_wall_clearance` and `collision_count` (#17).
+    `roboracer_metrics` reads `/ground_truth/scan` for `minimum_wall_clearance` and `collision_count` (#17).
     The gym casts that scan from `base_link`, so those metrics measure the vehicle's CoG. The AutoDRIVE
-    server (`racing_sim_autodrive`) republishes the sim's own scan, cast from its lidar mount, so the
+    server (`roboracer_sim_autodrive`) republishes the sim's own scan, cast from its lidar mount, so the
     same two metrics would measure from the lidar (about 0.27 m ahead of the rear axle) with no error
     and no flag. Never compare clearance or collision counts across the two simulators as one number.
     The two truth scans also carry different labels, each honest: the gym stamps `/ground_truth/scan`
-    `base_link`, the AutoDRIVE server stamps it `lidar`. `racing_metrics` ignores the label, so the
+    `base_link`, the AutoDRIVE server stamps it `lidar`. `roboracer_metrics` ignores the label, so the
     origin mismatch still goes unflagged.
 
 38. **The Windows AutoDRIVE sim writes and parses numbers in the Windows culture.** Under pt-PT it
@@ -455,8 +455,8 @@ Traps any task in this repository can hit. Each one cost real time at least once
     reproduces alone. Remedy: a `PREFIX` constant, `namespace=PREFIX` **and** a remap for every
     absolute name (a namespace alone does not move `/x`), as METRICS-1030 and `_server_launch.py` do.
     SIMAD-2100 is the guard to copy on the sending side; on the receiving side
-    `racing_evaluation/test/graph_isolation.py` (EVAL-2030) is. The
-    `racing_sim_adapter` conformance servers run under `/test_adapt_gym` (its `/clock` remapped too) and
+    `roboracer_evaluation/test/graph_isolation.py` (EVAL-2030) is. The
+    `roboracer_sim_adapter` conformance servers run under `/test_adapt_gym` (its `/clock` remapped too) and
     `/test_adapt_autodrive`; ADAPT-2170 (backend side) and ADAPT-1060 (test sources) guard them. Still
     open: the gym node's `count_publishers("/drive")` (`node.py:283`) ignores remaps, so under the
     prefix it counts the global `/drive`, and another package's `/drive` publisher can make it
@@ -498,11 +498,11 @@ Traps any task in this repository can hit. Each one cost real time at least once
     the WSL2 host's time sync, and was not measured. The host and other containers share the kernel clock and
     are presumed to step with it, also not measured. Under `simulator:=autodrive` every node runs on wall time
     (ADR 0006), and the AutoDRIVE server stamped each frame with its clock at receipt. A 300 s run's
-    `/ground_truth/track_relative_state` stepped back 10-20 ms 9 times, `racing_metrics` threw `elapsed_time
+    `/ground_truth/track_relative_state` stepped back 10-20 ms 9 times, `roboracer_metrics` threw `elapsed_time
     must be monotonic` and died, no `ScenarioMetrics` was published, and the runner drove to its budget.
     Nothing else errored. The gym is immune: it stamps from `/clock`. The server now publishes
     `max(now, last + 1 µs)`, one stamp per frame for every topic, and reports the clamps on
-    `/racing_sim/stamp_status` (`racing_sim: stamps`; SIMAD-1490 and SIMAD-2310). Never make a consumer
+    `/roboracer_sim/stamp_status` (`roboracer_sim: stamps`; SIMAD-1490 and SIMAD-2310). Never make a consumer
     tolerate backwards stamps: that would hide a real ordering bug on the gym. Any other node that stamps from
     the wall clock under AutoDRIVE has the same trap. **On a real car**, run a time sync that slews (chrony,
     with `makestep` limited to start-up), never one that steps the clock mid-run.
@@ -528,8 +528,8 @@ Traps any task in this repository can hit. Each one cost real time at least once
     steering, throttle}` in and `steering_command`, `throttle_command` out. `ips`, `odom`, `/tf`,
     `reset_command`, `collision_count`, `lap_count`, `lap_time`, `best_lap_time` and `last_lap_time` are
     debug-only, and ground truth is forbidden. Nothing errors in development:
-    `pose_source:=ground_truth`, `racing_sim_autodrive.sim_dt` (the `V1 Lap Time` delta) and
-    `/racing_sim/autodrive_counters` all run. PR #88's 7.38 s Porto lap ran on ground truth, so it is a
+    `pose_source:=ground_truth`, `roboracer_sim_autodrive.sim_dt` (the `V1 Lap Time` delta) and
+    `/roboracer_sim/autodrive_counters` all run. PR #88's 7.38 s Porto lap ran on ground truth, so it is a
     ceiling, never a race-legal time. Any lap time quoted against the league names its pose source; the
     full list is in `docs/agents_knowledge/competition.md`.
 

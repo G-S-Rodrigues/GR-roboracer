@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace racing_metrics {
+namespace roboracer_metrics {
 
 struct RunProvenance {
     std::string source;
@@ -85,4 +85,4 @@ class MetricsAccumulator {
     double last_lap_end_{0.0};       // elapsed_time at the previous crossing
 };
 
-}  // namespace racing_metrics
+}  // namespace roboracer_metrics

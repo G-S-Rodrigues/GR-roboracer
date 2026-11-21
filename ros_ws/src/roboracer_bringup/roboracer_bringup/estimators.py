@@ -32,9 +32,9 @@ from launch_ros.event_handlers import OnStateTransition
 from launch_ros.events.lifecycle import ChangeState
 from lifecycle_msgs.msg import Transition
 
-from racing_bringup import track_data
+from roboracer_bringup import track_data
 
-LOGGER = get_logger("racing_bringup.estimators")
+LOGGER = get_logger("roboracer_bringup.estimators")
 
 SLAM_TOOLBOX_EXECUTABLES = {
     "mapping": "async_slam_toolbox_node",
@@ -230,9 +230,9 @@ def mola(
             package="tf2_ros",
             executable="static_transform_publisher",
             # The stock executable lives under /opt/ros, so the documented
-            # `pkill -f install/racing_` never matched it; the name is on its
+            # `pkill -f install/roboracer_` never matched it; the name is on its
             # command line (gotcha #10).
-            name="racing_mola_map_alignment",
+            name="roboracer_mola_map_alignment",
             arguments=alignment,
             parameters=[{"use_sim_time": use_sim_time}],
             output="screen",

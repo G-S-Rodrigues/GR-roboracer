@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import conformance  # noqa: E402
 
-ADAPTER_NODE = "racing_sim"
+ADAPTER_NODE = "roboracer_sim"
 VEHICLE_CONFIG = (
     Path(__file__).resolve().parents[4]
     / "config"
@@ -48,9 +48,9 @@ SENSOR_QOS = QoSProfile(
 
 
 def _vehicle_parameters() -> dict:
-    """The file's ``racing_sim.ros__parameters`` as a dict. A params *path*
-    keyed ``racing_sim:`` matches ``/racing_sim`` only, not the row's
-    ``/<prefix>/racing_sim``, so the node would fall back to laser_x = 0
+    """The file's ``roboracer_sim.ros__parameters`` as a dict. A params *path*
+    keyed ``roboracer_sim:`` matches ``/roboracer_sim`` only, not the row's
+    ``/<prefix>/roboracer_sim``, so the node would fall back to laser_x = 0
     (measured, Step 0); a dict is written to a ``/**`` file and matches
     under any namespace."""
     document = yaml.safe_load(VEHICLE_CONFIG.read_text(encoding="utf-8"))
@@ -88,7 +88,7 @@ class TestAdapterLaserOrigin(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         rclpy.init()
-        cls.node = rclpy.create_node("racing_sim_adapter_laser_origin_test")
+        cls.node = rclpy.create_node("roboracer_sim_adapter_laser_origin_test")
 
     @classmethod
     def tearDownClass(cls):
@@ -135,7 +135,7 @@ class TestAdapterLaserOrigin(unittest.TestCase):
         from base_link but stamped `lidar` would read the same range as
         ground truth, and one cast `laser_x` from the CoG would differ by
         0.275: TF would then place every point lr off. /ground_truth/scan
-        stays cast from base_link: racing_metrics' clearance and collisions
+        stays cast from base_link: roboracer_metrics' clearance and collisions
         read it, and the goldens depend on it. The median over held samples
         removes /scan's noise.
 

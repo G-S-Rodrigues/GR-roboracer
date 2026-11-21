@@ -24,7 +24,7 @@ SCRIPT = REPO_ROOT / "scripts/observer_map.py"
 
 def _map_base(scenario):
     """The scenario's own map directory, wherever the repo keeps it."""
-    from racing_sim_gym_jax.scenario import load_scenario
+    from roboracer_sim_gym_jax.scenario import load_scenario
 
     loaded = load_scenario(scenario)
     return loaded.map_directory / loaded.map_name, loaded.map_name
@@ -151,7 +151,7 @@ def test_check_2453_grid_matches_the_yaml() -> None:
     porto = base / f"{name}.yaml"
     base, name = _map_base(SPIELBERG)
     spielberg = base / f"{name}.yaml"
-    from racing_evaluation.map_accuracy import load_grid
+    from roboracer_evaluation.map_accuracy import load_grid
 
     grid = load_grid(porto)
     rows, cols = grid.occupied.shape
