@@ -496,3 +496,26 @@ def test_bringup_1910_laps_reaches_the_metrics_node() -> None:
     assert carrying == ["roboracer_metrics"]
     metrics = [n for n in nodes if n._Node__package == "roboracer_metrics"]
     assert int(_merged(context, metrics[0])["laps"]) == 12
+
+
+def test_bringup_1998_the_viewer_is_the_shared_one() -> None:
+    """BRINGUP-1998: `use_rviz:=` picks the shared viewer
+    (`visualization.nodes`): true starts exactly one rviz2 node on the config
+    the launch was given, with the clock's `use_sim_time`; false starts none."""
+    module, context = _launch_context(use_rviz="true")
+    rviz = [
+        n
+        for n in module._launch_nodes(context, "", "/x/sim.rviz")
+        if getattr(n, "_Node__package", None) == "rviz2"
+    ]
+    assert len(rviz) == 1
+    assert rviz[0]._Node__arguments == ["-d", "/x/sim.rviz"]
+    assert _merged(context, rviz[0])["use_sim_time"] is True
+    assert rviz[0].condition is None
+
+    module, context = _launch_context(use_rviz="false")
+    assert not [
+        n
+        for n in module._launch_nodes(context, "", "/x/sim.rviz")
+        if getattr(n, "_Node__package", None) == "rviz2"
+    ]

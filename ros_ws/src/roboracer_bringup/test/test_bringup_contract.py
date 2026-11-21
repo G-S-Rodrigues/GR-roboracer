@@ -10,6 +10,7 @@ REPOSITORY_ROOT = PACKAGE_ROOT.parents[2]
 DATA = REPOSITORY_ROOT / "third_party" / "GR-roboracer-data"
 TRACKS = DATA / "tracks"
 LAUNCH_FILE = PACKAGE_ROOT / "launch" / "sim_pure_pursuit.launch.py"
+VISUALIZATION_FILE = PACKAGE_ROOT / "roboracer_bringup" / "visualization.py"
 VEHICLE_CONFIG = (
     REPOSITORY_ROOT / "config" / "vehicles" / "f1tenth_default.yaml"
 )
@@ -32,13 +33,15 @@ def _literal_keyword(call: ast.Call, name: str) -> str | None:
 
 def test_launch_composes_the_complete_runtime_graph() -> None:
     """The canonical launch wires every vertical-slice process."""
-    tree = ast.parse(LAUNCH_FILE.read_text(encoding="utf-8"))
+    # RViz comes from the shared viewer (visualization.nodes), so its source
+    # is parsed with the launch's.
     nodes = {
         (
             _literal_keyword(node, "package"),
             _literal_keyword(node, "executable"),
         )
-        for node in ast.walk(tree)
+        for source in (LAUNCH_FILE, VISUALIZATION_FILE)
+        for node in ast.walk(ast.parse(source.read_text(encoding="utf-8")))
         if isinstance(node, ast.Call)
         and isinstance(node.func, ast.Name)
         and node.func.id == "Node"

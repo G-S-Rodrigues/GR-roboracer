@@ -17,7 +17,7 @@ from launch.conditions import IfCondition
 from launch.logging import get_logger
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from roboracer_bringup import autodrive
+from roboracer_bringup import autodrive, visualization
 from roboracer_bringup.autodrive import (
     AUTODRIVE_PORT,
     AUTODRIVE_SCENARIO,
@@ -408,12 +408,10 @@ def _launch_nodes(context, robot_description: str, rviz_config: str):
             }
         ],
     )
-    rviz_node = Node(
-        package="rviz2",
-        executable="rviz2",
-        arguments=["-d", rviz_config],
-        parameters=[{"use_sim_time": use_sim_time}],
-        condition=IfCondition(use_rviz),
+    viewer_nodes = visualization.nodes(
+        "rviz" if IfCondition(use_rviz).evaluate(context) else "none",
+        rviz_config,
+        use_sim_time,
     )
     return [
         autodrive_node if autodrive_node is not None else sim_node,
@@ -424,7 +422,7 @@ def _launch_nodes(context, robot_description: str, rviz_config: str):
         evaluation_node,
         recording_node,
         robot_state_publisher_node,
-        rviz_node,
+        *viewer_nodes,
         *_pose_source_nodes(
             pose_source,
             tracks,
