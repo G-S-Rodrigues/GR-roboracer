@@ -31,6 +31,7 @@ setup(
     entry_points={
         "console_scripts": [
             "roboracer_bringup_support = roboracer_bringup.support_node:main",
+            "roboracer_bringup_teleop = roboracer_bringup.teleop_node:main",
         ],
     },
 )
