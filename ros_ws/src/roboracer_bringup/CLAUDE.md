@@ -14,6 +14,7 @@ and takes its start pose from `initial_pose_topic` (BRINGUP-2020).
 
 `teleop_node.py` (`drive:=teleop`): `/key_vel` to a rate-limited `/drive`, limits in `config/teleop/`;
 it owns SIGINT, zeroing `/drive` on exit, not on a whole-launch Ctrl+C (BRINGUP-1998..2001).
+`keyboard_node.py`: a Tk window publishing `/key_vel` from held arrows, several at once (BRINGUP-2040).
 
 ## Running it
 

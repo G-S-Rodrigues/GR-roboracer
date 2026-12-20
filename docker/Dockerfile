@@ -51,6 +51,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         ros-jazzy-joy-teleop \
         ros-jazzy-key-teleop \
         ros-jazzy-teleop-tools \
+        python3-tk \
         ros-jazzy-urg-node \
         ros-jazzy-rosbridge-server \
         ros-jazzy-nav2-amcl \

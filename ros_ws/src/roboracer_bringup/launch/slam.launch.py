@@ -211,7 +211,8 @@ def generate_launch_description() -> LaunchDescription:
                     "window: nothing publishes /drive, drive from the "
                     "AutoDRIVE window in Manual mode. teleop: publish /drive "
                     "from /key_vel at limited rates; needs the simulator in "
-                    "Autonomous mode and key_teleop in a second shell."
+                    "Autonomous mode and roboracer_bringup_keyboard in a "
+                    "second shell."
                 ),
             ),
             DeclareLaunchArgument(

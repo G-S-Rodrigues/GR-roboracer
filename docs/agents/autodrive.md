@@ -220,7 +220,7 @@ keeps streaming to the server: measured 2026-11-20, `/scan` and `/odom` never fe
 ### With the keyboard teleop
 
 Manual mode's arrow keys apply full throttle and steering in one step. `drive:=teleop` adds
-`roboracer_bringup_teleop`, which turns `key_teleop`'s `/key_vel` into a rate-limited `/drive` at
+`roboracer_bringup_teleop`, which turns the keyboard window's `/key_vel` into a rate-limited `/drive` at
 50 Hz (limits in `config/teleop/autodrive_keyboard.yaml`; `angular.z` is read as a steering angle).
 They replace steps 2-5 above; clearing the graph (1), saving (6) and localizing (7-9) are unchanged.
 
@@ -228,10 +228,11 @@ They replace steps 2-5 above; clearing the graph (1), saving (6) and localizing 
 2. On the host, `scripts/autodrive_route.sh`, then the simulator with `-ip <WSL IP>`, **Menu →
    Connection** once, and leave it in **Autonomous** (Manual ignores `/drive`).
 3. In a second `dev` shell with the launch's `ROS_DOMAIN_ID` (another domain hears no key):
-   `ros2 run key_teleop key_teleop --ros-args -p forward_rate:=1.5 -p backward_rate:=0.5 -p rotation_rate:=0.35`.
-   The arrows drive; the down arrow reverses at up to 0.5 m/s (`max_reverse_speed`), and the
+   `ros2 run roboracer_bringup roboracer_bringup_keyboard`. It opens a small window: keep it focused and hold the arrows. Up and
+   Left/Right can be held together (a terminal reports only the last key held, so `key_teleop`
+   dropped Up when a side arrow was pressed). Losing focus drops every key. The arrows drive; the down arrow reverses at up to 0.5 m/s (`max_reverse_speed`), and the
    AutoDRIVE server's `/odom` follows the car backward (signed wheel-encoder speed,
-   `roboracer_sim_autodrive.core.encoder_speed`). `q` quits; 0.5 s later (`input_timeout`) the target
+   `roboracer_sim_autodrive.core.encoder_speed`). Closing the window or Ctrl+C sends a zero; with no `/key_vel` for 0.5 s (`input_timeout`) the target
    becomes zero and the car ramps to a stop at 1.5 m/s² (`deceleration`).
 4. Drive two laps, watching RViz as in step 5 above.
 5. Release the keys and wait for the car to stop (about 0.5 s + v / 1.5 s), save as in step 6, then

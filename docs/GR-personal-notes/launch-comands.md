@@ -40,15 +40,7 @@ cd ~/gitroot/GR-roboracer && scripts/autodrive_route.sh
 ```
 (`scripts/autodrive_route.sh stop` ends it. It refuses if port 4567 is taken.)
 
-WSL IP for the sim's `-ip` (was 172.24.67.156; check, it can change after a reboot):
-```
-hostname -I | awk '{print $1}'
-```
-
-Pre-flight checks (each one, when skipped, has made a run fail with no error):
-- Windows culture must be en-US, or the car never starts (gotcha 38). PowerShell: `Get-Culture`; if it's pt-PT, run `Set-Culture en-US` and restore it afterwards.
-- WSL clock: if live runs latch STALE_INPUT at start-up, check `timedatectl timesync-status` in WSL; `wsl --shutdown` resets it (gotcha 45).
-- Laptop on AC power (the sim's frame rate collapses otherwise, gotcha 31).
+now launch the executor disered before the simulator on windows:
 
 Simulator, Windows PowerShell — restart it for **every** launch (it connects only once):
 ```
@@ -75,9 +67,14 @@ ros2 launch roboracer_bringup slam.launch.py method:=slam_toolbox drive:=teleop
 Sim: Connection, leave it in **Autonomous** (Manual ignores `/drive`).
 Second dev shell, **same `ROS_DOMAIN_ID`** as the launch:
 ```
-ros2 run key_teleop key_teleop --ros-args -p forward_rate:=1.5 -p backward_rate:=0.5 -p rotation_rate:=0.35
+ros2 run roboracer_bringup roboracer_bringup_keyboard
 ```
-Arrows drive, down = reverse (max 0.5 m/s), `q` quits. Release the keys and let the car stop **before** Ctrl+C on the launch (Ctrl+C doesn't stop the car, issue #110).
+A small window opens: **click it so it has focus**, then hold the arrows. Up + Left/Right
+held together drive forward while turning; Down reverses. Releasing every key, or clicking
+outside the window, ramps the car to a stop. Limits: 1.0 m/s, 0.35 rad, steering at 0.5 rad/s
+(`config/teleop/autodrive_keyboard.yaml`, relaunch to apply; no rebuild).
+
+Reverse is capped at 0.5 m/s. Close the window (or Ctrl+C) to quit. Release the keys and let the car stop **before** Ctrl+C on the launch (Ctrl+C doesn't stop the car, issue #110).
 
 ### 1c. Save the map — before Ctrl+C
 Name the file `Porto` so step 2 writes the raceline under the folder name the launch looks for (`Porto`):

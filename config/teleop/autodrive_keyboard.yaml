@@ -5,8 +5,9 @@
 # refuses anything above the vehicle file's roboracer_safety_supervisor caps.
 roboracer_bringup_teleop:
   ros__parameters:
-    # m/s forward. Half the vehicle's 3.0: slow enough for a clean scan match.
-    max_speed: 1.5
+    # m/s forward. A third of the vehicle's 3.0: slow enough for a clean scan
+    # match. Owner's choice (2026-12-20), down from 1.5.
+    max_speed: 1.0
     # m/s backward (positive). Owner's choice (2026-11-21). The AutoDRIVE
     # server's /odom follows reverse from the signed wheel encoders
     # (roboracer_sim_autodrive.core.encoder_speed).
@@ -20,9 +21,9 @@ roboracer_bringup_teleop:
     # rad, the steering angle a full key press asks for. Two thirds of the
     # vehicle's 0.5236, so the car never turns at the lock at speed.
     max_steering_angle: 0.35
-    # rad/s. Two thirds of the vehicle's 1.5: the angle takes 0.35 s to
-    # reach its limit instead of one step.
-    steering_rate: 1.0
+    # rad/s. A third of the vehicle's 1.5: the angle takes 0.7 s to reach
+    # its limit. Owner's choice (2026-12-20), down from 1.0.
+    steering_rate: 0.5
     # s without a /key_vel message before the target becomes zero (the
     # car then ramps to a stop). key_teleop publishes at 10 Hz.
     input_timeout: 0.5
