@@ -207,7 +207,9 @@ keeps streaming to the server: measured 2026-11-20, `/scan` and `/odom` never fe
 7. Ctrl+C, restart the simulator, then
    `ros2 launch roboracer_bringup slam.launch.py method:=slam_toolbox mode:=localization map:=/ws/log/maps/porto_manual`.
    Drive, and check that the scan stays on the map's walls.
-8. MOLA: `method:=mola` (mapping). Watch the PointCloud2 local map grow; Ctrl+C writes
+8. MOLA: `method:=mola` (mapping). The TF tree is `map -> mola_map` (identity) `-> odom ->
+   base_link`, as under MOLA localization, so RViz's fixed frame `map` shows the cloud and the car.
+   Watch the PointCloud2 local map grow; Ctrl+C writes
    `log/maps/mola_manual.simplemap` (`simplemap_output:=` moves it). Convert it to a map MOLA
    localizes on: `sm2mm -i log/maps/mola_manual.simplemap -o log/maps/mola_manual.mm -p config/localization/mola_sm2mm.yaml`.
 9. `method:=mola mode:=localization` localizes on the committed Porto `.mm`;

@@ -27,7 +27,7 @@ the centerline, are in [demonstrations](docs/demonstrations.md).
 
 Available means a supported current workflow or tool.
 Experimental means merged and selectable, compared with its role's other implementations by the [benchmark command](docs/running.md#comparing-implementations) where the role has one (localization, planning), but not yet verified in the reference stack. In development means active
-implementation; Planned means settled future work; Exploratory means research.
+implementation; Not working means it runs but its result cannot be used; Planned means settled future work; Exploratory means research.
 Roadmap entries are directions to investigate or build, with no runnable workflow yet.
 
 | Group | Method | Status | Scope |
@@ -35,6 +35,8 @@ Roadmap entries are directions to investigate or build, with no runnable workflo
 | Simulation | [`f1tenth_gym_jax`](docs/workflows/racing.md#simulation) | Available | ROS 2 simulation and headless JAX rollouts. |
 | Simulation | AutoDRIVE | In development | Our stack drives 12 clockwise laps of Porto on the real AutoDRIVE simulator with no latch, and its lap times match the simulator's own counters within 0.09 s; a faster car drives a minimum-time line at 7.4 s a lap. Mapped tracks without ground truth are not yet driven. |
 | Mapping and SLAM | [SLAM Toolbox survey mapping](docs/workflows/mapping.md#survey-mapping) | Available | Builds a map while the vehicle drives on ground truth. |
+| Mapping and SLAM | SLAM Toolbox manual mapping (`slam.launch.py method:=slam_toolbox`) | Not working | Real SLAM (scan matching on `/odom`) while driving by hand in AutoDRIVE does not give a usable Porto map: `/odom` drifts with wheelspin and the scan matching cannot correct it. Map by hand with MOLA (`method:=mola`) instead. Survey mapping above is unaffected, because it uses ground-truth poses. |
+| Mapping and SLAM | MOLA-LO manual mapping (`slam.launch.py method:=mola`) | In development | Maps while driving by hand in AutoDRIVE with no ground truth; the map is exported to an occupancy grid for the raceline tool ([AutoDRIVE notes](docs/agents/autodrive.md)). |
 | Mapping and SLAM | [MOLA-LO mapping](docs/workflows/mapping.md#the-mola-map) | Available | Builds a 2D lidar map from one lap on ground truth, with no ground truth in the map; wall 95th-percentile deviation 0.79-1.57 m over ten laps ([Results](docs/results.md#mola-map-accuracy)), not survey quality. |
 | Mapping and SLAM | FAR-LIO / LiDAR-inertial methods | Exploratory | Research direction; no current implementation. |
 | Localization | [`ground_truth`](docs/workflows/racing.md#ground-truth-reference-stack) | Available | Exact simulator pose in the reference stack. |

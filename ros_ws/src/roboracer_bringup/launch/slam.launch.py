@@ -68,7 +68,7 @@ def _method_nodes(
         # MOLA does not create the folder, and fails to write without it.
         Path(output).parent.mkdir(parents=True, exist_ok=True)
         return estimators.mola_mapping(
-            MOLA_MAPPING_CONFIG, output, use_sim_time
+            MOLA_MAPPING_CONFIG, output, use_sim_time, publish_into_map=True
         )
     return estimators.mola(
         MOLA_LOCALIZATION_CONFIG,

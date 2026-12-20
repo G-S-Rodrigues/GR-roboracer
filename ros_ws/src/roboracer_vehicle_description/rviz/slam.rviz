@@ -31,6 +31,11 @@ Visualization Manager:
         History Policy: Keep Last
         Reliability Policy: Best Effort
         Value: /scan
+      # /scan has no intensities: the default Intensity colouring draws it
+      # white, invisible on the white background (BRINGUP-1995).
+      Color Transformer: FlatColor
+      Color: 239; 41; 41
+      Style: Flat Squares
       Size (m): 0.05
     - Class: rviz_default_plugins/MarkerArray
       Enabled: true
@@ -46,12 +51,16 @@ Visualization Manager:
       Name: MolaLocalMap
       Topic:
         Depth: 1
-        Durability Policy: Volatile
+        # MOLA latches the local map and re-sends it only when it changes.
+        Durability Policy: Transient Local
         History Policy: Keep Last
-        Reliability Policy: Best Effort
+        Reliability Policy: Reliable
         Value: /lidar_odometry/localmap_points
+      # x, y, z only: the default colouring is white, as for /scan.
+      Color Transformer: FlatColor
+      Color: 32; 74; 135
+      Style: Flat Squares
       Size (m): 0.05
-      Style: Points
   Enabled: true
   Global Options:
     Background Color: 255; 255; 255
