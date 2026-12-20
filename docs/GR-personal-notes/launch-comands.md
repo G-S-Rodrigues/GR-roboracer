@@ -78,7 +78,11 @@ RViz: red = `/scan`, blue = MOLA's map. Drive **one or two full laps**, pull awa
 ### 1b. Save the map — Ctrl+C the launch
 Release the keys and let the car stop, close the keyboard window, then **Ctrl+C the launch**
 (Ctrl+C doesn't stop the car, issue #110). MOLA writes `log/maps/mola_manual.simplemap` on exit;
-a new run overwrites it, so copy it if you want to keep it:
+a new run overwrites it, so copy it if you want to keep it. **Only after the launch has exited**
+(until then the file is the *previous* run's). Check it covers the whole drive first:
+```
+sm-cli info log/maps/mola_manual.simplemap | grep -E "timestamp_span|bounding_box_span"
+```
 ```
 mkdir -p log/maps/manual && cp log/maps/mola_manual.simplemap log/maps/manual/Porto.simplemap
 ```
@@ -98,9 +102,11 @@ sm2mm -i Porto.simplemap -o Porto_gridlayer.mm -p /ws/config/localization/mola_s
 ```
 mm2grid Porto_gridlayer.mm --occupied-thresh 0.65 --free-thresh 0.196 -o Porto && cd /ws
 ```
-Result: `log/maps/manual/Porto.{mm,yaml,png}`. Look at the PNG before step 2 (from WSL:
-`docker cp gr-roboracer-dev:/ws/log/maps/manual/Porto.png .`): it must be a **closed** ring with both
-walls. A gap over 4 m makes step 2 exit 3: drive another lap closer to that wall.
+Result: `log/maps/manual/Porto.{mm,yaml,png}`. Copy the PNG out to look at it (in a **WSL** shell, not `dev`):
+```
+docker cp gr-roboracer-dev:/ws/log/maps/manual/Porto.png .
+```
+Before step 2 it must be a **closed** ring with both walls. A gap over 4 m makes step 2 exit 3: drive another lap closer to that wall.
 
 ### 1d. Check it localizes (restart the sim first)
 ```
