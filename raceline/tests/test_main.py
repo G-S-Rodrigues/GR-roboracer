@@ -2,6 +2,7 @@
 
 import csv
 import hashlib
+import json
 from pathlib import Path
 
 import cv2
@@ -820,3 +821,82 @@ def test_raceline_1612_both_out_dir_forms_are_dropped_when_default(
         assert "out-dir" not in recorded, recorded
     other = runner._recorded_command(["--out-dir=/elsewhere"])
     assert "--out-dir=/elsewhere" in other
+
+
+# -- the live view (RACELINE-1650, 1655) -------------------------------------
+
+
+def _live_tum(base):
+    """``base`` that also takes the live view's keywords and, like the child,
+    appends one ``iter`` record to the JSONL."""
+
+    def fake(*args, live_view=None, live_stage=None, **kwargs):
+        if live_view is not None:
+            with open(live_view, "a") as f:
+                f.write(f'{{"stage": "{live_stage}", "kind": "iter"}}\n')
+        return base(*args, **kwargs)
+
+    return fake
+
+
+def test_raceline_1650_live_view_is_not_recorded_in_either_form(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setattr(optimize, "run_tum", _live_tum(_feasible_tum()))
+    oval = _oval_yaml(tmp_path)
+    live = tmp_path / "view.jsonl"
+    for k, form in enumerate(
+        (["--live-view", str(live)], [f"--live-view={live}"])
+    ):
+        out = tmp_path / f"out{k}"
+        argv = _argv(tmp_path, "--track", str(oval), *form)
+        argv[argv.index("--out-dir") + 1] = str(out)
+        assert runner.main(argv) == 0
+        doc = yaml.safe_load(
+            (
+                out
+                / "oval"
+                / "racelines"
+                / "tum_mincurv_iqp"
+                / LIMIT_SET
+                / "raceline.yaml"
+            ).read_text()
+        )
+        assert "live-view" not in doc["command"], doc["command"]
+        assert str(live) not in doc["command"]
+        assert f"--limit-set {LIMIT_SET}" in doc["command"]
+
+
+@pytest.mark.parametrize("shift,code", [(0.0, 0), (20.0, 2)])
+def test_raceline_1655_the_jsonl_is_copied_beside_the_plots(
+    monkeypatch, tmp_path, shift, code
+):
+    monkeypatch.setattr(
+        optimize, "run_tum", _live_tum(_feasible_tum(shift=shift))
+    )
+    monkeypatch.setattr(runner, "DEFAULT_PLOTS", tmp_path / "log")
+    oval = _oval_yaml(tmp_path)
+    live = tmp_path / "live" / "view.jsonl"
+    argv = _argv(tmp_path, "--track", str(oval), "--live-view", str(live))
+    assert runner.main(argv) == code  # written, or rejected by the verifier
+
+    copy = tmp_path / "log" / "oval" / "tum_mincurv_iqp" / LIMIT_SET
+    copy = copy / "live_view.jsonl"
+    assert copy.read_bytes() == live.read_bytes()
+    kinds = [
+        json.loads(line).get("kind") for line in live.read_text().splitlines()
+    ]
+    assert "iter" in kinds and "stage_end" in kinds
+
+
+def test_raceline_1655_no_plots_makes_no_copy(monkeypatch, tmp_path):
+    monkeypatch.setattr(optimize, "run_tum", _live_tum(_feasible_tum()))
+    monkeypatch.setattr(runner, "DEFAULT_PLOTS", tmp_path / "log")
+    oval = _oval_yaml(tmp_path)
+    live = tmp_path / "live" / "view.jsonl"
+    argv = _argv(
+        tmp_path, "--track", str(oval), "--live-view", str(live), "--no-plots"
+    )
+    assert runner.main(argv) == 0
+    assert live.is_file()  # left where it is
+    assert not list((tmp_path / "log").rglob("live_view.jsonl"))

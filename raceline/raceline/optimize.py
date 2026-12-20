@@ -13,8 +13,14 @@ from pathlib import Path
 import numpy as np
 
 from raceline.geometry import nearest_distance
+from raceline.live_view import write_event
 from raceline.track import Track
-from raceline.tum import run_tum, run_tum_mintime, write_tum_track
+from raceline.tum import (
+    MintimeFailed,
+    run_tum,
+    run_tum_mintime,
+    write_tum_track,
+)
 from raceline.vehicle import (
     VehicleLimits,
     check_dynamics,
@@ -363,12 +369,72 @@ def _lap_time(line: Raceline) -> float:
     return float(np.sum(2.0 * ds / (line.v + np.roll(line.v, -1))))
 
 
+def _live_event(live_view, stage, kind, **fields) -> None:
+    """One live-view event, written only when there is a live view."""
+    if live_view is not None:
+        write_event(live_view, stage, kind, **fields)
+
+
+def _live_reference(live_view, stage, reference: Track, safety_width) -> None:
+    """The ``bounds`` and ``reference`` events of one child run.
+
+    The walls are the reference's ``xy +- w n`` (as TUM reads them); the
+    corridor is where the line's centre may go, half the safety width in.
+    """
+    if live_view is None:
+        return
+    from raceline.verify import offsets  # verify imports this module
+
+    left, right = offsets(reference)
+    half = safety_width / 2.0
+    corridor_left, corridor_right = offsets(
+        replace(
+            reference,
+            w_left=np.maximum(reference.w_left - half, 0.0),
+            w_right=np.maximum(reference.w_right - half, 0.0),
+        )
+    )
+    write_event(
+        live_view,
+        stage,
+        "bounds",
+        left=left,
+        right=right,
+        corridor_left=corridor_left,
+        corridor_right=corridor_right,
+    )
+    write_event(
+        live_view,
+        stage,
+        "reference",
+        xy=reference.xy,
+        w_left=reference.w_left,
+        w_right=reference.w_right,
+    )
+
+
+def _live_child(live_view, stage, call):
+    """``call()``; a failure (not converged, timeout, ...) writes ``stopped``
+    to the live view and is re-raised."""
+    try:
+        return call()
+    except Exception as err:
+        fields = {"reason": type(err).__name__}
+        if isinstance(err, MintimeFailed):
+            fields.update(status=err.status, iterations=err.iterations)
+        _live_event(live_view, stage, "stopped", **fields)
+        raise
+
+
 def _tum_mincurv_iqp(
     track: Track,
     vehicle: VehicleLimits,
     margin: float,
     passes: int,
     timeout: float | None,
+    *,
+    live_view: Path | None = None,
+    live_stage: str | None = None,
 ) -> Raceline:
     """ForzaETH-style repeated IQP: each pass's line is the next centerline.
 
@@ -376,28 +442,52 @@ def _tum_mincurv_iqp(
     the reference, with its widths measured to the same walls rebuilt as
     ``xy +- w n`` (how TUM reads widths, so the rebuilt walls are the
     conservative ones; folds are not cut from them).
+
+    With ``live_view`` (a JSONL path) each pass writes ``bounds``,
+    ``reference`` and ``pass_end`` around the child's ``iter`` records. Each
+    pass is its own stage ``mincurv_pass<k>``; given ``live_stage`` (the
+    min-time chain's ``mintime_seed``), all passes are that one stage.
+    Without ``live_view`` nothing is written and ``run_tum`` gets the call it
+    always got.
     """
     reference = track
+    width = vehicle.safety_width(margin)
+    if live_stage is not None:
+        _live_event(live_view, live_stage, "stage_start", passes=passes)
     with tempfile.TemporaryDirectory() as tmp:
         inputs = write_tum_inputs(vehicle, Path(tmp) / "inputs")
         for k in range(passes):
+            stage = live_stage or f"mincurv_pass{k + 1}"
+            if live_stage is None:
+                _live_event(live_view, stage, "stage_start", passes=passes)
+            _live_reference(live_view, stage, reference, width)
             csv_path = write_tum_track(
                 reference.xy,
                 reference.w_right,
                 reference.w_left,
                 Path(tmp) / f"track{k}.csv",
             )
-            traj = run_tum(
-                csv_path,
-                inputs,
-                "mincurv_iqp",
-                vehicle.safety_width(margin),
-                timeout,
+            live = (
+                {}
+                if live_view is None
+                else {"live_view": live_view, "live_stage": stage}
+            )
+            traj = _live_child(
+                live_view,
+                stage,
+                lambda path=csv_path, live=live: run_tum(
+                    path, inputs, "mincurv_iqp", width, timeout, **live
+                ),
             )[:-1]  # TUM repeats the first point at s = L
+            _live_event(live_view, stage, "pass_end", **{"pass": k + 1})
+            if live_stage is None:
+                _live_event(live_view, stage, "stage_end", verdict="done")
             if k + 1 < passes:
                 reference = _reference_from_line(
                     f"{track.name}-pass{k + 1}", traj[:, 1:3], track
                 )
+    if live_stage is not None:
+        _live_event(live_view, live_stage, "stage_end", verdict="done")
     return _raceline_from_tum(traj)
 
 
@@ -409,6 +499,7 @@ def mintime_chain(
     *,
     reference_csv: Path | None = None,
     reference_out: Path | None = None,
+    live_view: Path | None = None,
 ) -> tuple[Raceline, dict]:
     """Map -> min-curv reference -> min-time seeded from it (R-SEED).
 
@@ -419,6 +510,10 @@ def mintime_chain(
     iterations on the same optimum), so a run from the committed file and an
     end-to-end run make the same computation. Returns the line and the
     solver's status.
+
+    With ``live_view`` the min-curv stages write the stage ``mintime_seed``
+    and the solve the stage ``mintime`` (``stage_end`` carries the solver's
+    status); a solve that stops writes ``stopped`` and re-raises.
     """
     if reference_csv is None:
         if reference_out is None:
@@ -429,6 +524,8 @@ def mintime_chain(
             margin,
             DEFAULT_PASSES["tum_mincurv_iqp"],
             timeout,
+            live_view=live_view,
+            live_stage="mintime_seed",
         )
         write_raceline_csv(line, reference_out)
         reference_csv = Path(reference_out)
@@ -451,18 +548,43 @@ def mintime_chain(
             reference.w_left,
             Path(tmp) / "track.csv",
         )
-        traj, status = run_tum_mintime(
-            csv_path,
-            inputs,
-            vehicle.safety_width(margin),
-            reference_csv,
-            options,
-            timeout,
+        stage = "mintime"
+        _live_event(live_view, stage, "stage_start", passes=1)
+        _live_reference(
+            live_view, stage, reference, vehicle.safety_width(margin)
+        )
+        live = (
+            {}
+            if live_view is None
+            else {"live_view": live_view, "live_stage": stage}
+        )
+        traj, status = _live_child(
+            live_view,
+            stage,
+            lambda: run_tum_mintime(
+                csv_path,
+                inputs,
+                vehicle.safety_width(margin),
+                reference_csv,
+                options,
+                timeout,
+                **live,
+            ),
+        )
+        _live_event(live_view, stage, "pass_end", **{"pass": 1})
+        _live_event(
+            live_view,
+            stage,
+            "stage_end",
+            verdict=status.get("status"),
+            iterations=status.get("iterations"),
         )
     return _raceline_from_tum(traj[:-1]), status  # TUM repeats row 0
 
 
-def _tum_mintime(track, vehicle, margin, passes, timeout, reference=None):
+def _tum_mintime(
+    track, vehicle, margin, passes, timeout, reference=None, *, live_view=None
+):
     """The registry entry: the chain with a throwaway reference file."""
     if passes != DEFAULT_PASSES["tum_mintime"]:
         raise ValueError(
@@ -476,6 +598,7 @@ def _tum_mintime(track, vehicle, margin, passes, timeout, reference=None):
             timeout,
             reference_csv=reference,
             reference_out=Path(tmp) / "reference.csv",
+            live_view=live_view,
         )
     return line
 
@@ -498,6 +621,7 @@ def optimize(
     passes: int | None = None,
     timeout: float | None = None,
     reference: Path | None = None,
+    live_view: Path | None = None,
 ) -> Raceline:
     if optimizer not in OPTIMIZERS:
         raise ValueError(
@@ -507,10 +631,14 @@ def optimize(
     passes = DEFAULT_PASSES[optimizer] if passes is None else passes
     if passes < 1:
         raise ValueError(f"passes must be >= 1, got {passes}")
+    # ``live_view`` only when set, so an optimizer is called as it always was.
+    live = {} if live_view is None else {"live_view": live_view}
     if reference is None:
-        return OPTIMIZERS[optimizer](track, vehicle, margin, passes, timeout)
+        return OPTIMIZERS[optimizer](
+            track, vehicle, margin, passes, timeout, **live
+        )
     if optimizer != "tum_mintime":
         raise ValueError(f"{optimizer} takes no reference line")
     return OPTIMIZERS[optimizer](
-        track, vehicle, margin, passes, timeout, reference=reference
+        track, vehicle, margin, passes, timeout, reference=reference, **live
     )

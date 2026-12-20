@@ -139,3 +139,59 @@ def test_raceline_1430_any_other_failure_carries_stderr(monkeypatch, tmp_path):
     assert isinstance(error, RuntimeError)
     assert not isinstance(error, tum.MintimeFailed)
     assert "Traceback: boom" in str(error)
+
+
+def _fake_mincurv_env(calls):
+    """Stands in for ``tum._tum_env_call`` and plays run_tum.py."""
+
+    def fake(script, args, timeout, env=None):
+        calls.append((script, [str(a) for a in args], timeout, env))
+        np.savetxt(Path(args[4]), np.zeros((2, 7)), delimiter=";")
+        return 0, "", ""
+
+    return fake
+
+
+def test_raceline_1640_live_view_reaches_every_child_through_its_env(
+    monkeypatch, tmp_path
+):
+    live = tmp_path / "live" / "view.jsonl"
+    calls = []
+    monkeypatch.setattr(tum, "_tum_env_call", _fake_mincurv_env(calls))
+    tum.run_tum(tmp_path / "t.csv", tmp_path / "in", "mincurv_iqp", 1.1)
+    tum.run_tum(
+        tmp_path / "t.csv",
+        tmp_path / "in",
+        "mincurv_iqp",
+        1.1,
+        live_view=live,
+        live_stage="mincurv_pass2",
+    )
+
+    (_, plain_args, _, plain_env), (_, live_args, _, live_env) = calls
+    assert plain_args[:4] == live_args[:4]  # argv layout unchanged
+    assert len(plain_args) == len(live_args) == 5
+    assert "RACELINE_LIVE_VIEW" not in (plain_env or {})
+    assert live_env["RACELINE_LIVE_VIEW"] == str(live)
+    assert live_env["RACELINE_LIVE_STAGE"] == "mincurv_pass2"
+
+    fake, _, error = _run(monkeypatch, tmp_path)
+    assert error is None
+    assert "RACELINE_LIVE_VIEW" not in fake.calls[0][3]
+    fake = FakeEnv(tmp_path)
+    monkeypatch.setattr(tum, "_tum_env_call", fake)
+    tum.run_tum_mintime(
+        tmp_path / "t.csv",
+        tmp_path / "inputs",
+        1.1,
+        tmp_path / "seed.csv",
+        dict(OPTIONS),
+        timeout=77,
+        live_view=live,
+    )
+    script, args, _, env = fake.calls[0]
+    assert script == "run_tum_mintime.py"
+    assert len(args) == 7  # the layout RACELINE-1430 pins
+    assert env["RACELINE_LIVE_VIEW"] == str(live)
+    assert env["RACELINE_LIVE_STAGE"] == "mintime"
+    assert env["OPENBLAS_NUM_THREADS"] == "3"  # the threads stay

@@ -64,11 +64,13 @@ CODE_FILES = (
     "raceline/__main__.py",
     "raceline/extract.py",
     "raceline/geometry.py",
+    "raceline/live_view.py",
     "raceline/optimize.py",
     "raceline/track.py",
     "raceline/tum.py",
     "raceline/vehicle.py",
     "raceline/verify.py",
+    "tum_env/live_sink.py",
     "tum_env/pyproject.toml",
     "tum_env/run_tum.py",
     "tum_env/run_tum_mintime.py",
@@ -111,11 +113,17 @@ def _limit_set(value: str) -> str:
 
 def _recorded_command(argv: list[str]) -> str:
     """The command as recorded: ``--out-dir`` is left out when it is the
-    default, so the record replays on any checkout (and in a worktree)."""
+    default, so the record replays on any checkout (and in a worktree), and
+    ``--live-view`` always (a viewer's file, not an input)."""
     kept, skip = [], False
     for i, arg in enumerate(argv):
         if skip:
             skip = False
+            continue
+        if arg == "--live-view":
+            skip = True
+            continue
+        if arg.startswith("--live-view="):
             continue
         if (
             arg == "--out-dir"
@@ -189,6 +197,14 @@ def _parser() -> argparse.ArgumentParser:
         "(optimize.reprofile_speed)",
     )
     p.add_argument("--no-plots", action="store_true")
+    p.add_argument(
+        "--live-view",
+        type=Path,
+        metavar="PATH",
+        help="append the optimizer's iterations and stage events to this "
+        "JSONL as it runs (schema v1, raceline/live_view.py), and copy it "
+        "beside the plots at the end; not recorded in the command",
+    )
     p.add_argument("--name")
     p.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
     p.add_argument("--timeout", type=float)
@@ -375,6 +391,8 @@ def main(argv: list[str] | None = None) -> int:
     # scenario's `environment.map`); `name` is only the record's `track`.
     map_key = (args.map or args.track).stem
     vehicle: VehicleLimits = load_vehicle(args.vehicle)
+    if args.live_view is not None:
+        args.live_view.parent.mkdir(parents=True, exist_ok=True)
 
     try:
         if args.map:
@@ -420,6 +438,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.timeout,
                 reference_csv=args.reference,
                 reference_out=reference_csv,
+                live_view=args.live_view,
             )
             if args.reprofile_speed:
                 raw = line
@@ -446,6 +465,7 @@ def main(argv: list[str] | None = None) -> int:
                 margin=args.margin,
                 passes=args.passes,
                 timeout=args.timeout,
+                live_view=args.live_view,
             )
         print(
             f"stage {args.optimizer}: {time.monotonic() - started:.1f} s",
@@ -483,6 +503,9 @@ def _verify_and_write(
             DEFAULT_PLOTS / name / args.optimizer / args.limit_set
         )
         diagnose.write(line, vehicle, pairs, track, plots)
+        if args.live_view is not None and Path(args.live_view).is_file():
+            plots.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(args.live_view, plots / "live_view.jsonl")
     if not verdict.ok:
         print("rejected by the verifier:", file=sys.stderr)
         for failure in verdict.failures:
