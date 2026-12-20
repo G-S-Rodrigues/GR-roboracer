@@ -37,17 +37,17 @@ def _stack(pose=("amcl",), planner=("optimized_raceline",), ctrl=()) -> dict:
         "roles": {
             "pose_source": {
                 "implementation": "ground_truth",
-                "package": "racing_bringup",
+                "package": "roboracer_bringup",
                 "alternatives": alternatives(pose),
             },
             "planner": {
                 "implementation": "track_centerline",
-                "package": "racing_bringup",
+                "package": "roboracer_bringup",
                 "alternatives": alternatives(planner),
             },
             "controller": {
                 "implementation": "pure_pursuit",
-                "package": "racing_controller_baseline",
+                "package": "roboracer_controller_baseline",
                 "alternatives": alternatives(ctrl),
             },
         }
@@ -167,7 +167,7 @@ def test_check_2574_a_missed_start_keeps_the_partial_metrics(
         error.outcome = {"lap_time": 22.5}  # type: ignore[attr-defined]
         raise error
 
-    module = types.ModuleType("racing_test_keywords.scenario_runner")
+    module = types.ModuleType("roboracer_test_keywords.scenario_runner")
     module.run_scenario = missed  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, module.__name__, module)
     run = runs.planning_run("default", "centerline", 42, 100.0, tmp_path)
@@ -837,8 +837,8 @@ def test_check_2770_trigger_paths_are_one_list() -> None:
     assert "scripts/benchmark_runs.py" in benchmark.TRIGGER_PATHS
     assert "third_party/GR-roboracer-data" in benchmark.TRIGGER_PATHS
     for imported in (
-        "ros_ws/src/racing_bringup/racing_bringup/track_data.py",
-        "ros_ws/src/racing_bringup/racing_bringup/scenario_parameters.py",
+        "ros_ws/src/roboracer_bringup/roboracer_bringup/track_data.py",
+        "ros_ws/src/roboracer_bringup/roboracer_bringup/scenario_parameters.py",
     ):
         assert imported in benchmark.TRIGGER_PATHS, imported
 

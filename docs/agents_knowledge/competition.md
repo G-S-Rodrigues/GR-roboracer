@@ -56,7 +56,7 @@ Read each time:
   `tests/autodrive/test_sim_3730_porto_qualification.py`, run by `scripts/autodrive_qualify.sh`. It is in
   no gate.
 - **The sim counters are debug-only in the stack**, because the league restricts them at race time
-  (`/racing_sim/autodrive_counters`, [`docs/configuration.md`](../configuration.md)).
+  (`/roboracer_sim/autodrive_counters`, [`docs/configuration.md`](../configuration.md)).
 - **Not built:** a submission image, a race path that reads only allowed topics, localization that
   survives the collision reset, the unseen-track pipeline, and a Humble build. The #44 grill
   (2026-10-25) left each to a later feature.

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Score a recorded run's pose estimate against its ground truth, offline.
 
-The live evaluator (racing_evaluation) and racing_recording's JSONL carry the
-same streams, so a lap run once can be rescored here in milliseconds, as many
-ways as needed - the cheap half of the live/offline split that keeps long
+The live evaluator (roboracer_evaluation) and roboracer_recording's JSONL carry
+the same streams, so a lap run once can be rescored here in milliseconds, as
+many ways as needed - the cheap half of the live/offline split that keeps long
 runs affordable.
 
 Mirrors ``compare_metrics.py``'s shape without sharing its code: the
@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from racing_evaluation.localization import (
+from roboracer_evaluation.localization import (
     DEFAULT_WINDOW,
     Pose,
     absolute_trajectory_error,
@@ -63,7 +63,7 @@ class Violation:
 
 
 def read_recording(path: Path) -> list[dict[str, Any]]:
-    """Every event record of a racing_recording JSONL file."""
+    """Every event record of a roboracer_recording JSONL file."""
     events = []
     with path.open(encoding="utf-8") as recording:
         for line in recording:

@@ -1,6 +1,6 @@
 # Simulation
 
-The two simulator backends behind `racing_sim_adapter`: f1tenth gym_jax (stepped, owns `/clock`,
+The two simulator backends behind `roboracer_sim_adapter`: f1tenth gym_jax (stepped, owns `/clock`,
 seeded noise) and the AutoDRIVE league simulator (free-running Unity build, wall clock). Also the
 league car's vehicle file and its identified limits, the RViz vehicle model, and simulator ideas
 (Foxglove, Isaac, Gazebo, sim-to-sim). Read before a grill, spec or plan that touches a simulator,
@@ -15,9 +15,9 @@ supervisor and controllers are in `control.md`.
 
 ### The seam
 
-- `racing_sim_adapter` is the contract: names in
-  [`contract.hpp`](../../ros_ws/src/racing_sim_adapter/include/racing_sim_adapter/contract.hpp), the
-  ADAPT-* conformance suite in [`conformance.py`](../../ros_ws/src/racing_sim_adapter/test/conformance.py).
+- `roboracer_sim_adapter` is the contract: names in
+  [`contract.hpp`](../../ros_ws/src/roboracer_sim_adapter/include/roboracer_sim_adapter/contract.hpp), the
+  ADAPT-* conformance suite in [`conformance.py`](../../ros_ws/src/roboracer_sim_adapter/test/conformance.py).
   Each backend declares capabilities in its own `capabilities.py` (clock `owns_clock` /
   `free_running`, reset `seeded_pose` / `initial_pose_only`, `step_mode`, `time_scale`, `start_held`),
   and the suite selects by them ([PR #46](https://github.com/G-S-Rodrigues/GR-roboracer/pull/46)).
@@ -37,7 +37,7 @@ supervisor and controllers are in `control.md`.
 
 ### f1tenth gym_jax
 
-- [`racing_sim_gym_jax`](../../ros_ws/src/racing_sim_gym_jax/CLAUDE.md): a ROS-free `backend.py`
+- [`roboracer_sim_gym_jax`](../../ros_ws/src/roboracer_sim_gym_jax/CLAUDE.md): a ROS-free `backend.py`
   under a ROS shell `node.py`. It owns `/clock`, takes `time_scale`, `~/reset` (seeded) and
   `~/step_mode`, and declares every capability. Above 1x it lock-steps on `/drive` (SIMJAX-1070).
   Simulated time base: [PR #6](https://github.com/G-S-Rodrigues/GR-roboracer/pull/6).
@@ -73,8 +73,8 @@ end B and the first drive: [`docs/agents/autodrive.md`](../agents/autodrive.md).
   Its header lists everything an edition bump must redo (fixture, `identified.yaml`, lateral and
   corner-sweep recordings, `tests/autodrive`). The sim image is Ubuntu 18.04 + CUDA 10.1 (not 22.04
   as the docs repo says); the Unity build is dated 2026-03-06.
-- **One ROS-free core, two front ends** (owner, 2026-10-25, option 3): `racing_sim_autodrive`
-  ([CLAUDE.md](../../ros_ws/src/racing_sim_autodrive/CLAUDE.md)). `core.py` decodes a frame
+- **One ROS-free core, two front ends** (owner, 2026-10-25, option 3): `roboracer_sim_autodrive`
+  ([CLAUDE.md](../../ros_ws/src/roboracer_sim_autodrive/CLAUDE.md)). `core.py` decodes a frame
   (tolerating one without lidar), `lidar.py` the gzip+base64 ranges (beam count from the array),
   `control.py` the throttle loop (feedforward v / gain plus trim, on encoder speed), `bridge.py`
   `BridgeSession` (reset handshake, CoG ground truth, dead-reckoned odometry, `StampClamp`,
@@ -108,7 +108,7 @@ end B and the first drive: [`docs/agents/autodrive.md`](../agents/autodrive.md).
   `autodrive_relay.py` (Windows sim to our server), `autodrive_gui.sh` (devkit for the GUI),
   `scripts/windows/autodrive.ps1` (click helper).
 - **Tests:** tier 1 `SIMAD-1xxx`, tier 2 `SIMAD-2xxx` against the recorded fixture
-  `ros_ws/src/racing_sim_autodrive/test/fixtures/porto_stream.jsonl.gz`; SIM-3610 / SIM-3620 replay it
+  `ros_ws/src/roboracer_sim_autodrive/test/fixtures/porto_stream.jsonl.gz`; SIM-3610 / SIM-3620 replay it
   through the whole launch; `tests/autodrive/` holds the local live and devkit cases SIM-3710..3781
   (bridge equivalence, stand-in fidelity, qualification, fast lap, corner sweep, survey and MOLA
   maps, fast lap on amcl and MOLA). No gate runs a live sim.
@@ -123,7 +123,7 @@ end B and the first drive: [`docs/agents/autodrive.md`](../agents/autodrive.md).
 
 ### Vehicle visual model
 
-- [`racing_vehicle_description`](../../ros_ws/src/racing_vehicle_description/CLAUDE.md) holds two
+- [`roboracer_vehicle_description`](../../ros_ws/src/roboracer_vehicle_description/CLAUDE.md) holds two
   RViz-only URDFs, picked by `urdf/descriptions.yaml` (DESC-1090): `f1tenth.urdf` for the gym cars,
   `autodrive_roboracer.urdf` for both AutoDRIVE files. No Gazebo, plugin, sensor or transmission tags
   (DESC-1030).
@@ -405,7 +405,7 @@ Upstream f1tenth_gym_jax `1b4eb3f` with jax_pf `1b1417d`, read at source and run
 
 ## Open questions
 
-- **How should `racing_metrics` see a contact under AutoDRIVE?** Its collision threshold (0.01 m) is
+- **How should `roboracer_metrics` see a contact under AutoDRIVE?** Its collision threshold (0.01 m) is
   below the lidar's 0.06 m `range_min`, so only the sim's counter is truth there.
 - **Is `porto_frame.yaml` biased?** `tools/autodrive_frame_measure.py:27` passes `laser_x` 0.2733
   (rear-axle-relative) into a fit whose poses are the CoG; the CoG-relative mount is 0.1180. It

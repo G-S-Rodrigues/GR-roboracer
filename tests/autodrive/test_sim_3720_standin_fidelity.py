@@ -227,7 +227,7 @@ def test_sim_3720_standin_matches_the_real_devkit(devkit, tmp_path):
             [
                 sys.executable,
                 "-m",
-                "racing_sim_autodrive.devkit_standin",
+                "roboracer_sim_autodrive.devkit_standin",
                 "--fixture",
                 str(c.FIXTURE),
                 "--namespace",

@@ -1,9 +1,9 @@
-# The vehicle values racing_sim_autodrive_server needs, as its ROS parameter
+# The vehicle values roboracer_sim_autodrive_server needs, as its ROS parameter
 # file (#44 part 8, plan D7). Not part of autodrive_roboracer.yaml: BRINGUP-1100
 # requires every config/vehicles/*.yaml to carry exactly the default's
 # sections, and the server's keys are none of them. BRINGUP-1670 pins lr,
 # wheel_radius and throttle_gain to source.yaml / identified.yaml.
-racing_sim:
+roboracer_sim:
   ros__parameters:
     # source.yaml values.com_x_lr_m: the CoG, in the rear-axle frame (gotcha 26).
     lr: 0.15532

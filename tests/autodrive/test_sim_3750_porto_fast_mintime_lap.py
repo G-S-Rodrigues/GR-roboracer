@@ -25,8 +25,8 @@ from pathlib import Path
 
 import numpy as np
 from _porto_drive import SPAWN_MAP, SPAWN_TOL_M, SPAWN_TOL_RAD, drive_porto
-from racing_bringup import track_data
-from racing_test_keywords.autodrive_live import (
+from roboracer_bringup import track_data
+from roboracer_test_keywords.autodrive_live import (
     judge_stale_input,
     stale_input_timeout_s,
 )
@@ -43,7 +43,7 @@ RACELINE = track_data.optimized_raceline(
 LAUNCH = [
     "ros2",
     "launch",
-    "racing_bringup",
+    "roboracer_bringup",
     "sim_pure_pursuit.launch.py",
     "simulator:=autodrive",
     f"vehicle:={VEHICLE}",

@@ -26,12 +26,15 @@ LIB_ROOT = Path(__file__).resolve().parents[2] / "tests" / "lib"
 if str(LIB_ROOT) not in sys.path:
     sys.path.insert(0, str(LIB_ROOT))
 
-from racing_interfaces.msg import SafetyStatus, TrackRelativeState  # noqa: E402
-from racing_test_keywords import scenario_runner  # noqa: E402
+from roboracer_interfaces.msg import (  # noqa: E402
+    SafetyStatus,
+    TrackRelativeState,
+)
+from roboracer_test_keywords import scenario_runner  # noqa: E402
 
 # Literal on purpose: the tests must fail on behaviour, not on a missing name.
-CLOCK_RECEIVED_TOPIC = "/racing_safety_supervisor/clock_received"
-METRICS_STARTED_TOPIC = "/racing_metrics/started"
+CLOCK_RECEIVED_TOPIC = "/roboracer_safety_supervisor/clock_received"
+METRICS_STARTED_TOPIC = "/roboracer_metrics/started"
 CONTROLLER_DRIVE_TOPIC = "/controller/drive"
 
 
@@ -236,7 +239,7 @@ def test_check_1990_an_unheard_clock_raises_and_never_releases(
     with pytest.raises(TimeoutError) as raised:
         scenario_runner._reset_at_deterministic_t0(node, 42, 5.0)
     text = str(raised.value)
-    assert "racing_safety_supervisor" in text
+    assert "roboracer_safety_supervisor" in text
     assert "/clock" in text
     assert "supervisor-clock-unheard" in text
     assert "create_client" not in released
@@ -269,7 +272,7 @@ def test_check_2560_t0_waits_for_metrics_started_before_the_client(
     calls = _record_waits(monkeypatch, released)
     scenario_runner._reset_at_deterministic_t0(_FakeNode(released), 42, 5.0)
     started = [c for c in calls if c[1] == METRICS_STARTED_TOPIC]
-    assert started, "no wait_for_message on /racing_metrics/started"
+    assert started, "no wait_for_message on /roboracer_metrics/started"
     message_type, _, qos, timeout = started[0]
     assert message_type is TrackRelativeState
     assert qos.durability == DurabilityPolicy.TRANSIENT_LOCAL
@@ -290,7 +293,7 @@ def test_check_2561_an_unheard_metrics_start_raises_and_never_releases(
     with pytest.raises(TimeoutError) as raised:
         scenario_runner._reset_at_deterministic_t0(_FakeNode(released), 42, 5.0)
     text = str(raised.value)
-    assert "racing_metrics" in text
+    assert "roboracer_metrics" in text
     assert "metrics-start-unheard" in text
     assert "create_client" not in released
 
@@ -466,7 +469,7 @@ TICK = 0.01
 @pytest.mark.parametrize(
     ("metrics_start", "first_motion", "truth_driven", "expected"),
     [
-        # N1's failure: racing_metrics started at 0.43 s.
+        # N1's failure: roboracer_metrics started at 0.43 s.
         (0.43, 0.01, True, "metrics-start-missed"),
         # b2s5_r3: both late; the metrics start is named, both are in the text.
         (0.03, 0.05, True, "metrics-start-missed"),
@@ -730,7 +733,7 @@ def test_check_2230_a_latched_run_names_the_first_non_none_status(
 
 
 def test_check_2240_keyword_failures_carry_the_safety_record():
-    from racing_test_keywords import keywords
+    from roboracer_test_keywords import keywords
 
     marker = "MARKER-first-non-NONE"
     suite = keywords.RacingTestKeywords()

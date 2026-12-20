@@ -1,7 +1,7 @@
 """SIM-3510: `pose_source:=mola` - MOLA-LO owns `map -> odom` for a real
 Spielberg lap against the map it built itself, and the pose it puts under
 the stack stays inside the catastrophic bounds (ADR 0008; how well it tracks is
-reported, `log/reports/SIM-3510.json`), scored live by racing_evaluation and
+reported, `log/reports/SIM-3510.json`), scored live by roboracer_evaluation and
 again offline by `scripts/compare_localization.py`.
 
 This measures localization **on MOLA's own map** (owner ruling 2026-10-25):
@@ -20,12 +20,12 @@ a simulated-time run). Spielberg, never analytic_circle (repo-gotchas #18).
 
 from pathlib import Path
 
-from racing_test_keywords.report import (
+from roboracer_test_keywords.report import (
     catastrophic,
     catastrophic_violations,
     write_report,
 )
-from racing_test_keywords.scenario_runner import run_scenario
+from roboracer_test_keywords.scenario_runner import run_scenario
 
 from scripts.compare_localization import (
     compare_localization,

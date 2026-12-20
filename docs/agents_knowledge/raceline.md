@@ -73,7 +73,13 @@ SLAM map -> (1) extract track -> (2) min-curvature path -> (3) speed profile -> 
   ([#92](https://github.com/G-S-Rodrigues/GR-roboracer/pull/92),
   [#100](https://github.com/G-S-Rodrigues/GR-roboracer/pull/100)). The yaml pins sha256 of every input
   and the git blob of every `CODE_FILES` member (`raceline/raceline/__main__.py`); RACELINE-1395 goes red
-  on any byte change. `python -m raceline.diagnose` plots a committed line. `--track` still writes
+  on any byte change. The one exception is a re-pin (hashes rewritten in place) instead of a regeneration, for a
+  pure rename or move (the layout-move ruling: rewrite in place, never re-run the optimizer). It needs
+  three proofs, recorded in the data repo's README: the data diff touches only hash fields, the verdict
+  dumps before and after are byte-identical, and the changed files change no value the loaders read.
+  RACELINE-1395 afterwards only shows the verifier reproduces the recorded verdict. A byte change to
+  optimizer code (`optimize.py`, `tum.py`, `tum_env/*`) is never covered. #104's `racing_*` to
+  `roboracer_*` is the first case. `python -m raceline.diagnose` plots a committed line. `--track` still writes
   `tracks/<lower-case stem>/`, which the launch lookup (map name, case kept) never reads; generate a
   line for the launch with `--map` (raceline/README says so; found in the D1 review, 2026-11-02).
   `--map` needs `--start-pose` and `--direction`: a map carries neither s = 0 nor a driving direction.
@@ -92,7 +98,7 @@ SLAM map -> (1) extract track -> (2) min-curvature path -> (3) speed profile -> 
 - **Racing a line.** `planner:=optimized_raceline raceline_optimizer:=<opt> speed_source:=trajectory`
   ([#35](https://github.com/G-S-Rodrigues/GR-roboracer/pull/35)); `config/reference_stack.yaml` lists
   `optimized_raceline` as an alternative to `track_centerline`, verified by SIM-3110 (min-curv lap),
-  SIM-3120 (min-time lap) and ACC-4040 (min-curv on amcl). Lookup (`racing_bringup/track_data.py`)
+  SIM-3120 (min-time lap) and ACC-4040 (min-curv on amcl). Lookup (`roboracer_bringup/track_data.py`)
   fails closed, never falls back to the centerline. `speed_source:=trajectory` on a map with no
   raceline raises in the launch (the centerline carries v = 0). On AutoDRIVE, SIM-3750 drives the
   Porto fast line (local only).
@@ -339,7 +345,8 @@ smoothed curve; nothing in the stack integrates it.
 - **Shortest-path line** (ForzaETH uses one for overtaking sectors): no method is implemented.
 - **Edits waiting for the next records regeneration.** Any byte change to a `CODE_FILES` member or a
   pinned vehicle file regenerates every record (about 40 min-1 h of TUM under the lane, a data-repo PR
-  and a re-pin), so these wait to ride along: `optimize.py`'s `tum_ini` comment still says dragcoeff 0.0
+  and a re-pin), so these wait to ride along (a pure rename or move is the one exception, re-pinned in place: see the
+  data repo's README; optimizer code is never covered): `optimize.py`'s `tum_ini` comment still says dragcoeff 0.0
   because "f1tenth_gym_jax has no drag" (stale for AutoDRIVE's linear drag 0.273); the `--track` folder
   fix above; `f1tenth_gym_limits.yaml` still says the vehicle "runs nightly only", though SIM-5050 is
   retired. Proposed instead (2026-11-10): make the provenance hash ignore comments, so a comment edit no

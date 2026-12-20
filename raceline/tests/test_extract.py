@@ -55,7 +55,7 @@ def test_raceline_1100_track_yaml_matches_the_committed_format(tmp_path):
         p = write_track(_replace(track, name=odd), tmp_path / "n.yaml")
         assert load_track(p).name == odd
 
-    # rejected, as racing_common's track.cpp rejects them
+    # rejected, as roboracer_common's track.cpp rejects them
     from dataclasses import replace
 
     with pytest.raises(ValueError):

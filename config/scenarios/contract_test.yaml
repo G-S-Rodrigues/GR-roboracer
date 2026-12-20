@@ -21,9 +21,9 @@ environment:
   version: v0
 parameters:
   num_beams: 64
-# Seeded noise on /scan and /odom (racing_sim_gym_jax/noise.py). The exact
+# Seeded noise on /scan and /odom (roboracer_sim_gym_jax/noise.py). The exact
 # values stay on /ground_truth/scan and /ground_truth/odom, which is what
-# racing_metrics, the supervisor and racing_evaluation read. Sized from the
+# roboracer_metrics, the supervisor and roboracer_evaluation read. Sized from the
 # reference car's parts; nothing here has been measured on hardware.
 noise:
   scan:

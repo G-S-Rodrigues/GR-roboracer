@@ -23,7 +23,7 @@ class CenterlineLap:
     """A lap is the centerline distance travelled from the first sample
     reaching the track's length.
 
-    `MetricsAccumulator`'s rule (racing_metrics/src/metrics_accumulator.cpp),
+    `MetricsAccumulator`'s rule (roboracer_metrics/src/metrics_accumulator.cpp),
     which the live graph reports, reimplemented because sim/ cannot import
     from ros_ws/ (ADR 0003). Not the gym's own `num_laps`: that counts the
     angle swept around a point beside s=0, which agrees on analytic_circle
@@ -75,15 +75,17 @@ def pure_pursuit_action_provider(
     curvature_speed_gain: float,
 ) -> ActionProvider:
     """Drive with the authoritative C++ Pure Pursuit implementation."""
-    import racing_controller_baseline
+    import roboracer_controller_baseline
     import yaml
 
     document = yaml.safe_load(canonical_track.read_text(encoding="utf-8"))
     trajectory = [
-        racing_controller_baseline.TrajectoryPoint(float(row[0]), float(row[1]))
+        roboracer_controller_baseline.TrajectoryPoint(
+            float(row[0]), float(row[1])
+        )
         for row in document["centerline"]
     ]
-    params = racing_controller_baseline.ControllerParams()
+    params = roboracer_controller_baseline.ControllerParams()
     params.lookahead_distance = lookahead_distance
     params.wheelbase = wheelbase
     params.minimum_speed = minimum_speed
@@ -95,10 +97,10 @@ def pure_pursuit_action_provider(
         _observation: Mapping[str, Any], state: Any
     ) -> tuple[float, float]:
         cartesian = np.asarray(state.cartesian_states)[0]
-        vehicle = racing_controller_baseline.VehicleState(
+        vehicle = roboracer_controller_baseline.VehicleState(
             float(cartesian[0]), float(cartesian[1]), float(cartesian[4])
         )
-        command = racing_controller_baseline.PurePursuit.compute(
+        command = roboracer_controller_baseline.PurePursuit.compute(
             vehicle, trajectory, params
         )
         return float(command.steering_angle), float(command.speed)
@@ -151,7 +153,7 @@ def run_seeded_scenario(
     import f1tenth_gym_jax
     import jax
     import jax.numpy as jnp
-    import racing_common
+    import roboracer_common
 
     if jax.default_backend() != "gpu":
         raise RuntimeError("headless rollout requires the fast-sim GPU backend")
@@ -164,7 +166,7 @@ def run_seeded_scenario(
         f"velocity+steeringangle_{timestep_ratio}_{max_steps}_v0"
     )
     env = f1tenth_gym_jax.make(env_id)
-    shared_track = racing_common.Track.from_yaml(canonical_track)
+    shared_track = roboracer_common.Track.from_yaml(canonical_track)
 
     key = jax.random.PRNGKey(seed)
     observation, state = env.reset(key)
@@ -172,13 +174,13 @@ def run_seeded_scenario(
     def frenet_of(state: Any) -> Any:
         cartesian = np.asarray(state.cartesian_states)[0]
         return shared_track.to_frenet(
-            racing_common.CartesianPose(
+            roboracer_common.CartesianPose(
                 float(cartesian[0]), float(cartesian[1]), float(cartesian[4])
             )
         )
 
     # Fed the first post-step state onward, never the reset pose: the live
-    # graph's first /ground_truth sample is what starts racing_metrics' lap.
+    # graph's first /ground_truth sample is what starts roboracer_metrics' lap.
     lap = CenterlineLap(shared_track.length())
     tracking_errors: list[float] = []
     wall_clearances: list[float] = []

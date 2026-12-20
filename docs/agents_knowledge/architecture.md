@@ -19,7 +19,7 @@ the controller (`control.md`) or the league (`competition.md`).
   raceline is not at part 6 by 2026-12-01, run a 1-2 day AutoDRIVE spike. The raceline closed first
   ([#12](https://github.com/G-S-Rodrigues/GR-roboracer/issues/12)), so the tripwire is spent.
 - The "modular simulator bridge" landed as a backend-neutral contract package plus one ROS package per
-  backend (`racing_sim_gym_jax`, `racing_sim_autodrive`). It did not become a `simulators/` folder: `sim/`
+  backend (`roboracer_sim_gym_jax`, `roboracer_sim_autodrive`). It did not become a `simulators/` folder: `sim/`
   stays outside `ros_ws/` and [ADR 0003](../adr/0003-sim-outside-ros-workspace.md) was not amended.
 - The URDF look work stopped on 2026-10-11 at 0 of 14 look features. The AutoDRIVE car's visual model
   landed later on its own ([PR #62](https://github.com/G-S-Rodrigues/GR-roboracer/pull/62)).
@@ -39,7 +39,7 @@ the controller (`control.md`) or the league (`competition.md`).
 
 - Every node is a thin ROS shell over a ROS-free core ([testing.md](../agents/testing.md), top section).
 - Roles and their implementations are named in [`config/reference_stack.yaml`](../../config/reference_stack.yaml).
-  [`sim_pure_pursuit.launch.py`](../../ros_ws/src/racing_bringup/launch/sim_pure_pursuit.launch.py) composes
+  [`sim_pure_pursuit.launch.py`](../../ros_ws/src/roboracer_bringup/launch/sim_pure_pursuit.launch.py) composes
   the stack, and BRINGUP-1030 fails if the two disagree. On main, 2026-11-14:
 
   | Role | Default | Alternatives | Launch argument |
@@ -62,13 +62,13 @@ the controller (`control.md`) or the league (`competition.md`).
 
 ### Simulator adapter contract
 
-- [`racing_sim_adapter`](../../ros_ws/src/racing_sim_adapter/CLAUDE.md) holds contract constants
-  (`include/racing_sim_adapter/contract.hpp`) and conformance tests. It holds no simulator. The action
+- [`roboracer_sim_adapter`](../../ros_ws/src/roboracer_sim_adapter/CLAUDE.md) holds contract constants
+  (`include/roboracer_sim_adapter/contract.hpp`) and conformance tests. It holds no simulator. The action
   contract is velocity plus steering angle ([ADR 0001](../adr/0001-simulator-action-contract.md)).
 - A backend declares five read-only capability parameters
   ([PR #46](https://github.com/G-S-Rodrigues/GR-roboracer/pull/46), which also amended ADR 0006):
 
-  | Capability | gym (`racing_sim_gym_jax/capabilities.py`) | AutoDRIVE (`racing_sim_autodrive/capabilities.py`) |
+  | Capability | gym (`roboracer_sim_gym_jax/capabilities.py`) | AutoDRIVE (`roboracer_sim_autodrive/capabilities.py`) |
   |---|---|---|
   | `capability.clock` | `owns_clock` | `free_running` (Unity runs on wall clock, no `/clock`) |
   | `capability.reset` | `seeded_pose` | `initial_pose_only` |
@@ -79,7 +79,7 @@ the controller (`control.md`) or the league (`competition.md`).
 - The launch sets `use_sim_time` from `capability.clock` on every node (BRINGUP-1630). Under AutoDRIVE
   every node runs on wall time ([ADR 0006](../adr/0006-simulated-time-is-the-time-base.md)).
 - Conformance tests that need a capability are gated in `REQUIREMENTS` in
-  `racing_sim_adapter/test/conformance.py`. A test that does not apply prints `NOT APPLICABLE <id>` and
+  `roboracer_sim_adapter/test/conformance.py`. A test that does not apply prints `NOT APPLICABLE <id>` and
   returns. `RACING_SIM_BACKEND` picks the backend, and the AutoDRIVE row runs from a recorded stream.
   Neutrality against the live sim is a manual step ([testing.md](../agents/testing.md), "What stays
   unverified").
@@ -180,20 +180,20 @@ ADR 0001-0004 hold the bootstrap's big calls. These smaller ones, with their rea
 elsewhere:
 
 - **One public MIT monorepo.** A message change, its simulator adapter, its consumer and its test must
-  land in one commit. Splitting a repo later is cheap; merging is not. `racing_interfaces` stays in-tree
+  land in one commit. Splitting a repo later is cheap; merging is not. `roboracer_interfaces` stays in-tree
   until an external consumer needs it alone, because early message churn would make every change a
   version bump.
 - **C++ is the default for hand-written code** (hot path, latency discipline). Python only where a
-  Python library forces it: `racing_sim_gym_jax` (the gym is pure Python/JAX, no C++ at all), `sim/`,
-  `tools/`, the Robot keyword library, and later `raceline/` (TUM). Today `racing_sim_autodrive`,
-  `racing_evaluation`'s nodes and `racing_bringup` are Python too.
-- **Shared math is C++ with a pybind11 module, never a second Python copy**: `racing_common` (track,
-  Frenet) and `racing_controller_baseline` (Pure Pursuit, so `sim/rollout.py` drives the same
+  Python library forces it: `roboracer_sim_gym_jax` (the gym is pure Python/JAX, no C++ at all), `sim/`,
+  `tools/`, the Robot keyword library, and later `raceline/` (TUM). Today `roboracer_sim_autodrive`,
+  `roboracer_evaluation`'s nodes and `roboracer_bringup` are Python too.
+- **Shared math is C++ with a pybind11 module, never a second Python copy**: `roboracer_common` (track,
+  Frenet) and `roboracer_controller_baseline` (Pure Pursuit, so `sim/rollout.py` drives the same
   controller). A Frenet written twice drifts, and a drift between the controller and the metrics reads
   as a controller bug. The gym ships its own Frenet (`state.frenet_states`, `ey` positive left), a
   third copy that `sim/` must never read.
 - **The ROS-free core takes no ROS type**, even for a four-field value: `apply_drive_command` takes a
-  neutral `DriveCommand` (`racing_common/include/racing_common/action_map.hpp`), and the node copies
+  neutral `DriveCommand` (`roboracer_common/include/roboracer_common/action_map.hpp`), and the node copies
   `AckermannDriveStamped.drive` into it at its boundary.
 - **Topic and frame names mirror `f1tenth_system`** (`/scan`, `/odom`, `/drive`, `base_link`, `map`)
   because a car is planned and a later rename is stack-wide. The lidar frame was renamed to `lidar` on 2026-10-28
@@ -225,7 +225,7 @@ Scoped `--fast` and `--ready` timings are in [testing.md](../agents/testing.md).
 
 ### What `--ready` actually selects (part 2 review, 2026-10-12)
 
-- A change to the simulator, `racing_evaluation`, or bringup's support code (`support_node.py`,
+- A change to the simulator, `roboracer_evaluation`, or bringup's support code (`support_node.py`,
   `scenario_parameters.py`, `setup.py`) selects nearly every tier-3/4 test. The saving is real only for
   alternative and newly added implementations.
 - 20 `verified_by` entries named a test that another implementation also claimed. SIM-3030, 3040, 3050 and
@@ -259,7 +259,7 @@ launches.
   The runner released t=0 about 8 ms later (7.1-19.4 ms in 44 of 62 launches).
 - DDS matching of those new endpoints took 0.15-1.07 s in 21 of 72 launches (29 %). A ~330 ms quantum
   recurred, which suggests an RMW timeout (Fast DDS defaults).
-- When only an ungated link was late, its consumer missed t=0. A late racing_metrics gives a shorter
+- When only an ungated link was late, its consumer missed t=0. A late roboracer_metrics gives a shorter
   `lap_time` and drops the t=0 tracking-error peak: the observed 22.46 / 0.15654322 was reproduced to 6
   significant figures by starting accumulation at 0.43 s. A late controller gives a longer lap (23.09).
   The failing signature appeared in 1 of 49 seed-1030 launches.
@@ -270,7 +270,7 @@ launches.
     commands, and eight 330-340 ms sim freezes left metrics unchanged.
 - Normal runs are not bitwise identical (the first difference appears at 0.02-2.4 s), yet their metrics
   agree to 4 decimals. Pure Pursuit damps a one-tick perturbation.
-- The fix, [PR #95](https://github.com/G-S-Rodrigues/GR-roboracer/pull/95), waits for racing_metrics'
+- The fix, [PR #95](https://github.com/G-S-Rodrigues/GR-roboracer/pull/95), waits for roboracer_metrics'
   latched `~/started` and a stamp-0 `/controller/drive` before reset. It also names a missed start
   (`metrics-start-missed`, `drive-start-missed`). An earlier fix,
   [PR #63](https://github.com/G-S-Rodrigues/GR-roboracer/pull/63), made the supervisor wait for `/clock`.
@@ -319,7 +319,7 @@ launches.
   README; reading the source at the pinned SHA contradicted it in six places before any contract froze
   (`step` auto-resets, the observation has no world pose, a map is four files, the env id has two more
   fields, `jax-pf` is unpinned, maps download over HTTP). Spike the source of a young dependency before
-  its types reach `racing_interfaces`.
+  its types reach `roboracer_interfaces`.
 - **CUDA jaxlib in `dev` to speed tier 3** (bootstrap). Gotcha 4 has the 5x step. It also dropped
   `/odom` from 100 to ~94 Hz, and `jax[cuda12]` plus the gym's `[cuda]` extra installed both plugin sets, so
   every process logged `PJRT_Api already exists for device type cuda` at ERROR. Reverted.
@@ -386,13 +386,13 @@ launches.
 - **M4: an estimator never comes up while held** (clock 0 for ~394 s). This happened twice, with
   slam_toolbox and amcl. Today a t=0 timeout prints `t0 stall: ...; nodes: ...`, so the next one should
   say whether the process was alive.
-- **Why `racing_recording_node` ignored SIGINT and SIGTERM for 15 s** before SIGKILL (11-05). N1 made
+- **Why `roboracer_recording_node` ignored SIGINT and SIGTERM for 15 s** before SIGKILL (11-05). N1 made
   writes durable and reports `shutdown escalations`. The hang itself is unexplained.
 - **Who reads a red nightly outside a run.** Issue #13's spec listed "that a red nightly is noticed" as not
   verified. Only a coordinator's part-boundary check reads it.
 - **Wrong `paths` assignments** in `reference_stack.yaml` are caught by review and the nightly only.
   Shared claims make a dropped claim invisible (see above).
-- **Two raceline sets for one `vehicle_version` are an error** in `racing_bringup.track_data` until a launch
+- **Two raceline sets for one `vehicle_version` are an error** in `roboracer_bringup.track_data` until a launch
   argument chooses between them. A second limit set for one vehicle file needs that argument first.
 - **Should SIM-3030 at 1x assert reproducibility at all?** F-T0 removed the known cause. If it goes red
   again with a named start verdict, decide whether to keep it before touching any tolerance (gotcha #14).

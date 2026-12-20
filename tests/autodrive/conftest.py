@@ -36,7 +36,7 @@ import yaml
 from rclpy.context import Context
 
 REPO = Path(__file__).resolve().parents[2]
-TEST_DIR = REPO / "ros_ws/src/racing_sim_autodrive/test"
+TEST_DIR = REPO / "ros_ws/src/roboracer_sim_autodrive/test"
 sys.path.insert(0, str(TEST_DIR))
 sys.path.insert(0, str(REPO / "tests/lib"))
 
@@ -117,7 +117,7 @@ def devkit() -> dict:
 
 
 def _remaps(prefix: str) -> list[str]:
-    args = ["-r", f"__ns:={prefix}", "-r", "__node:=racing_sim"]
+    args = ["-r", f"__ns:={prefix}", "-r", "__node:=roboracer_sim"]
     for name in ABSOLUTE_NAMES:
         args += ["-r", f"{name}:={prefix}{name}"]
     return args
@@ -190,7 +190,7 @@ def replay(url, tmp_path, tag, *window, pace="recorded", replies=True):
     command = [
         sys.executable,
         "-m",
-        "racing_sim_autodrive.replay",
+        "roboracer_sim_autodrive.replay",
         "--fixture",
         str(FIXTURE),
         "--url",

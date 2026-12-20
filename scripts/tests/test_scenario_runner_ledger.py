@@ -24,7 +24,7 @@ LIB_ROOT = Path(__file__).resolve().parents[2] / "tests" / "lib"
 if str(LIB_ROOT) not in sys.path:
     sys.path.insert(0, str(LIB_ROOT))
 
-from racing_test_keywords import scenario_runner  # noqa: E402
+from roboracer_test_keywords import scenario_runner  # noqa: E402
 
 # argv[1] is touched once both handlers are set: "started" in the ledger only
 # means launch spawned the process, and a SIGINT that lands before the
@@ -185,7 +185,7 @@ class _Node:
         pass
 
     def get_node_names_and_namespaces(self):
-        return [("racing_sim", "/")]
+        return [("roboracer_sim", "/")]
 
 
 def _metrics_message() -> SimpleNamespace:
@@ -354,4 +354,4 @@ def test_check_2377_a_t0_stall_names_what_exited(real_launch_run):
     assert "early" in text
     assert "alive" in text
     assert "polite" in text
-    assert "nodes: [/racing_sim]" in text
+    assert "nodes: [/roboracer_sim]" in text

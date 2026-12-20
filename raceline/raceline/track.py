@@ -1,9 +1,10 @@
 """The canonical track file (``format_version: 1``) as a ROS-free type.
 
-This duplicates what ``racing_common``'s C++ ``Track::from_yaml``
-(``track.cpp:59-100``) knows about the format, on purpose: ``racing_common`` is
-not importable in this environment (RACELINE-1020). RACELINE-1100 pins this
-module to the committed ``config/tracks/spielberg.yaml``.
+This duplicates what ``roboracer_common``'s C++ ``Track::from_yaml``
+(``track.cpp:59-100``) knows about the format, on purpose:
+``roboracer_common`` is not importable in this environment (RACELINE-1020).
+RACELINE-1100 pins this module to the committed
+``config/tracks/spielberg.yaml``.
 """
 
 from __future__ import annotations

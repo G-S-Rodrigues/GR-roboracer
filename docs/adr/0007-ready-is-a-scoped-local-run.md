@@ -42,7 +42,7 @@ an unrelated one: each implementation is verified once, in the reference stack (
    `CHECK_SCOPE=all` are all whole tree. The symptom of a stale map is a slow `--ready`, never a skipped
    test. BRINGUP-1080 checks that tests, claims and Robot tags agree.
 4. **Measuring-instrument couplings are `paths`, not claims.** The simulator feeds every estimator and
-   `racing_evaluation` scores them, so their paths select the estimators' tests, but only the estimator
+   `roboracer_evaluation` scores them, so their paths select the estimators' tests, but only the estimator
    claims them. `scripts/changed_scope.py --owners SIM-3080` therefore prints `pose_source=amcl` and
    nothing else.
 5. **Earlier implementations are covered by the nightly `--full`,** which stays tiers 0-4 and runs on a
@@ -52,7 +52,7 @@ an unrelated one: each implementation is verified once, in the reference stack (
    regression there is reported, never red.
 6. **Tiers 0-2 keep every `config/` change whole tree.** CHECK-1040 is unchanged. Only the tier-3/4
    selection refines `config/` through the map. The spec expected CHECK-1040 to change; it does not,
-   because tier-1/2 consumers of `config/` (`racing_bringup` tests, `racing_sim_gym_jax` installing it,
+   because tier-1/2 consumers of `config/` (`roboracer_bringup` tests, `roboracer_sim_gym_jax` installing it,
    repo-gotchas #20) cannot be placed on one implementation.
 7. **Row-as-test-case (amends ADR 0005 §3's wording).** Robot cannot tag a row of a templated test, so
    in `racing.robot` each implementation of ACC-4030 is a one-row test case sharing the template, with
@@ -66,7 +66,7 @@ an unrelated one: each implementation is verified once, in the reference stack (
   entries, not wrong ones; review and the nightly are the backstop.
 - The map is the second hand-kept list after `changed_scope.py`'s whole-tree triggers
   (repo-gotchas #23), and unlike the first it fails closed.
-- A change to the simulator, `racing_evaluation` or bringup's composition code selects nearly every
+- A change to the simulator, `roboracer_evaluation` or bringup's composition code selects nearly every
   tier-3/4 test. The saving is on alternative and newly added implementations.
 - Live AutoDRIVE tests sit in `tests/autodrive/`, outside every gate: they need the simulator container, are run by
   `scripts/autodrive_qualify.sh` or by hand, and fail rather than skip.

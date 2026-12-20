@@ -25,8 +25,8 @@ LIB_ROOT = Path(__file__).resolve().parents[2] / "tests" / "lib"
 if str(LIB_ROOT) not in sys.path:
     sys.path.insert(0, str(LIB_ROOT))
 
-from racing_test_keywords import keywords  # noqa: E402
-from racing_test_keywords.scenario_runner import RunOutcome  # noqa: E402
+from roboracer_test_keywords import keywords  # noqa: E402
+from roboracer_test_keywords.scenario_runner import RunOutcome  # noqa: E402
 
 FIXTURES = Path(__file__).parent / "fixtures" / "nightly"
 SPIELBERG_LENGTH = 343.3

@@ -66,10 +66,15 @@ The output must end with `GPU-3010 PASS`. The `gpu` service keeps its own build 
 - **`vehicle file not found: config/vehicles/f1tenth_default.yaml`.** The launch was started
   outside `/ws`. `cd /ws` and launch again.
 - **Impossible message rates, or a stop latched before your run began.** A previous launch is still
-  alive on the same `ROS_DOMAIN_ID`. List what is running with `ps aux | grep -E 'install/racing_|ros2 launch'`,
-  then stop only those processes, for example `pkill -f 'install/racing_'` and then
+  alive on the same `ROS_DOMAIN_ID`. List what is running with `ps aux | grep -E 'install/roboracer_|ros2 launch'`,
+  then stop only those processes, for example `pkill -f 'install/roboracer_'` and then
   `pkill -f 'ros2 launch'` from inside the container. Nodes can show in `ros2 node list` for a few
   seconds after they exit.
+- **Packages still named `racing_*` after the rename to `roboracer_*`.** Stop any live stack started
+  before it (`pkill -f 'install/roboracer_'` does not match `install/racing_`). In `dev`, and in the
+  `gpu` volumes, run `rm -rf /ws/build/* /ws/install/*` and build again, so no `install/racing_*`
+  stays importable. Recreate `fast-sim`: `docker compose -f docker/docker-compose.yaml up -d
+  --no-deps --force-recreate fast-sim`.
 - **`colcon build` fails with `No rule to make target '/opt/ros/jazzy/lib/...so'` after an image
   rebuild.** The build volumes hold artifacts linked against the old image. Inside the container,
   clear this workspace's generated trees and build again: `rm -rf /ws/build/* /ws/install/*`.

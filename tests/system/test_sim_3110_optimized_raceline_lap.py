@@ -18,8 +18,8 @@ ranking peers to tier 5). A launch that silently loads the centerline laps in
 
 from pathlib import Path
 
-from racing_test_keywords.report import write_report
-from racing_test_keywords.scenario_runner import run_scenario
+from roboracer_test_keywords.report import write_report
+from roboracer_test_keywords.scenario_runner import run_scenario
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 SCENARIO = str(REPOSITORY_ROOT / "config" / "scenarios" / "spielberg.yaml")

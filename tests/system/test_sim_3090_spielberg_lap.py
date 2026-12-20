@@ -15,7 +15,7 @@ exactly as SIM-3040 documents; everything else is held to
 import json
 from pathlib import Path
 
-from racing_test_keywords.scenario_runner import run_scenario
+from roboracer_test_keywords.scenario_runner import run_scenario
 
 from scripts.compare_metrics import compare_metrics, format_report
 
@@ -23,8 +23,8 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 GOLDEN_PATH = REPOSITORY_ROOT / "tests" / "golden" / "spielberg_baseline.json"
 SCENARIO = str(REPOSITORY_ROOT / "config" / "scenarios" / "spielberg.yaml")
 
-# racing_metrics/src/node.cpp: metrics_source
-ROS_METRICS_SOURCE = "racing_metrics"
+# roboracer_metrics/src/node.cpp: metrics_source
+ROS_METRICS_SOURCE = "roboracer_metrics"
 # config/scenarios/spielberg.yaml: metrics.track_version
 ROS_TRACK_VERSION = "spielberg-v1"
 

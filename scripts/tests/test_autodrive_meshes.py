@@ -12,7 +12,7 @@ from pathlib import Path
 
 PACKAGE = (
     Path(__file__).resolve().parents[2]
-    / "ros_ws/src/racing_vehicle_description"
+    / "ros_ws/src/roboracer_vehicle_description"
 )
 MESHES = PACKAGE / "meshes"
 DIR = MESHES / "autodrive_roboracer"

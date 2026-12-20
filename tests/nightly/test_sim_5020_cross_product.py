@@ -42,8 +42,8 @@ Every row completed its lap with no collision, so seed 1030 on Spielberg
 from pathlib import Path
 
 import pytest
-from racing_test_keywords.report import catastrophic, write_report
-from racing_test_keywords.scenario_runner import run_scenario
+from roboracer_test_keywords.report import catastrophic, write_report
+from roboracer_test_keywords.scenario_runner import run_scenario
 
 from scripts.compare_localization import (
     compare_localization,

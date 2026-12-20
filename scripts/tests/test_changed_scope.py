@@ -37,30 +37,30 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 def test_check_1010_python_only_change_scopes_to_one_package() -> None:
     """CHECK-1010: a Python-only change scopes to one package, not the
     whole tree."""
-    scope = scope_for(["ros_ws/src/racing_bringup/launch/x.py"])
+    scope = scope_for(["ros_ws/src/roboracer_bringup/launch/x.py"])
 
     assert scope.whole_tree is False
-    assert scope.packages == frozenset({"racing_bringup"})
+    assert scope.packages == frozenset({"roboracer_bringup"})
     assert scope.cpp == ()
-    assert scope.py == ("ros_ws/src/racing_bringup/launch/x.py",)
+    assert scope.py == ("ros_ws/src/roboracer_bringup/launch/x.py",)
 
 
 def test_check_1020_cpp_change_scopes_to_one_package() -> None:
     """CHECK-1020: a C++ header change scopes to its package only."""
-    path = "ros_ws/src/racing_metrics/include/racing_metrics/x.hpp"
+    path = "ros_ws/src/roboracer_metrics/include/roboracer_metrics/x.hpp"
     scope = scope_for([path])
 
     assert scope.whole_tree is False
-    assert scope.packages == frozenset({"racing_metrics"})
+    assert scope.packages == frozenset({"roboracer_metrics"})
     assert scope.cpp == (path,)
 
 
 def test_check_1030_racing_common_change_does_not_expand_dependents() -> None:
-    """CHECK-1030: scope_for names racing_common only; colcon expands
+    """CHECK-1030: scope_for names roboracer_common only; colcon expands
     dependents."""
-    scope = scope_for(["ros_ws/src/racing_common/src/track.cpp"])
+    scope = scope_for(["ros_ws/src/roboracer_common/src/track.cpp"])
 
-    assert scope.packages == frozenset({"racing_common"})
+    assert scope.packages == frozenset({"roboracer_common"})
 
 
 @pytest.mark.parametrize(
@@ -70,8 +70,8 @@ def test_check_1030_racing_common_change_does_not_expand_dependents() -> None:
         ".pre-commit-config.yaml",
         "setup.sh",
         ".clang-tidy",
-        "ros_ws/src/racing_bringup/package.xml",
-        "ros_ws/src/racing_bringup/CMakeLists.txt",
+        "ros_ws/src/roboracer_bringup/package.xml",
+        "ros_ws/src/roboracer_bringup/CMakeLists.txt",
         "docker/Dockerfile",
         "config/reference_stack.yaml",
         "tests/golden/baseline.json",
@@ -116,7 +116,7 @@ def test_check_1070_near_misses_do_not_force_whole_tree() -> None:
     """CHECK-1070: near-miss paths do not trip the whole-tree triggers."""
     scope = scope_for(
         [
-            "ros_ws/src/racing_bringup/config/x.yaml",
+            "ros_ws/src/roboracer_bringup/config/x.yaml",
             "docs/config/x.md",
             "scripts/check.sh.bak",
         ]
@@ -190,7 +190,7 @@ def test_check_1080_changed_paths_is_deduplicated_union() -> None:
 
     assert sorted(result) == ["a.py", "b.cpp", "c.py", "shared.py"]
 
-    missing_cpp = "ros_ws/src/racing_metrics/src/gone.cpp"
+    missing_cpp = "ros_ws/src/roboracer_metrics/src/gone.cpp"
     run_git2 = _fake_run_git(
         {
             _PROBE: _ABSENT,
@@ -204,7 +204,7 @@ def test_check_1080_changed_paths_is_deduplicated_union() -> None:
 
     assert scope.whole_tree is False
     assert scope.cpp == ()
-    assert scope.packages == frozenset({"racing_metrics"})
+    assert scope.packages == frozenset({"roboracer_metrics"})
 
 
 def test_check_1090_git_failure_and_check_scope_all_force_whole_tree() -> None:
@@ -235,7 +235,7 @@ def test_check_1100_render_shell() -> None:
     scopes."""
     scope = Scope(
         whole_tree=False,
-        packages=frozenset({"racing_common", "racing_metrics"}),
+        packages=frozenset({"roboracer_common", "roboracer_metrics"}),
         cpp=(),
         py=(),
     )
@@ -248,8 +248,8 @@ def test_check_1100_render_shell() -> None:
     assert set(
         select_line.split("--packages-above ")[1].strip("()").split()
     ) == {
-        "racing_common",
-        "racing_metrics",
+        "roboracer_common",
+        "roboracer_metrics",
     }
     assert (
         "'reason with space'" in rendered or '"reason with space"' in rendered
@@ -280,20 +280,20 @@ def test_check_1110_moving_a_file_out_of_a_package_keeps_the_package(
     git("config", "user.email", "t@example.com")
     git("config", "user.name", "t")
     git("config", "commit.gpgsign", "false")
-    src = tmp_path / "ros_ws/src/racing_sim_gym_jax/laser.py"
+    src = tmp_path / "ros_ws/src/roboracer_sim_gym_jax/laser.py"
     src.parent.mkdir(parents=True)
     src.write_text("".join(f"line {i}\n" for i in range(40)))
     git("add", "-A")
     git("commit", "-q", "-m", "base")
     git("checkout", "-q", "-b", "feature")
     (tmp_path / "sim").mkdir()
-    git("mv", "ros_ws/src/racing_sim_gym_jax/laser.py", "sim/laser.py")
+    git("mv", "ros_ws/src/roboracer_sim_gym_jax/laser.py", "sim/laser.py")
     git("commit", "-q", "-m", "move")
 
     scope, _reason = resolve({}, lambda args: git(*args), exists=lambda p: True)
 
     assert scope.whole_tree is False
-    assert scope.packages == frozenset({"racing_sim_gym_jax"})
+    assert scope.packages == frozenset({"roboracer_sim_gym_jax"})
 
 
 @pytest.mark.parametrize(
@@ -304,11 +304,11 @@ def test_check_1120_every_extension_check_sh_formats_is_cpp(
 ) -> None:
     """CHECK-1120: the classifier matches the extensions check.sh hands
     to clang-format and clang-tidy."""
-    path = f"ros_ws/src/racing_common/src/x{ext}"
+    path = f"ros_ws/src/roboracer_common/src/x{ext}"
 
     scope = scope_for([path])
 
-    assert scope.packages == frozenset({"racing_common"})
+    assert scope.packages == frozenset({"roboracer_common"})
     assert scope.cpp == (path,)
 
 
@@ -655,10 +655,10 @@ def test_check_1180_an_unmapped_path_is_whole_tree() -> None:
         "docker/Dockerfile",
         "tests/golden/baseline.json",
         "config/reference_stack.yaml",
-        "ros_ws/src/racing_bringup/launch/sim_pure_pursuit.launch.py",
-        "ros_ws/src/racing_bringup/racing_bringup/support_node.py",
-        "ros_ws/src/racing_bringup/racing_bringup/scenario_parameters.py",
-        "ros_ws/src/racing_bringup/setup.py",
+        "ros_ws/src/roboracer_bringup/launch/sim_pure_pursuit.launch.py",
+        "ros_ws/src/roboracer_bringup/roboracer_bringup/support_node.py",
+        "ros_ws/src/roboracer_bringup/roboracer_bringup/scenario_parameters.py",
+        "ros_ws/src/roboracer_bringup/setup.py",
         "config/vehicles/f1tenth_default.yaml",
     ],
 )
@@ -674,10 +674,10 @@ def test_check_1190_ready_whole_tree_files_are_the_d4_files() -> None:
     """CHECK-1190: the D4 list is exactly the five files the plan names."""
     assert set(READY_WHOLE_TREE_FILES) == {
         "config/reference_stack.yaml",
-        "ros_ws/src/racing_bringup/launch/sim_pure_pursuit.launch.py",
-        "ros_ws/src/racing_bringup/racing_bringup/support_node.py",
-        "ros_ws/src/racing_bringup/racing_bringup/scenario_parameters.py",
-        "ros_ws/src/racing_bringup/setup.py",
+        "ros_ws/src/roboracer_bringup/launch/sim_pure_pursuit.launch.py",
+        "ros_ws/src/roboracer_bringup/roboracer_bringup/support_node.py",
+        "ros_ws/src/roboracer_bringup/roboracer_bringup/scenario_parameters.py",
+        "ros_ws/src/roboracer_bringup/setup.py",
     }
 
 
@@ -1005,20 +1005,20 @@ def test_check_2330_every_reference_stack_glob_matches_a_file() -> None:
 
 def test_check_1170_real_map_instrument_couplings() -> None:
     """CHECK-1170: on the real map the sim feeds every estimator (R1) and
-    racing_evaluation is their measuring instrument (R2), so each path
+    roboracer_evaluation is their measuring instrument (R2), so each path
     selects the estimators' tests though neither claims them."""
     stack = load_stack(REPO_ROOT)
     deps = reverse_dependents(read_manifests(REPO_ROOT))
 
     sim = select_ready(
-        ["ros_ws/src/racing_sim_gym_jax/racing_sim_gym_jax/laser.py"],
+        ["ros_ws/src/roboracer_sim_gym_jax/roboracer_sim_gym_jax/laser.py"],
         stack,
         deps,
     )
     assert {"SIM-3070", "SIM-3080"} <= set(sim.tests)
 
     evaluation = select_ready(
-        ["ros_ws/src/racing_evaluation/racing_evaluation/node.py"],
+        ["ros_ws/src/roboracer_evaluation/roboracer_evaluation/node.py"],
         stack,
         deps,
     )
@@ -1036,7 +1036,7 @@ def test_check_1270_real_map_owners_of_amcl_localizing() -> None:
 
 # --- worktrees seen through a different mount (CHECK-1350..1390) ----------
 
-_PKG_FILE = "ros_ws/src/racing_common/racing_common/x.py"
+_PKG_FILE = "ros_ws/src/roboracer_common/roboracer_common/x.py"
 
 
 def _git(cwd: Path, env: dict[str, str], *args: str) -> str:
@@ -1134,7 +1134,7 @@ def test_check_1350_a_host_worktree_seen_through_the_mount_is_scoped(
     scope, reason = resolve(env, run_git, exists=lambda p: (wt / p).exists())
 
     assert scope.whole_tree is False, reason
-    assert scope.packages == frozenset({"racing_common"})
+    assert scope.packages == frozenset({"roboracer_common"})
     assert loc is not None
     assert loc.git_dir.resolve() == (ws / ".git" / "worktrees" / "wt").resolve()
 
@@ -1156,7 +1156,7 @@ def test_check_1360_a_dev_side_worktree_and_the_main_checkout(
     run_git, got = make_run_git(wt, env)
     assert got is None  # plain git works here, so nothing is located
     scope, _ = resolve(env, run_git, exists=lambda p: (wt / p).exists())
-    assert scope.packages == frozenset({"racing_common"})
+    assert scope.packages == frozenset({"roboracer_common"})
 
     assert locate_git_dir(ws, env) is None
     assert locate_git_dir(wt, env | {"GIT_DIR": str(expected)}) is None

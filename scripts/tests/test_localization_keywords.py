@@ -12,7 +12,7 @@ LIB_ROOT = Path(__file__).resolve().parents[2] / "tests" / "lib"
 if str(LIB_ROOT) not in sys.path:
     sys.path.insert(0, str(LIB_ROOT))
 
-from racing_test_keywords import keywords  # noqa: E402
+from roboracer_test_keywords import keywords  # noqa: E402
 
 SCORE = {
     "availability": 0.98,
@@ -156,7 +156,7 @@ def test_check_1410_failed_assert_names_where_coverage_was_lost(
 def _library_with(
     monkeypatch, tmp_path, **score
 ) -> keywords.RacingTestKeywords:
-    from racing_test_keywords import report
+    from roboracer_test_keywords import report
 
     monkeypatch.setattr(report, "REPORT_ROOT", tmp_path / "reports")
     monkeypatch.setattr(keywords, "BuiltIn", _RobotOutputDir(tmp_path))
@@ -204,7 +204,7 @@ def test_check_2320_metrics_report_keyword(monkeypatch, tmp_path) -> None:
     tracking numbers."""
     import json
 
-    from racing_test_keywords import report
+    from roboracer_test_keywords import report
 
     monkeypatch.setattr(report, "REPORT_ROOT", tmp_path / "reports")
     library = keywords.RacingTestKeywords()
@@ -229,7 +229,7 @@ def test_check_2320_metrics_report_keyword(monkeypatch, tmp_path) -> None:
 
 
 def _outcome(**attributes):
-    from racing_test_keywords.scenario_runner import RunOutcome
+    from roboracer_test_keywords.scenario_runner import RunOutcome
 
     outcome = RunOutcome(lap_completed=False, lap_time=0.0, collision_count=0)
     for name, value in attributes.items():
@@ -239,7 +239,7 @@ def _outcome(**attributes):
 
 @pytest.fixture
 def reports(tmp_path, monkeypatch):
-    from racing_test_keywords import report
+    from roboracer_test_keywords import report
 
     monkeypatch.setattr(report, "REPORT_ROOT", tmp_path / "reports")
     monkeypatch.setenv("RACING_REVISION", "abc123")
@@ -250,7 +250,7 @@ def test_check_2372_reports_carry_the_run_diagnostics(reports):
     import json
 
     library = keywords.RacingTestKeywords()
-    escalation = [{"name": "racing_recording-4", "signal": "SIGKILL"}]
+    escalation = [{"name": "roboracer_recording-4", "signal": "SIGKILL"}]
     library._metrics = _outcome(
         shutdown_escalations=escalation, frozen_at=(110.51, 173.8, -0.88)
     )
@@ -308,12 +308,12 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def _scenario_track_length(scenario: str) -> float:
-    import racing_common
-    from racing_bringup.scenario_parameters import track_parameters
+    import roboracer_common
+    from roboracer_bringup.scenario_parameters import track_parameters
 
     parameters = track_parameters(Path(scenario))
-    path = parameters["racing_metrics"]["track_path"]
-    return racing_common.Track.from_yaml(str(path)).length()
+    path = parameters["roboracer_metrics"]["track_path"]
+    return roboracer_common.Track.from_yaml(str(path)).length()
 
 
 @pytest.mark.parametrize(
@@ -357,7 +357,7 @@ def test_check_2373_pose_source_keyword_stops_on_frozen_pose(
 
 def test_check_2373_the_track_length_is_the_metrics_node_s():
     """Gotcha 15: one definition of a lap. Spielberg's is 343.3 m."""
-    from racing_test_keywords.scenario_runner import scenario_track_length
+    from roboracer_test_keywords.scenario_runner import scenario_track_length
 
     length = scenario_track_length(
         str(REPO / "config/scenarios/spielberg.yaml")

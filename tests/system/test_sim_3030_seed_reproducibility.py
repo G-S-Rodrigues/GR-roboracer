@@ -1,11 +1,11 @@
 """SIM-3030: the same seed reproduces metrics within tolerance.
 
 Runs the full stack twice with an identical seed — two independent process
-launches, since ``racing_metrics`` only ever completes one lap per process
-lifetime (see ``racing_metrics/src/node.cpp``'s ``published_`` latch).
+launches, since ``roboracer_metrics`` only ever completes one lap per process
+lifetime (see ``roboracer_metrics/src/node.cpp``'s ``published_`` latch).
 """
 
-from racing_test_keywords.scenario_runner import run_scenario
+from roboracer_test_keywords.scenario_runner import run_scenario
 
 from scripts.compare_metrics import compare_metrics, format_report
 

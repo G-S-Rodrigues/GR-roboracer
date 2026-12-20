@@ -43,7 +43,7 @@ of adding another.
 
 The file that holds it is `config/reference_stack.yaml`, created by the SLAM/localization phase, the
 first work this rule governs (`.scratch/02-slam-localization/spec/2026-09-10-first-slam-and-evaluation-harness.md`).
-It names each role's default implementation; `racing_bringup/launch/sim_pure_pursuit.launch.py`
+It names each role's default implementation; `roboracer_bringup/launch/sim_pure_pursuit.launch.py`
 composes that stack, and BRINGUP-1030 fails if the launch and the file disagree — so the file is the
 one definition and the launch its one realization, never two descriptions free to drift.
 

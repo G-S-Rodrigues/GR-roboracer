@@ -3,7 +3,7 @@
 # ruled 2026-10-30 ~12:35).
 #
 # MEASURED (part 10, 2026-10-31, run at 66eb28c): 12 live laps, 29902 lidar
-# endpoints fitted to Porto.pgm's walls (racing_evaluation.frame_fit,
+# endpoints fitted to Porto.pgm's walls (roboracer_evaluation.frame_fit,
 # tools/autodrive_frame_measure.py). The correction to the derived
 # (-2.9, 1.2, pi/2) was dx +0.061, dy -0.022, dyaw +0.0028 rad, residual
 # 0.062 m, thirds of the run agreeing to 0.001 m / 0.003 rad.

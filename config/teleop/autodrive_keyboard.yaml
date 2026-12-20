@@ -1,15 +1,15 @@
 # Limits for hand driving the AutoDRIVE car with slam.launch.py drive:=teleop
-# (racing_bringup.teleop). Gentle on purpose: the arrow keys of the
+# (roboracer_bringup.teleop). Gentle on purpose: the arrow keys of the
 # simulator's Manual mode give full throttle in one step, the car pitches and
 # the map doubles its walls. Edit these to map faster; teleop.check_caps
-# refuses anything above the vehicle file's racing_safety_supervisor caps.
-racing_bringup_teleop:
+# refuses anything above the vehicle file's roboracer_safety_supervisor caps.
+roboracer_bringup_teleop:
   ros__parameters:
     # m/s forward. Half the vehicle's 3.0: slow enough for a clean scan match.
     max_speed: 1.5
     # m/s backward (positive). Owner's choice (2026-11-21). The AutoDRIVE
     # server's /odom follows reverse from the signed wheel encoders
-    # (racing_sim_autodrive.core.encoder_speed).
+    # (roboracer_sim_autodrive.core.encoder_speed).
     max_reverse_speed: 0.5
     # m/s^2 while |speed| grows. 40 % of the vehicle's 2.0: no pitch on a
     # key press, 1.9 s to the top speed.

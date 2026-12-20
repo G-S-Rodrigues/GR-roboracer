@@ -1,7 +1,7 @@
 # Results
 
 This page lists the measurements the repository publishes and where each one comes from.
-`sim/rollout.py` generates the committed records headless on the GPU, and `racing_metrics`
+`sim/rollout.py` generates the committed records headless on the GPU, and `roboracer_metrics`
 computes the live record that is compared against them. They are **baseline regression data, not a leaderboard**: the
 reference stack today is `ground_truth` pose, `track_centerline` (the centerline at constant
 speed) and `pure_pursuit`, and none of it is tuned for speed. The numbers exist so that a
@@ -135,5 +135,5 @@ generated survey map: the vehicle drives on ground truth while SLAM Toolbox buil
 [![SLAM Toolbox building the Spielberg survey map, 10.0x playback](assets/mapping-preview.gif)](https://drive.google.com/file/d/1t3zhPOqS_hqWlyoussUel7uGPjXklRbF/view)
 
 ▶ [Watch the full video (Google Drive)](https://drive.google.com/file/d/1t3zhPOqS_hqWlyoussUel7uGPjXklRbF/view):
-the complete survey lap at 4.0x simulated time (the preview above plays at 10.0x). Recorded with `ros2 launch racing_bringup slam_toolbox_mapping.launch.py scenario:=config/scenarios/spielberg_survey.yaml seed:=42`
+the complete survey lap at 4.0x simulated time (the preview above plays at 10.0x). Recorded with `ros2 launch roboracer_bringup slam_toolbox_mapping.launch.py scenario:=config/scenarios/spielberg_survey.yaml seed:=42`
 on `config/scenarios/spielberg_survey.yaml`, seed 42, at commit `cadfdd5`.

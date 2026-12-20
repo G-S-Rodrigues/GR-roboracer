@@ -3,7 +3,7 @@
 import math
 from pathlib import Path
 
-import racing_common
+import roboracer_common
 
 from sim.rollout import CenterlineLap
 
@@ -14,7 +14,7 @@ START_S = 182.05
 STEP_M = 0.03
 
 
-def _winding_lap_distance(track: racing_common.Track) -> float:
+def _winding_lap_distance(track: roboracer_common.Track) -> float:
     """Centerline distance after which f1tenth_gym_jax counts a lap.
 
     Its rule (`envs/f110_env.py` `check_done`): accumulate the angle swept
@@ -23,13 +23,13 @@ def _winding_lap_distance(track: racing_common.Track) -> float:
     point the swept angle overshoots before the car is back.
     """
     length = track.length()
-    point = track.to_cartesian(racing_common.FrenetPoint(0.0, -1.5, 0.0))
+    point = track.to_cartesian(roboracer_common.FrenetPoint(0.0, -1.5, 0.0))
     previous = None
     swept = 0.0
     travelled = 0.0
     while travelled < 1.2 * length:
         s = (START_S + travelled) % length
-        pose = track.to_cartesian(racing_common.FrenetPoint(s, 0.0, 0.0))
+        pose = track.to_cartesian(roboracer_common.FrenetPoint(s, 0.0, 0.0))
         vector = (pose.x - point.x, pose.y - point.y)
         if previous is not None:
             swept += math.atan2(
@@ -52,7 +52,7 @@ def test_sim_1010_lap_ends_on_centerline_distance_not_winding() -> None:
     11.7 m (4.7 s) early on Spielberg, so a golden that used it scored a
     shorter lap than the live stack drives (repo-gotchas #15).
     """
-    track = racing_common.Track.from_yaml(SPIELBERG)
+    track = roboracer_common.Track.from_yaml(SPIELBERG)
     length = track.length()
     assert _winding_lap_distance(track) < length - 10.0
 

@@ -31,7 +31,7 @@ amcl:
     transform_tolerance: 0.2
 
     # The motion model. The sim's dead reckoning is differential-drive-like
-    # (racing_sim_gym_jax/noise.py: a distance scale error, a yaw scale
+    # (roboracer_sim_gym_jax/noise.py: a distance scale error, a yaw scale
     # error and two random walks), and the scenario's own numbers are the
     # only measurement available: distance_scale_sigma 0.01,
     # yaw_scale_sigma 0.014, distance_noise_density 0.0144 m/sqrt(m),

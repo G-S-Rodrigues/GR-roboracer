@@ -46,7 +46,7 @@ cd /ws
 source /ws/setup.sh
 colcon build --base-paths ros_ws/src --symlink-install
 source /ws/setup.sh
-ros2 launch racing_bringup sim_pure_pursuit.launch.py seed:=42
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py seed:=42
 ```
 
 ## What you should see

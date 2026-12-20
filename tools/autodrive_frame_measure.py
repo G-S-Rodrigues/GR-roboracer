@@ -4,7 +4,7 @@
     python3 tools/autodrive_frame_measure.py <out>/porto_run.npz
 
 Run in `dev` with the overlay sourced. Fits the rigid correction that puts the
-run's scan endpoints on Porto's walls (racing_evaluation.frame_fit), also on
+run's scan endpoints on Porto's walls (roboracer_evaluation.frame_fit), also on
 the first, middle and last third of the poses (the spread says how well the
 along-track shift is pinned), and prints the `world_to_map` that
 `config/autodrive/porto_frame.yaml` should carry. Exit 0 when the correction
@@ -18,8 +18,8 @@ from pathlib import Path
 
 import numpy as np
 import yaml
-from racing_evaluation.frame_fit import compose, fit_correction
-from racing_evaluation.map_accuracy import load_grid
+from roboracer_evaluation.frame_fit import compose, fit_correction
+from roboracer_evaluation.map_accuracy import load_grid
 
 REPO = Path(__file__).resolve().parents[1]
 MAP = REPO / "third_party/GR-roboracer-data/tracks/Porto/Porto.yaml"

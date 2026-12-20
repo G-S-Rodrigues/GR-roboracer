@@ -60,8 +60,8 @@ import statistics
 import time
 from pathlib import Path
 
-from racing_test_keywords.report import write_report
-from racing_test_keywords.scenario_runner import (
+from roboracer_test_keywords.report import write_report
+from roboracer_test_keywords.scenario_runner import (
     REPOSITORY_ROOT,
     host_load_delta,
     read_host_load,

@@ -8,7 +8,7 @@ recreates the single-use sim container, runs this in `dev` and stops the sim.
 With no sim it FAILS within the frame wait, naming that command; it never
 skips.
 
-t = 0 is the first frame after `/racing_sim/reset` (gotcha 19). The run ends
+t = 0 is the first frame after `/roboracer_sim/reset` (gotcha 19). The run ends
 when metrics publishes (laps:=12) and the sim's own `lap_count` reaches 12.
 """
 
@@ -20,14 +20,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 from _porto_drive import SPAWN_MAP, SPAWN_TOL_M, SPAWN_TOL_RAD, drive_porto
-from racing_test_keywords.autodrive_live import (
+from roboracer_test_keywords.autodrive_live import (
     judge_stale_input,
     stale_input_timeout_s,
 )
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "ros_ws/src/racing_evaluation"))
-from racing_evaluation.qualification import score  # noqa: E402
+sys.path.insert(0, str(REPO / "ros_ws/src/roboracer_evaluation"))
+from roboracer_evaluation.qualification import score  # noqa: E402
 
 LAPS = 12
 BUDGET_S = 600.0
@@ -35,7 +35,7 @@ VEHICLE = "config/vehicles/autodrive_roboracer.yaml"
 LAUNCH = [
     "ros2",
     "launch",
-    "racing_bringup",
+    "roboracer_bringup",
     "sim_pure_pursuit.launch.py",
     "simulator:=autodrive",
     f"vehicle:={VEHICLE}",

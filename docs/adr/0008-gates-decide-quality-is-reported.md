@@ -64,7 +64,7 @@ ATE RMSE and maximum, availability, lap time, clearance, tracking error and map 
 and written by the test that measured them, to `log/reports/<ID>.json`. Each record carries the seed,
 scenario, implementation, code revision and host load. No test fails on a reported number. The
 measurement comments that justified the old bounds stay in the tests, as the baseline a report is read
-against. The helper is `tests/lib/racing_test_keywords/report.py` (`write_report`, and the catastrophic
+against. The helper is `tests/lib/roboracer_test_keywords/report.py` (`write_report`, and the catastrophic
 values in `CATASTROPHIC_BOUNDS`); `scripts/check.sh --ready` prints the reports a run wrote.
 
 ### 4. Regression tracking is nightly only, and never blocks

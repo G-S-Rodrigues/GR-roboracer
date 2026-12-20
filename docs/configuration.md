@@ -24,9 +24,9 @@ These are always launched and have no field. Nothing selects them.
 
 - `safety_supervisor` reads ground truth in simulation whatever the pose source, so a drifting
   estimate stops the car instead of fooling it.
-- `racing_metrics` and `racing_evaluation`. The evaluation (`localization_error`) scores the
+- `roboracer_metrics` and `roboracer_evaluation`. The evaluation (`localization_error`) scores the
   estimate against ground truth.
-- `racing_recording`, the support node and `robot_state_publisher`.
+- `roboracer_recording`, the support node and `robot_state_publisher`.
 
 ## Replaceable roles
 
@@ -61,7 +61,7 @@ value anchored to a pinned line) and its measurements are written only by
 `tools/autodrive_identify.py` (`identified.yaml`). Its speed, acceleration and steering-rate caps are
 the default's, and its laser mount is the true 0.2733 m, which matches its own description,
 `autodrive_roboracer.urdf` (the AutoDRIVE RoboRacer model, imported from AutoDRIVE's BSD-2 FBX at full
-resolution, about 47 MB). To look at it: `ros2 launch racing_vehicle_description display.launch.py vehicle:=config/vehicles/autodrive_roboracer.yaml`. The measured values (top speed not measured, braking
+resolution, about 47 MB). To look at it: `ros2 launch roboracer_vehicle_description display.launch.py vehicle:=config/vehicles/autodrive_roboracer.yaml`. The measured values (top speed not measured, braking
 depending on speed) are under [AutoDRIVE car identification](results.md#autodrive-car-identification).
 
 Its minimum-time dynamics file, `config/vehicles/autodrive_roboracer/tum_mintime.yaml`, is derived
@@ -113,11 +113,11 @@ env -u PYTHONPATH uv run --locked --script tools/autodrive_identify.py analyse \
 
 ## The AutoDRIVE simulator
 
-`simulator:=autodrive` (racing launch only) starts `racing_sim_autodrive_server` in place of the
+`simulator:=autodrive` (racing launch only) starts `roboracer_sim_autodrive_server` in place of the
 gym. It listens on a Socket.IO port that the AutoDRIVE simulator connects to once, so start the
 launch first. Its arguments:
 
-- `autodrive_bridge:=ours` (default) or `official`. `official` runs `racing_sim_autodrive_devkit`,
+- `autodrive_bridge:=ours` (default) or `official`. `official` runs `roboracer_sim_autodrive_devkit`,
   which talks to the devkit's own bridge (a ROS 2 Humble container) over DDS instead of listening for the
   simulator itself, so `autodrive_port` does not apply to it. The devkit must run on its own ROS domain,
   `autodrive_devkit_domain:=<n>` (an integer 0-101, required with `official`, and different from the
@@ -137,11 +137,11 @@ false), because AutoDRIVE publishes no clock. `seed` is accepted; a reset return
 
 - `laps:=<n>` (default `1`, every simulator) is how many laps end the run; `/scenario/metrics` then carries
   `laps_completed` and one `lap_times` entry per lap.
-- `/racing_sim/autodrive_counters` (`racing_interfaces/SimCounters`) carries the simulator's own lap and collision
+- `/roboracer_sim/autodrive_counters` (`roboracer_interfaces/SimCounters`) carries the simulator's own lap and collision
   counters. It is for debugging and cross-checks only (the league restricts these counters at race time), and no
   stack node reads it.
-- `/racing_sim/stamp_status` (`diagnostic_msgs/DiagnosticStatus`, latched: reliable, transient_local) carries the
-  server's `racing_sim: stamps` status. Published stamps never go backwards; `clamped_frames`, `step_backs` and
+- `/roboracer_sim/stamp_status` (`diagnostic_msgs/DiagnosticStatus`, latched: reliable, transient_local) carries the
+  server's `roboracer_sim: stamps` status. Published stamps never go backwards; `clamped_frames`, `step_backs` and
   `largest_behind_ms` say how often the host clock stepped back under them, and the level is WARN once any frame
   was clamped.
 
@@ -204,7 +204,7 @@ There are two ways to drive:
 
 - `drive:=window` (the default): nothing publishes `/drive`. Switch the simulator to **Manual** and
   drive from the AutoDRIVE window's arrow keys, which apply full throttle and steering in one step.
-- `drive:=teleop`: one more node, `racing_bringup_teleop`, publishes `/drive` at 50 Hz from the
+- `drive:=teleop`: one more node, `roboracer_bringup_teleop`, publishes `/drive` at 50 Hz from the
   `geometry_msgs/TwistStamped` messages on `/key_vel`, ramping speed and steering at the limits in
   `teleop_config`. Leave the simulator in **Autonomous**, and run `key_teleop` in a second shell
   with the same `ROS_DOMAIN_ID` as the launch, or the node hears no key:
@@ -225,7 +225,7 @@ There are two ways to drive:
 | `port` | `4567` | The port the AutoDRIVE server listens on. |
 | `visualization` | `rviz` | `rviz` opens RViz on `slam.rviz` (the map, the scan, the car, slam_toolbox's graph and MOLA's local map); `none` opens nothing. |
 | `drive` | `window` | `window`: nothing publishes `/drive`; drive from the AutoDRIVE window in Manual mode. `teleop`: publish `/drive` from `/key_vel` at limited rates, with the simulator in Autonomous mode and `key_teleop` in a second shell. |
-| `teleop_config` | `config/teleop/autodrive_keyboard.yaml` | `drive:=teleop` only: the limits (`max_speed` 1.5 m/s, `max_reverse_speed` 0.5 m/s, `acceleration` 0.8 m/s², `deceleration` 1.5 m/s², `max_steering_angle` 0.35 rad, `steering_rate` 1.0 rad/s, `input_timeout` 0.5 s, `max_step` 0.1 s, `rate_hz` 50). Every value is a float (`1.0`, not `1`). A speed, acceleration, steering angle or steering rate above the vehicle file's `racing_safety_supervisor` caps is refused at launch. |
+| `teleop_config` | `config/teleop/autodrive_keyboard.yaml` | `drive:=teleop` only: the limits (`max_speed` 1.5 m/s, `max_reverse_speed` 0.5 m/s, `acceleration` 0.8 m/s², `deceleration` 1.5 m/s², `max_steering_angle` 0.35 rad, `steering_rate` 1.0 rad/s, `input_timeout` 0.5 s, `max_step` 0.1 s, `rate_hz` 50). Every value is a float (`1.0`, not `1`). A speed, acceleration, steering angle or steering rate above the vehicle file's `roboracer_safety_supervisor` caps is refused at launch. |
 
 ## Mapping example
 
@@ -260,7 +260,7 @@ Today, from `/ws` inside the container after the Quick Start:
 # Mapping, supported entry point (headless; saves the map):
 ./scripts/map_track.sh config/scenarios/spielberg_survey.yaml log/maps/Spielberg
 # Mapping with RViz (does not save; the mapping guide covers saving):
-ros2 launch racing_bringup slam_toolbox_mapping.launch.py scenario:=config/scenarios/spielberg_survey.yaml seed:=42
+ros2 launch roboracer_bringup slam_toolbox_mapping.launch.py scenario:=config/scenarios/spielberg_survey.yaml seed:=42
 ```
 
 The committed survey map is `third_party/GR-roboracer-data/tracks/Spielberg/maps/slam_toolbox/res_0050/Spielberg`, and overwriting it
@@ -296,15 +296,15 @@ This is amcl closed loop, the demonstration configuration. Today, from `/ws`:
 
 ```bash
 # Ground truth (the reference stack):
-ros2 launch racing_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=ground_truth seed:=42
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=ground_truth seed:=42
 # slam_toolbox, open loop:
-ros2 launch racing_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=slam_toolbox drive_on_estimate:=false seed:=42
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=slam_toolbox drive_on_estimate:=false seed:=42
 # amcl, closed loop:
-ros2 launch racing_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=amcl drive_on_estimate:=true seed:=42
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=amcl drive_on_estimate:=true seed:=42
 # The minimum-curvature line at its own speed, on ground truth:
-ros2 launch racing_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mincurv_iqp speed_source:=trajectory seed:=42
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mincurv_iqp speed_source:=trajectory seed:=42
 # The minimum-time line, same stack:
-ros2 launch racing_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime speed_source:=trajectory seed:=42
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime speed_source:=trajectory seed:=42
 ```
 
 `contract_test.yaml` is the analytic circle. Never use it to judge localization: every point on it
@@ -324,7 +324,7 @@ looks the same to a scan matcher.
 | `stack.planner` | `planner:=` | `track_centerline` (default) or `optimized_raceline`; anything else is an error. |
 | `stack.raceline_optimizer` | `raceline_optimizer:=` | `tum_mincurv_iqp` (default) or `tum_mintime`; used only under `optimized_raceline`, but validated always. |
 | `stack.controller` | none | One implementation today, always launched. |
-| `stack.speed_source` | `speed_source:=` | Also settable in the vehicle file's `racing_controller_baseline` block; a given argument wins. |
+| `stack.speed_source` | `speed_source:=` | Also settable in the vehicle file's `roboracer_controller_baseline` block; a given argument wins. |
 | `runtime.seed` | `seed:=` | `map_track.sh` forces `42`. |
 | `runtime.time_scale` | `time_scale:=` | `map_track.sh` passes none, so it runs at the default `1.0`. |
 | `runtime.slam_toolbox_config` | `slam_toolbox_config:=` | Empty by default: the scenario's `num_beams` picks the file. `slam_toolbox` only; an error with any other pose source. On `slam_toolbox_mapping.launch.py` it is the mapper's own parameter file (default `config/localization/slam_toolbox_survey.yaml`); the driving stack it starts gets an empty one and runs `ground_truth`. With `simulator:=autodrive` the mapper runs on wall time. |

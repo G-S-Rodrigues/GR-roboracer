@@ -61,7 +61,7 @@ This supersedes the layout bullets above (left in place as history). The data re
 
 `map_directory` in a scenario is now the tracks root, because the gym and the launch find the ground truth as
 `<map_directory>/<Map>/<Map>.yaml`; it could not live in a `ground_truth/` folder under that rule. The
-launch's raceline lookup is by the record's `vehicle_version` (`racing_bringup.track_data`), not by path: two
+launch's raceline lookup is by the record's `vehicle_version` (`roboracer_bringup.track_data`), not by path: two
 sets for one version is an error until a launch argument chooses between them. The five committed records
 were regenerated in place after their commands reproduced their CSVs byte for byte (Step 0 of the D2 plan), so
 they carry current code blobs and the rule above ("regenerate first") holds; the `.csv` files did not change.

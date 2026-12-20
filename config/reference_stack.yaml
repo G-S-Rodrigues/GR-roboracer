@@ -4,7 +4,7 @@
 # replaceable role. Changing an entry re-points every future test, so it is a
 # reviewed decision, not a convenience.
 #
-# racing_bringup/launch/sim_pure_pursuit.launch.py composes it; BRINGUP-1030
+# roboracer_bringup/launch/sim_pure_pursuit.launch.py composes it; BRINGUP-1030
 # fails if the two disagree. Adding an implementation adds a launch-time
 # choice beside the default below; it never deletes the default.
 #
@@ -66,10 +66,10 @@ neutral_paths:
 roles:
   simulator:
     implementation: f1tenth_gym_jax
-    package: racing_sim_gym_jax
+    package: roboracer_sim_gym_jax
     paths:
-      - ros_ws/src/racing_sim_gym_jax/*
-      - ros_ws/src/racing_sim_adapter/*
+      - ros_ws/src/roboracer_sim_gym_jax/*
+      - ros_ws/src/roboracer_sim_adapter/*
     verified_by: [SIM-3030, SIM-3040, SIM-3050, SIM-3090, SIM-3100, ACC-4010]
     # Selected by `simulator:=autodrive` on sim_pure_pursuit.launch.py; listed,
     # not ranked (ADR 0005). Verified once, inside this stack, against ground
@@ -79,12 +79,12 @@ roles:
     # 8, D2): the live gate is parts 9/10's.
     alternatives:
       - implementation: autodrive
-        package: racing_sim_autodrive
+        package: roboracer_sim_autodrive
         # The edition and its image digests: CHECK-1610..1630 guard the file.
         images: config/autodrive/simulator.yaml
         paths:
-          - ros_ws/src/racing_sim_autodrive/*
-          - ros_ws/src/racing_sim_adapter/*
+          - ros_ws/src/roboracer_sim_autodrive/*
+          - ros_ws/src/roboracer_sim_adapter/*
           - config/autodrive/*
           - config/vehicles/autodrive_roboracer.yaml
           - config/vehicles/autodrive_roboracer/*
@@ -105,10 +105,10 @@ roles:
     # Exact simulator pose. The support node owns map -> odom for it,
     # composing dead reckoning back to the truth.
     implementation: ground_truth
-    package: racing_bringup
+    package: roboracer_bringup
     topic: /ground_truth/odom
     paths:
-      - ros_ws/src/racing_bringup/*
+      - ros_ws/src/roboracer_bringup/*
     verified_by: [SIM-3040, SIM-3060, SIM-3090, ACC-4010]
     # The other implementations of this role, each selected by
     # `pose_source:=<implementation>` on sim_pure_pursuit.launch.py and
@@ -121,21 +121,21 @@ roles:
         package: slam_toolbox
         # Maps online with no prior map; `map` is where it starts (D7).
         paths:
-          - ros_ws/src/racing_bringup/racing_bringup/estimators.py
-          - ros_ws/src/racing_bringup/launch/slam_toolbox_mapping.launch.py
-          - ros_ws/src/racing_bringup/launch/slam.launch.py
-          - ros_ws/src/racing_bringup/racing_bringup/slam.py
-          - ros_ws/src/racing_bringup/racing_bringup/autodrive.py
-          - ros_ws/src/racing_bringup/racing_bringup/visualization.py
-          - ros_ws/src/racing_bringup/racing_bringup/drive.py
-          - ros_ws/src/racing_bringup/racing_bringup/teleop.py
-          - ros_ws/src/racing_bringup/racing_bringup/teleop_node.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/estimators.py
+          - ros_ws/src/roboracer_bringup/launch/slam_toolbox_mapping.launch.py
+          - ros_ws/src/roboracer_bringup/launch/slam.launch.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/slam.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/autodrive.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/visualization.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/drive.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/teleop.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/teleop_node.py
           - config/teleop/*
-          - ros_ws/src/racing_vehicle_description/rviz/slam.rviz
+          - ros_ws/src/roboracer_vehicle_description/rviz/slam.rviz
           - config/localization/slam_toolbox_*.yaml
-          - ros_ws/src/racing_sim_gym_jax/*
-          - ros_ws/src/racing_sim_adapter/*
-          - ros_ws/src/racing_evaluation/*
+          - ros_ws/src/roboracer_sim_gym_jax/*
+          - ros_ws/src/roboracer_sim_adapter/*
+          - ros_ws/src/roboracer_evaluation/*
         verified_by: [SIM-3070, SIM-3550, ACC-4030]
       - implementation: amcl
         package: nav2_amcl
@@ -143,11 +143,11 @@ roles:
         # tracks/<Map>/maps/slam_toolbox/res_0050/ in the data submodule (a
         # bump is whole tree, ADR 0009), served by nav2_map_server.
         paths:
-          - ros_ws/src/racing_bringup/racing_bringup/estimators.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/estimators.py
           - config/localization/amcl.yaml
-          - ros_ws/src/racing_sim_gym_jax/*
-          - ros_ws/src/racing_sim_adapter/*
-          - ros_ws/src/racing_evaluation/*
+          - ros_ws/src/roboracer_sim_gym_jax/*
+          - ros_ws/src/roboracer_sim_adapter/*
+          - ros_ws/src/roboracer_evaluation/*
         verified_by: [SIM-3080, ACC-4030, ACC-4040]
       - implementation: mola
         package: mola_lidar_odometry
@@ -157,60 +157,60 @@ roles:
         # _grid land in the data submodule, tracks/<Map>/maps/mola/, with
         # provenance (owner ruling 2026-10-25; a bump is whole tree, ADR 0009).
         paths:
-          - ros_ws/src/racing_bringup/racing_bringup/estimators.py
-          - ros_ws/src/racing_bringup/racing_bringup/support_node.py  # BRINGUP-2500 hold
-          - ros_ws/src/racing_bringup/launch/mola_mapping.launch.py
-          - ros_ws/src/racing_bringup/launch/slam.launch.py
-          - ros_ws/src/racing_bringup/racing_bringup/slam.py
-          - ros_ws/src/racing_bringup/racing_bringup/autodrive.py
-          - ros_ws/src/racing_bringup/racing_bringup/visualization.py
-          - ros_ws/src/racing_bringup/racing_bringup/drive.py
-          - ros_ws/src/racing_bringup/racing_bringup/teleop.py
-          - ros_ws/src/racing_bringup/racing_bringup/teleop_node.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/estimators.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/support_node.py  # BRINGUP-2500 hold
+          - ros_ws/src/roboracer_bringup/launch/mola_mapping.launch.py
+          - ros_ws/src/roboracer_bringup/launch/slam.launch.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/slam.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/autodrive.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/visualization.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/drive.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/teleop.py
+          - ros_ws/src/roboracer_bringup/roboracer_bringup/teleop_node.py
           - config/teleop/*
-          - ros_ws/src/racing_vehicle_description/rviz/slam.rviz
+          - ros_ws/src/roboracer_vehicle_description/rviz/slam.rviz
           - config/localization/mola_*.yaml
           - scripts/mola_map_track.sh
-          - ros_ws/src/racing_sim_gym_jax/*
-          - ros_ws/src/racing_sim_adapter/*
-          - ros_ws/src/racing_evaluation/*
+          - ros_ws/src/roboracer_sim_gym_jax/*
+          - ros_ws/src/roboracer_sim_adapter/*
+          - ros_ws/src/roboracer_evaluation/*
         verified_by: [SIM-3510, SIM-3530, ACC-4510]
   planner:
     # The scenario's centerline, published on /trajectory; renamed from
     # track_raceline 2026-10-21, owner ruling 2026-10-11, behaviour unchanged.
     implementation: track_centerline
-    package: racing_bringup
+    package: roboracer_bringup
     paths:
-      - ros_ws/src/racing_bringup/*
+      - ros_ws/src/roboracer_bringup/*
     verified_by: [SIM-3040, SIM-3090, ACC-4010]
     # Selected by `planner:=optimized_raceline` on sim_pure_pursuit.launch.py;
     # listed, not ranked (ADR 0005).
     alternatives:
       - implementation: optimized_raceline
-        package: racing_bringup
+        package: roboracer_bringup
         # The committed raceline in the data submodule,
         # tracks/<Map>/racelines/<raceline_optimizer>/<limit set>/raceline.csv,
         # chosen by the vehicle's version and selected by
         # planner:=optimized_raceline (a bump is whole tree, ADR 0009).
         paths:
-          - ros_ws/src/racing_bringup/*
-          - ros_ws/src/racing_controller_baseline/*  # speed_source: trajectory
+          - ros_ws/src/roboracer_bringup/*
+          - ros_ws/src/roboracer_controller_baseline/*  # speed_source: trajectory
         # ACC-4040's raceline case (the line driven on amcl's estimate)
         # carries only this planner tag, so an amcl-only change runs the
         # centerline case and the nightly runs both (ADR 0005).
         verified_by: [SIM-3110, SIM-3120, ACC-4040]
   controller:
     implementation: pure_pursuit
-    package: racing_controller_baseline
+    package: roboracer_controller_baseline
     paths:
-      - ros_ws/src/racing_controller_baseline/*
+      - ros_ws/src/roboracer_controller_baseline/*
     verified_by:
       [SIM-3030, SIM-3040, SIM-3050, SIM-3090, ACC-4010, ACC-4020, ACC-4040]
   safety:
     implementation: safety_supervisor
-    package: racing_safety_supervisor
+    package: roboracer_safety_supervisor
     paths:
-      - ros_ws/src/racing_safety_supervisor/*
+      - ros_ws/src/roboracer_safety_supervisor/*
     verified_by:
       - SIM-3010
       - SIM-3030
@@ -222,7 +222,7 @@ roles:
       - ACC-4040
   evaluation:
     implementation: localization_error
-    package: racing_evaluation
+    package: roboracer_evaluation
     paths:
-      - ros_ws/src/racing_evaluation/*
+      - ros_ws/src/roboracer_evaluation/*
     verified_by: [SIM-3060, SIM-3100]

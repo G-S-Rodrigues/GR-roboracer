@@ -63,7 +63,7 @@ case "$mode" in
         local status=$?
         echo "==> reports"
         PYTHONPATH="tests/lib${PYTHONPATH:+:$PYTHONPATH}" python3 -m \
-            racing_test_keywords.report --print log/reports \
+            roboracer_test_keywords.report --print log/reports \
             --since "$report_since" || true
         exit "$status"
     }
@@ -150,7 +150,7 @@ colcon build \
 # Source the overlay only after the build that produced it. Sourcing it before
 # made every plain-python3 step below (sim/tests, the system tests) depend on an
 # install/ left over from some earlier build: on a fresh checkout there is none,
-# and racing_common's Python module was never importable.
+# and roboracer_common's Python module was never importable.
 set +u
 source "$repo_root/install/setup.bash"
 set -u

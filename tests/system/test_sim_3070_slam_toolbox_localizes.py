@@ -1,7 +1,7 @@
 """SIM-3070: `pose_source:=slam_toolbox` — slam_toolbox owns `map -> odom`
 for a real Spielberg lap, and the pose it puts under the stack stays
 inside the catastrophic bounds (ADR 0008), scored live by
-racing_evaluation and again offline by `scripts/compare_localization.py`.
+roboracer_evaluation and again offline by `scripts/compare_localization.py`.
 How well it tracks is reported (`log/reports/SIM-3070.json`), not asserted.
 
 What this does *not* claim is that the estimate is good. Karto's scan
@@ -21,12 +21,12 @@ test would pass on it while measuring nothing (repo-gotchas #18).
 
 from pathlib import Path
 
-from racing_test_keywords.report import (
+from roboracer_test_keywords.report import (
     catastrophic,
     catastrophic_violations,
     write_report,
 )
-from racing_test_keywords.scenario_runner import run_scenario
+from roboracer_test_keywords.scenario_runner import run_scenario
 
 from scripts.compare_localization import (
     compare_localization,

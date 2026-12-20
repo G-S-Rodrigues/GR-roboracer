@@ -110,8 +110,8 @@ TRIGGER_PATHS: dict[str, tuple[str, ...]] = {
     # the runner's own edits run once, so a harness change cannot bit-rot
     "scripts/benchmark_runs.py": ROLE_ORDER,
     # what the runner imports to find the survey map and the raceline
-    "ros_ws/src/racing_bringup/racing_bringup/track_data.py": ROLE_ORDER,
-    "ros_ws/src/racing_bringup/racing_bringup/scenario_parameters.py": (
+    "ros_ws/src/roboracer_bringup/roboracer_bringup/track_data.py": ROLE_ORDER,
+    "ros_ws/src/roboracer_bringup/roboracer_bringup/scenario_parameters.py": (
         ROLE_ORDER
     ),
 }
@@ -268,7 +268,7 @@ def plan_matrix(args: argparse.Namespace) -> Matrix:
 
 def _host_load() -> dict:
     try:
-        from racing_test_keywords.scenario_runner import (  # noqa: PLC0415
+        from roboracer_test_keywords.scenario_runner import (  # noqa: PLC0415
             read_host_load,
         )
 
@@ -278,7 +278,7 @@ def _host_load() -> dict:
 
 
 def _revision() -> str:
-    from racing_test_keywords import report  # noqa: PLC0415
+    from roboracer_test_keywords import report  # noqa: PLC0415
 
     return report.revision()
 

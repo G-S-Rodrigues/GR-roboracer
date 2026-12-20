@@ -17,19 +17,19 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tests" / "lib") not in sys.path:
     sys.path.insert(0, str(ROOT / "tests" / "lib"))
 
-from racing_test_keywords import autodrive_live  # noqa: E402
+from roboracer_test_keywords import autodrive_live  # noqa: E402
 
 JUDGES = ("judge_stale_input", "_judge_stale_input")
 
 
 def test_check_2490_one_stale_input_timeout_reader(tmp_path) -> None:
     """CHECK-2490: (a) `stale_input_timeout_s` returns a vehicle file's
-    `racing_safety_supervisor` timeout in seconds, from an absolute path or
+    `roboracer_safety_supervisor` timeout in seconds, from an absolute path or
     one relative to the repository; (b) no live AutoDRIVE test defines its own
     reader, or passes a judge a numeric literal as the timeout."""
     vehicle = tmp_path / "vehicle.yaml"
     vehicle.write_text(
-        "racing_safety_supervisor:\n"
+        "roboracer_safety_supervisor:\n"
         "  ros__parameters:\n"
         "    stale_input_timeout_ms: 150\n"
     )

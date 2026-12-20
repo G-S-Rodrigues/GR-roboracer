@@ -7,7 +7,7 @@ cd /ws && source /ws/setup.sh
 set +e
 NAME=$1; D=$2; shift 2; [ "$1" = -- ] && shift
 [ "$#" -gt 0 ] || { echo "no launch command"; exit 2; }
-PAT='install/racing_|ros2 launch|rviz2|ffmpeg|grab_rviz|lib/slam_toolbox/|lib/nav2_|lib/mola_launcher|racing_mola_map_alignment|robot_state_publisher'
+PAT='install/roboracer_|ros2 launch|rviz2|ffmpeg|grab_rviz|lib/slam_toolbox/|lib/nav2_|lib/mola_launcher|roboracer_mola_map_alignment|robot_state_publisher'
 # This script's argv holds the launch command, so it, its forks (same argv)
 # and its callers match $PAT: drop them by PID chain and by argv. ANC and SELF
 # reach awk through its environment; as awk -v arguments they would put the
@@ -44,13 +44,13 @@ setsid nice -n 5 ffmpeg -hide_banner -loglevel warning -f rawvideo \
 FF=$!
 timeout 900 ros2 topic echo --once --qos-durability transient_local \
   --qos-reliability reliable /scenario/metrics \
-  racing_interfaces/msg/ScenarioMetrics > "$D/$NAME-metrics.txt" 2>&1
+  roboracer_interfaces/msg/ScenarioMetrics > "$D/$NAME-metrics.txt" 2>&1
 sleep 3
 kill -TERM $GRAB; sleep 1; exec 3>&-
 wait $FF
 kill -INT $CLK
 kill -INT -- -$LPID 2>/dev/null; sleep 10
-pkill -f install/racing_; pkill -f lib/slam_toolbox/; pkill -f lib/nav2_; pkill -f lib/mola_launcher; pkill -f racing_mola_map_alignment; pkill -f mola-cli
+pkill -f install/roboracer_; pkill -f lib/slam_toolbox/; pkill -f lib/nav2_; pkill -f lib/mola_launcher; pkill -f roboracer_mola_map_alignment; pkill -f mola-cli
 pkill -f robot_state_publisher; pkill -f rviz2; sleep 3
 if [ -n "$(left)" ]; then echo "SURVIVORS:"; left; left | awk '{print $1}' | xargs -r kill -9; sleep 1; fi
 rm -f "$D/$NAME.fifo"

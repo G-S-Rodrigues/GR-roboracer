@@ -20,7 +20,7 @@ slam_toolbox can build a map from a drive it has to localize itself.
 From `/ws`, with RViz on (the default):
 
 ```bash
-ros2 launch racing_bringup slam_toolbox_mapping.launch.py scenario:=config/scenarios/spielberg_survey.yaml seed:=42
+ros2 launch roboracer_bringup slam_toolbox_mapping.launch.py scenario:=config/scenarios/spielberg_survey.yaml seed:=42
 ```
 
 RViz's `Map` display shows `/map`, which the mapper republishes every 5 s, next to the scan, the car
@@ -28,7 +28,7 @@ and the track. Let the car complete one lap. To confirm the lap finished, echo t
 metrics from a second shell (see the next section for how to open one):
 
 ```bash
-ros2 topic echo --once --qos-durability transient_local --qos-reliability reliable /scenario/metrics racing_interfaces/msg/ScenarioMetrics
+ros2 topic echo --once --qos-durability transient_local --qos-reliability reliable /scenario/metrics roboracer_interfaces/msg/ScenarioMetrics
 ```
 
 The output includes `lap_completed: true` once the lap is done.
@@ -103,7 +103,7 @@ pipeline beside it. MOLA reads only `/scan` and `/odom`, never ground truth. The
 
 - `Spielberg.mm`, MOLA's native map, which `pose_source:=mola` localizes on;
 - `Spielberg_grid.png` and `Spielberg_grid.yaml`, an occupancy grid in the world frame, in the
-  `map_server` format that `amcl`, the raceline extractor and `racing_evaluation` read unchanged;
+  `map_server` format that `amcl`, the raceline extractor and `roboracer_evaluation` read unchanged;
 - `Spielberg.yaml`, the provenance: the command, seed, tool versions, file hashes and `T_map_mola`.
 
 `T_map_mola` is the car's ground-truth pose when MOLA processed its first scan. It places the map in
@@ -112,7 +112,7 @@ there `T` is the identity and the map stays in MOLA's own frame. Loop closure is
 closure was tried and did not change the map (part 10).
 
 To watch it in RViz, start the stack in one shell with `start_held:=true`, run
-`ros2 launch racing_bringup mola_mapping.launch.py simplemap_output:=/tmp/lap.simplemap` in
+`ros2 launch roboracer_bringup mola_mapping.launch.py simplemap_output:=/tmp/lap.simplemap` in
 another, then call the simulator's `~/reset`. Its arguments are in
 [Configuration](../configuration.md#mola-mapping-launch).
 

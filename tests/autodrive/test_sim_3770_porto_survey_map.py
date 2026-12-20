@@ -22,13 +22,13 @@ import subprocess
 from pathlib import Path
 
 from _porto_drive import SPAWN_MAP, SPAWN_TOL_M, SPAWN_TOL_RAD, drive_porto
-from racing_bringup.simulators import sim_time_for
-from racing_evaluation.map_accuracy import (
+from roboracer_bringup.simulators import sim_time_for
+from roboracer_evaluation.map_accuracy import (
     load_grid,
     map_to_wall,
     scenario_truth_grid,
 )
-from racing_test_keywords.autodrive_live import (
+from roboracer_test_keywords.autodrive_live import (
     judge_stale_input,
     stale_input_timeout_s,
 )
@@ -44,7 +44,7 @@ VEHICLE = "config/vehicles/autodrive_roboracer.yaml"
 LAUNCH = [
     "ros2",
     "launch",
-    "racing_bringup",
+    "roboracer_bringup",
     "slam_toolbox_mapping.launch.py",
     "simulator:=autodrive",
     f"vehicle:={VEHICLE}",

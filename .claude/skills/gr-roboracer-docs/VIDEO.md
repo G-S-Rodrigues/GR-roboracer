@@ -67,7 +67,7 @@ volumes. Cross-container DDS on that network works (probed with a `ros2 topic pu
 `ros2 topic echo` in yours).
 
 **Done when** `ffmpeg -version` succeeds in your container, the other sessions have acknowledged
-and `ps` in your container shows no `install/racing_`, `ros2 launch`, `rviz2` or `ffmpeg` process.
+and `ps` in your container shows no `install/roboracer_`, `ros2 launch`, `rviz2` or `ffmpeg` process.
 
 ## 1. Record
 
@@ -95,12 +95,12 @@ place of the launch:
 1. Make a `.scratch/` worktree at `main`'s merge commit and build it in `dev` too (gotchas 20, 33);
    the script's documented `--workdir /ws/.scratch/<worktree>` runs the stack on it. `/ws` itself is
    whatever branch the main checkout is on.
-2. Copy `racing_vehicle_description/rviz/sim_pure_pursuit.rviz` (the launch's own config) into
-   `/ws/log/<name>/`. A path containing `install/racing_` makes `record.sh`'s cleanup `pkill -f`
+2. Copy `roboracer_vehicle_description/rviz/sim_pure_pursuit.rviz` (the launch's own config) into
+   `/ws/log/<name>/`. A path containing `install/roboracer_` makes `record.sh`'s cleanup `pkill -f`
    kill `record.sh` itself: seen 2026-11-10, after ffmpeg had closed (the MP4 was whole), but
    before the leftover check ran.
 3. In your container, log the sim's lap clock, which stands in for `/clock`:
-   `ros2 topic echo --csv /racing_sim/autodrive_counters racing_interfaces/msg/SimCounters >
+   `ros2 topic echo --csv /roboracer_sim/autodrive_counters roboracer_interfaces/msg/SimCounters >
    /ws/log/<name>/counters.csv` (columns: stamp sec, nanosec, frame, `lap_count`, `lap_time`,
    `last_lap_time`, `best_lap_time`, `collisions`; the stamp is wall time).
 4. Start `record.sh <name> /ws/log/<name> -- rviz2 -d /ws/log/<name>/sim_pure_pursuit.rviz`, wait

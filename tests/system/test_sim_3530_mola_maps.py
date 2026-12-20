@@ -29,12 +29,12 @@ from pathlib import Path
 
 import pytest
 import yaml
-from racing_evaluation.map_accuracy import (
+from roboracer_evaluation.map_accuracy import (
     load_grid,
     map_to_wall,
     scenario_truth_grid,
 )
-from racing_test_keywords.report import catastrophic_violations, write_report
+from roboracer_test_keywords.report import catastrophic_violations, write_report
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 SCENARIO = REPOSITORY_ROOT / "config/scenarios/spielberg_1080.yaml"
@@ -53,8 +53,8 @@ TIMEOUT_SECONDS = 900.0
 
 # The old bounds below are kept as the baseline a report is read against
 # (ADR 0008); no assert reads them. The asserts are the catastrophic bounds in
-# `racing_test_keywords.report`. How each was set: each bound is the worst lap
-# x 1.25 rounded up to 1 cm; the cell floor is the minimum x 0.8. The bounds
+# `roboracer_test_keywords.report`. How each was set: each bound is the worst
+# lap x 1.25 rounded up to 1 cm; the cell floor is the minimum x 0.8. The bounds
 # were first set on five laps of the baseline mapping pipeline (p95 0.518-
 # 0.988 m: 1.24 / 0.54 / 0.10 / 34 500). Part 2 then changed the mapping
 # pipeline (icp_prior_weight 50, which makes seed 7 close and halves its

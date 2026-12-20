@@ -3,7 +3,7 @@ recorded AutoDRIVE stream through the official-bridge path, with every node on
 wall time and no stale-input latch (#44 part 9).
 
 SIM-3610's twin for front end B. The devkit and the Unity sim are not in CI,
-so `racing_sim_autodrive.devkit_standin` stands in for the devkit: it
+so `roboracer_sim_autodrive.devkit_standin` stands in for the devkit: it
 publishes the recorded frames on the devkit's 13 topics and applies the
 latched commands to its replies, on the devkit's own ROS domain (S+1, S-1 if
 S+1 > 101). The launch is the real one; `autodrive_devkit_domain` names that
@@ -20,7 +20,7 @@ would reach a neighbouring worker whose stack runs on S+1; SIMAD-2250 and
 SIM-3720 cover the `/tf` isolation. It also refuses to run if the derived
 domain is `AUTODRIVE_ROS_DOMAIN_ID`, the live devkit's.
 
-No `/racing_sim/reset` is called: t=0 here is the first replayed frame.
+No `/roboracer_sim/reset` is called: t=0 here is the first replayed frame.
 """
 
 import contextlib
@@ -34,29 +34,31 @@ from pathlib import Path
 
 import rclpy
 from nav_msgs.msg import Odometry
-from racing_test_keywords.autodrive_live import stale_input_timeout_s
-from racing_test_keywords.ros_helpers import (
+from rclpy.qos import qos_profile_sensor_data
+from roboracer_test_keywords.autodrive_live import stale_input_timeout_s
+from roboracer_test_keywords.ros_helpers import (
     ensure_rclpy_initialized,
     reset_rclpy,
     wait_for_endpoints,
     wait_for_node,
 )
-from racing_test_keywords.scenario_runner import (
+from roboracer_test_keywords.scenario_runner import (
     PARTICIPANT_NODES,
     _HangObserver,
     read_host_load,
 )
-from rclpy.qos import qos_profile_sensor_data
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 # The slice the conformance replay loops (7.1): one definition of where the
 # fixture starts driving.
-sys.path.append(str(REPOSITORY_ROOT / "ros_ws/src/racing_sim_autodrive/test"))
+sys.path.append(
+    str(REPOSITORY_ROOT / "ros_ws/src/roboracer_sim_autodrive/test")
+)
 from _replay_loop import PORTO_DRIVING_LOOP  # noqa: E402
 
 FIXTURE = (
     REPOSITORY_ROOT
-    / "ros_ws/src/racing_sim_autodrive/test/fixtures/porto_stream.jsonl.gz"
+    / "ros_ws/src/roboracer_sim_autodrive/test/fixtures/porto_stream.jsonl.gz"
 )
 START_FRAME = PORTO_DRIVING_LOOP[0]  # the fixture drives 132..337 (7.1)
 LAST_FRAME = 324  # COMMAND_LIMIT latches ~frame 331 on the recorded crash
@@ -73,7 +75,7 @@ DEVKIT_DOMAIN = (
 LAUNCH = [
     "ros2",
     "launch",
-    "racing_bringup",
+    "roboracer_bringup",
     "sim_pure_pursuit.launch.py",
     "simulator:=autodrive",
     "autodrive_bridge:=official",
@@ -185,7 +187,7 @@ def test_sim_3620_official_bridge_launch_runs_on_wall_time_without_a_latch(
             )
         wait_for_endpoints(
             node,
-            "racing_sim",
+            "roboracer_sim",
             {"/odom", "/ground_truth/odom", "/scan"},
             "publisher",
             max(deadline - time.monotonic(), 1.0),
@@ -206,7 +208,7 @@ def test_sim_3620_official_bridge_launch_runs_on_wall_time_without_a_latch(
             [
                 sys.executable,
                 "-m",
-                "racing_sim_autodrive.devkit_standin",
+                "roboracer_sim_autodrive.devkit_standin",
                 "--fixture",
                 str(FIXTURE),
                 "--no-tf",
@@ -268,6 +270,6 @@ def test_sim_3620_official_bridge_launch_runs_on_wall_time_without_a_latch(
     errors = [
         line
         for line in log_text.splitlines()
-        if "racing_sim_autodrive_devkit" in line and "[ERROR]" in line
+        if "roboracer_sim_autodrive_devkit" in line and "[ERROR]" in line
     ]
     assert errors == [], errors

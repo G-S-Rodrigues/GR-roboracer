@@ -26,9 +26,9 @@ environment:
 parameters:
   num_beams: 1080
   fov: 4.712389
-# Seeded noise on /scan and /odom (racing_sim_gym_jax/noise.py). The exact
+# Seeded noise on /scan and /odom (roboracer_sim_gym_jax/noise.py). The exact
 # values stay on /ground_truth/scan and /ground_truth/odom, which is what
-# racing_metrics, the supervisor and racing_evaluation read. Sized from the
+# roboracer_metrics, the supervisor and roboracer_evaluation read. Sized from the
 # reference car's parts; nothing here has been measured on hardware.
 noise:
   scan:
@@ -56,7 +56,7 @@ noise:
     # The half-circle check's repeatability, as a random walk over pi rad:
     # 1.4% * pi / sqrt(pi) ~= 0.0248 rad per sqrt(rad).
     yaw_noise_density: 0.0248
-# The identity racing_metrics and racing_recording report for a run of this
+# The identity roboracer_metrics and roboracer_recording report for a run of this
 # scenario; tests/golden/spielberg_baseline.json carries the same pair.
 metrics:
   scenario_id: spielberg_1080

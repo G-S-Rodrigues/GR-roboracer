@@ -13,7 +13,7 @@ The full graph, with RViz. Run it from `/ws` inside the container, after the bui
 ```bash
 cd /ws
 source /ws/setup.sh
-ros2 launch racing_bringup sim_pure_pursuit.launch.py seed:=42
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py seed:=42
 ```
 
 The AutoDRIVE simulator's Porto track (in development: the launch is tested against a recorded stream,
@@ -21,7 +21,7 @@ not yet against the live simulator). The server listens first and the simulator 
 see [Configuration](configuration.md#the-autodrive-simulator) for the arguments and refusals:
 
 ```bash
-ros2 launch racing_bringup sim_pure_pursuit.launch.py simulator:=autodrive \
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py simulator:=autodrive \
   vehicle:=config/vehicles/autodrive_roboracer.yaml scenario:=config/scenarios/porto.yaml \
   use_rviz:=false
 ```
@@ -37,7 +37,7 @@ container on its own ROS domain first, then the launch on another:
 ```bash
 AUTODRIVE_ROS_DOMAIN_ID=64 docker compose -f docker/docker-compose.yaml --profile autodrive \
   up -d --no-deps autodrive-devkit
-ROS_DOMAIN_ID=62 ros2 launch racing_bringup sim_pure_pursuit.launch.py simulator:=autodrive \
+ROS_DOMAIN_ID=62 ros2 launch roboracer_bringup sim_pure_pursuit.launch.py simulator:=autodrive \
   autodrive_bridge:=official autodrive_devkit_domain:=64 \
   vehicle:=config/vehicles/autodrive_roboracer.yaml scenario:=config/scenarios/porto.yaml use_rviz:=false
 ```
@@ -64,7 +64,7 @@ to `.scratch-out/autodrive_fast_lap/`.
 The minimum-curvature line from `third_party/GR-roboracer-data/tracks/<Map>/racelines/<optimizer>/<limit set>/`, raced at its own speed:
 
 ```bash
-ros2 launch racing_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mincurv_iqp speed_source:=trajectory
+ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mincurv_iqp speed_source:=trajectory
 ```
 
 In RViz, `base_link` is the car's centre of gravity at height h; `rear_axle` is its TF child, lr behind,

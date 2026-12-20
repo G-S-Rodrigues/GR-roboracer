@@ -12,7 +12,7 @@ and checks that /map matches it. It stays in the foreground until either
 child exits. Exit codes: 2 a map file is missing, 3 /map already has a
 publisher (or the pose source publishes its own), 4 /map does not match.
 
-Needs the sourced ROS overlay (it imports racing_* packages and rclpy).
+Needs the sourced ROS overlay (it imports roboracer_* packages and rclpy).
 """
 
 from __future__ import annotations
@@ -44,14 +44,14 @@ def map_yaml(scenario, pose_source):
         raise Refused(
             f"pose_source {pose_source} publish /map itself; start nothing"
         )
-    from racing_sim_gym_jax.scenario import load_scenario
+    from roboracer_sim_gym_jax.scenario import load_scenario
 
     loaded = load_scenario(Path(scenario))
     base = loaded.map_directory / loaded.map_name
     if pose_source == "ground_truth":
         yaml_path = base / f"{loaded.map_name}.yaml"
     elif pose_source == "mola":
-        from racing_bringup import track_data
+        from roboracer_bringup import track_data
 
         track_data.mola_files(base)  # raises FileNotFoundError, naming it
         yaml_path = base / "maps" / "mola" / f"{loaded.map_name}_grid.yaml"
@@ -104,7 +104,7 @@ def refusal(publishers):
 
 def grid_matches(msg, yaml_path):
     """(True, "") when `msg` is the grid of `yaml_path`, else (False, why)."""
-    from racing_evaluation.map_accuracy import load_grid
+    from roboracer_evaluation.map_accuracy import load_grid
 
     grid = load_grid(Path(yaml_path))
     rows, cols = grid.occupied.shape

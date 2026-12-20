@@ -1,4 +1,4 @@
-"""Make the racing_test_keywords library importable without installing it.
+"""Make the roboracer_test_keywords library importable without installing it.
 
 It is a plain PYTHONPATH package, not an ament package — it needs no ROS
 build step of its own, only the ROS overlay `scripts/check.sh` already

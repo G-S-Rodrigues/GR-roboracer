@@ -30,7 +30,6 @@ import pytest
 import rclpy
 from ackermann_msgs.msg import AckermannDriveStamped
 from nav_msgs.msg import Odometry
-from racing_interfaces.msg import TrackRelativeState
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.qos import (
     DurabilityPolicy,
@@ -38,6 +37,7 @@ from rclpy.qos import (
     QoSProfile,
     ReliabilityPolicy,
 )
+from roboracer_interfaces.msg import TrackRelativeState
 from sensor_msgs.msg import Imu, JointState, LaserScan
 from tf2_msgs.msg import TFMessage
 
@@ -57,7 +57,7 @@ TOPICS = {
     "gt_odom": (Odometry, "/ground_truth/odom"),
     "gt_scan": (LaserScan, "/ground_truth/scan"),
     "imu": (Imu, "/imu"),
-    "encoders": (JointState, "/racing_sim/wheel_encoders"),
+    "encoders": (JointState, "/roboracer_sim/wheel_encoders"),
     "track": (TrackRelativeState, "/ground_truth/track_relative_state"),
 }
 STEP_AT = 200 - 40  # odometry index in the compared window
@@ -122,14 +122,14 @@ def test_sim_3710_b_equals_a_on_contract_and_commands(devkit, tmp_path):
     port = c.free_port()
     b, b_log = c.start_node(
         tmp_path,
-        "racing_sim_autodrive.devkit_node",
+        "roboracer_sim_autodrive.devkit_node",
         c.PREFIX_B,
         "b",
         devkit_domain_id=devkit["domain"],
     )
     a, a_log = c.start_node(
         tmp_path,
-        "racing_sim_autodrive.server_node",
+        "roboracer_sim_autodrive.server_node",
         c.PREFIX_A,
         "a",
         port=port,

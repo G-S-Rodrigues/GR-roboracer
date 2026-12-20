@@ -56,7 +56,7 @@ tyres:
 #     and body extent: 0.04712 x (3.47/3.74) x
 #     ((0.50^2+0.27^2)/(0.58^2+0.31^2)). Not modelled: Rigidbody angular drag
 #     0.1 (SRC angular_drag, prefab :31649).
-#   wheelbase_front 0.16868: VEH racing_controller_baseline.wheelbase 0.324
+#   wheelbase_front 0.16868: VEH roboracer_controller_baseline.wheelbase 0.324
 #     (= SRC wheelbase_table_m, guide :180, = prefab Ackermann field 324 mm
 #     :31695; owner 2026-11-01) minus lr 0.15532; check_dynamics holds lf + lr
 #     to VEH's wheelbase within 1 mm, CHECK-1795 exactly. The TF/collider
