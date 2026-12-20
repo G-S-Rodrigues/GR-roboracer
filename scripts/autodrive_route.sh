@@ -71,8 +71,11 @@ if ! kill -0 "$(cat "$pidfile")" 2>/dev/null; then
     exit 1
 fi
 
+sim_exe="${AUTODRIVE_SIM_EXE:-C:\\dev\\Autodrive\\autodrive_simulator\\AutoDRIVE Simulator.exe}"
 cat <<EOT
 route ready: sim -> $wsl_ip:4567 -> relay -> $up_host:$server_port
 On Windows: -ip $wsl_ip -port 4567 (scripts/windows/autodrive.ps1 -Ip $wsl_ip)
+Run in Windows PowerShell (AUTODRIVE_SIM_EXE sets the path):
+  & "$sim_exe" -ip $wsl_ip -port 4567
 Stop: scripts/autodrive_route.sh stop
 EOT

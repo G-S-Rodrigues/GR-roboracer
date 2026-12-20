@@ -84,7 +84,8 @@ def test_check_2100_both_hops_set_nodelay(tmp_path) -> None:
     container publishing 127.0.0.1:4567 with the server's address and
     NODELAY=1, and socat on the WSL IP with `nodelay` on both addresses; the
     start returns in under 5 s (socat keeps no
-    caller pipe)."""
+    caller pipe) and prints the PowerShell line that starts the sim on the
+    WSL IP (default simulator path, AUTODRIVE_SIM_EXE unset)."""
     assert SCRIPT.is_file(), "scripts/autodrive_route.sh missing"
     syntax = subprocess.run(
         ["bash", "-n", str(SCRIPT)], capture_output=True, text=True
@@ -114,6 +115,10 @@ def test_check_2100_both_hops_set_nodelay(tmp_path) -> None:
         ), socat[0]
         assert "TCP:127.0.0.1:4567,nodelay" in socat[0], socat[0]
         assert "-ip 172.24.0.9 -port 4567" in done.stdout
+        assert (
+            '& "C:\\dev\\Autodrive\\autodrive_simulator\\AutoDRIVE '
+            'Simulator.exe" -ip 172.24.0.9 -port 4567'
+        ) in done.stdout, done.stdout
     finally:
         _run(tmp_path, "stop", "stop")
 
