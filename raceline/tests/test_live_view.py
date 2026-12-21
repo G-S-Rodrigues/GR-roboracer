@@ -10,8 +10,11 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
+from raceline.vehicle import load_vehicle
+from test_optimize import VEHICLES, _oval_track
 
-from raceline import live_view
+from raceline import live_view, optimize
 
 LIVE_SINK = Path(__file__).resolve().parents[1] / "tum_env" / "live_sink.py"
 
@@ -98,3 +101,82 @@ def test_raceline_1635_parent_and_child_share_schema_version(tmp_path):
     }
     assert lines[1]["left"] == [[1.0, 1.0], [1.0, 1.0]]
     assert [r.get("kind") for r in lines[1:]] == ["bounds", "stage_end"]
+
+
+# -- D10: the view changes nothing (RACELINE-1660, 1665; real TUM) -----------
+
+
+def _csv_bytes(line, path):
+    return optimize.write_raceline_csv(line, path).read_bytes()
+
+
+@pytest.fixture(scope="module")
+def real_runs(tmp_path_factory):
+    """The oval through real TUM with and without ``live_view``, one thread.
+
+    The chain seeds from the file it wrote on disk in both runs (gotcha 43).
+    One thread so the iteration path is bitwise repeatable (B3's 4060).
+    """
+    root = tmp_path_factory.mktemp("d10")
+    out = {"root": root}
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("OPENBLAS_NUM_THREADS", "1")
+        mp.setattr(optimize, "MINTIME_THREADS", 1)
+        vehicle = load_vehicle(VEHICLES / "f1tenth_gym_limits.yaml")
+        for tag in ("plain", "view"):
+            view = None if tag == "plain" else root / "view.jsonl"
+            line = optimize.optimize(
+                _oval_track(),
+                vehicle,
+                "tum_mincurv_iqp",
+                margin=0.1,
+                passes=2,
+                timeout=300,
+                live_view=view,
+            )
+            out[f"mincurv_{tag}"] = _csv_bytes(line, root / f"mc_{tag}.csv")
+            ref = root / f"ref_{tag}.csv"
+            line, status = optimize.mintime_chain(
+                _oval_track(),
+                vehicle,
+                optimize.DEFAULT_MARGINS["tum_mintime"],
+                600,
+                reference_out=ref,
+                live_view=None if tag == "plain" else root / "chain.jsonl",
+            )
+            out[f"ref_{tag}"] = ref.read_bytes()
+            out[f"mintime_{tag}"] = _csv_bytes(line, root / f"mt_{tag}.csv")
+            out[f"iters_{tag}"] = status["iterations"]
+    return out
+
+
+def test_raceline_1660_the_view_leaves_every_csv_and_iteration_count_alone(
+    real_runs,
+):
+    r = real_runs
+    assert r["mincurv_view"] == r["mincurv_plain"]
+    assert r["ref_view"] == r["ref_plain"]
+    assert r["mintime_view"] == r["mintime_plain"]
+    print(f"mintime iterations {r['iters_plain']} / {r['iters_view']}")
+    assert r["iters_view"] == r["iters_plain"]
+
+
+def test_raceline_1665_the_real_jsonl_is_whole_and_every_stage_iterates(
+    real_runs,
+):
+    root = real_runs["root"]
+    for name, stages in (
+        ("view.jsonl", {"mincurv_pass1", "mincurv_pass2"}),
+        ("chain.jsonl", {"mintime_seed", "mintime"}),
+    ):
+        records = _lines(root / name)  # every line parses
+        assert records[0]["record_type"] == "manifest"
+        assert records[0]["schema_version"] == 1
+        body = records[1:]
+        assert {r["stage"] for r in body} >= stages
+        for stage in {r["stage"] for r in body}:
+            iters = [
+                r for r in body if r["stage"] == stage and r["kind"] == "iter"
+            ]
+            print(f"{name} {stage}: {len(iters)} iter records")
+            assert len(iters) >= 1, stage

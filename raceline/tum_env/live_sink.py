@@ -8,6 +8,9 @@ writes its stage events between child runs, into the same file.
 
 Every record carries ``stage``, ``kind`` and ``t_wall``. ndarrays become
 lists, and NaN/inf become null; the dump then uses ``allow_nan=False``.
+
+xy length may change between iterations, including within a stage; readers must
+not assume a fixed point count.
 """
 
 import json
