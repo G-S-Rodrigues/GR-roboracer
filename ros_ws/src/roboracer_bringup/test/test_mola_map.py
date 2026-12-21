@@ -323,7 +323,9 @@ def test_bringup_1720_the_mapping_launch_starts_only_mola() -> None:
         IncludeLaunchDescription,
     ]
     text = MAPPING_LAUNCH.read_text()
-    assert "sim_pure_pursuit" not in text.replace("sim_pure_pursuit.launch", "")
+    assert "roboracer-qualifying" not in text.replace(
+        "roboracer-qualifying.launch", ""
+    )
     assert "config/localization/mola_lidar2d_mapping.yaml" in text
 
 

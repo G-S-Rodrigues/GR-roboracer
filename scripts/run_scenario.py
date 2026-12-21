@@ -38,7 +38,7 @@ def main() -> int:
     parser.add_argument("--time-scale", type=float, default=1.0)
     parser.add_argument("--output", type=Path, default=None)
     # Which node owns map -> odom, and so which pose the controller drives
-    # on (sim_pure_pursuit.launch.py's POSE_SOURCE_CONFIGS).
+    # on (roboracer-qualifying.launch.py's POSE_SOURCE_CONFIGS).
     parser.add_argument("--pose-source", default="ground_truth")
     # The vehicle file every vehicle-taking node reads (the launch's `vehicle`
     # argument); absent, the launch's default stands.

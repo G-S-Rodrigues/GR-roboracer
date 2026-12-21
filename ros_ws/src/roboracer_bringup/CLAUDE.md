@@ -18,7 +18,7 @@ it owns SIGINT, zeroing `/drive` on exit, not on a whole-launch Ctrl+C (BRINGUP-
 
 ## Running it
 
-From the repository root: `ros2 launch roboracer_bringup sim_pure_pursuit.launch.py` (paths are
+From the repository root: `ros2 launch roboracer_bringup roboracer-qualifying.launch.py` (paths are
 relative to the working directory). Arguments: `docs/configuration.md`. Tests: `./scripts/check.sh --fast`.
 
 Trap: the planner resolver fails closed (BRINGUP-1160); it never falls back to the centerline,

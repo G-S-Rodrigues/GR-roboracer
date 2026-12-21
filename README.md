@@ -18,7 +18,7 @@ acceptance test ACC-4040 verifies that this seeded lap completes with zero colli
 [![A Spielberg lap on the minimum-curvature raceline, driven on amcl's estimate, 10.0x playback](docs/assets/readme-amcl-mincurv-lap-preview.gif)](https://drive.google.com/file/d/1IJedgChhFwZTTnECqpwiOhcHvFv2167g/view)
 
 ▶ [Watch the full video (Google Drive)](https://drive.google.com/file/d/1IJedgChhFwZTTnECqpwiOhcHvFv2167g/view):
-the complete lap at 4.0x simulated time (the preview above plays at 10.0x). Recorded with `ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mincurv_iqp speed_source:=trajectory pose_source:=amcl drive_on_estimate:=true seed:=42`
+the complete lap at 4.0x simulated time (the preview above plays at 10.0x). Recorded with `ros2 launch roboracer_bringup roboracer-qualifying.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mincurv_iqp speed_source:=trajectory pose_source:=amcl drive_on_estimate:=true seed:=42`
 on `config/scenarios/spielberg.yaml`, seed 42, at commit `49ba99e`.
 Earlier videos, including the same raceline on ground-truth pose and the AMCL closed-loop lap on
 the centerline, are in [demonstrations](docs/demonstrations.md).

@@ -111,7 +111,7 @@ route needs the Windows sim running against it, not an offline replay.
 
 ## The launch switch (part 8b)
 
-`simulator:=autodrive` on `sim_pure_pursuit.launch.py` starts our server (`autodrive_bridge:=ours`);
+`simulator:=autodrive` on `roboracer-qualifying.launch.py` starts our server (`autodrive_bridge:=ours`);
 the argument table and refusals are in `docs/configuration.md`. `config/autodrive/porto_frame.yaml`
 is `measured: measured` (part 10: a fit of 29902 lidar endpoints of a live 12-lap run to the map image's walls, residual 0.062 m, +0.06 m in x against the derived value; `tools/autodrive_frame_measure.py` redoes it). SIM-3610 drives the
 whole launch from the recorded stream on an ephemeral port and judges STALE_INPUT against the data,

@@ -39,7 +39,7 @@ the controller (`control.md`) or the league (`competition.md`).
 
 - Every node is a thin ROS shell over a ROS-free core ([testing.md](../agents/testing.md), top section).
 - Roles and their implementations are named in [`config/reference_stack.yaml`](../../config/reference_stack.yaml).
-  [`sim_pure_pursuit.launch.py`](../../ros_ws/src/roboracer_bringup/launch/sim_pure_pursuit.launch.py) composes
+  [`roboracer-qualifying.launch.py`](../../ros_ws/src/roboracer_bringup/launch/roboracer-qualifying.launch.py) composes
   the stack, and BRINGUP-1030 fails if the two disagree. On main, 2026-11-14:
 
   | Role | Default | Alternatives | Launch argument |
@@ -337,7 +337,7 @@ launches.
   - clear errors;
   - parity tests against today's launches.
 
-  `sim_pure_pursuit.launch.py` and `slam_toolbox_mapping.launch.py` stay as entry points. The settled
+  `roboracer-qualifying.launch.py` and `slam_toolbox_mapping.launch.py` stay as entry points. The settled
   docs-level points (2026-10-21) are:
   - the key set is `workflow`, `scenario`, `vehicle`, `stack{simulator, pose_source, mapper, planner, controller}`,
     `runtime{seed, time_scale, drive_on_estimate, recording_path}`, `mapping.output`, `visualization.rviz`;

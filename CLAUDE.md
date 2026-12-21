@@ -53,7 +53,7 @@ inside the reference stack current when it lands.** It passes the gates there, a
 are reported, not bounded. It is never verified against every peer, and never against its predecessors.
 Combinations are not tested. Test count grows linearly with implementations, not quadratically.
 ADR 0005 has the reasoning and what it gives up. The reference stack is named in
-`config/reference_stack.yaml` and composed by `roboracer_bringup/launch/sim_pure_pursuit.launch.py`
+`config/reference_stack.yaml` and composed by `roboracer_bringup/launch/roboracer-qualifying.launch.py`
 (BRINGUP-1030 fails if they disagree). Changing what it names is a reviewed decision. An implementation
 may land **experimental** first: selectable and benchmarked, gated by tiers 0-2, never a default
 (`status: experimental` in the map). It is promoted to verified by a reviewed PR that adds its tier-3

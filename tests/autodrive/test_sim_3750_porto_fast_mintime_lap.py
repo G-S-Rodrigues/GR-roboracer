@@ -44,7 +44,7 @@ LAUNCH = [
     "ros2",
     "launch",
     "roboracer_bringup",
-    "sim_pure_pursuit.launch.py",
+    "roboracer-qualifying.launch.py",
     "simulator:=autodrive",
     f"vehicle:={VEHICLE}",
     "scenario:=config/scenarios/porto.yaml",

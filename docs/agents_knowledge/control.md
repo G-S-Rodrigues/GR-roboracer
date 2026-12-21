@@ -23,7 +23,7 @@ Verified against `origin/main` 7c9ff4a on 2026-11-14.
 - In [`config/reference_stack.yaml`](../../config/reference_stack.yaml) the `controller` role is
   `pure_pursuit`, verified by SIM-3030/3040/3050/3090 and ACC-4010/4020/4040. It is the only role with
   no `alternatives` block.
-- There is **no `controller:=` launch argument**. `sim_pure_pursuit.launch.py` hard-codes the node
+- There is **no `controller:=` launch argument**. `roboracer-qualifying.launch.py` hard-codes the node
   ([racing.md, Control](../workflows/racing.md#control)). The README lists tracking/dynamic MPC and MPCC
   as Exploratory.
 - The node is **event-driven**. Every `/odom` message (reliable, depth 10) computes and publishes one

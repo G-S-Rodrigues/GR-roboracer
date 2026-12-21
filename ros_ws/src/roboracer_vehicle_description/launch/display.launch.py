@@ -1,6 +1,6 @@
 """Static RViz display of a vehicle's description -- no sim, nothing moves.
 
-Complements racetrack driving slices like roboracer_bringup's sim_pure_pursuit
+Complements racetrack driving slices like roboracer_bringup's roboracer-qualifying
 (the full vertical slice with a moving car); this launch is for inspecting the
 model itself. It starts just robot_state_publisher (publishing the URDF's
 fixed-joint TF tree) and RViz pointed at rviz/display.rviz.

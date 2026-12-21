@@ -51,7 +51,7 @@ def _launch(sweep: Path) -> list[str]:
         "ros2",
         "launch",
         "roboracer_bringup",
-        "sim_pure_pursuit.launch.py",
+        "roboracer-qualifying.launch.py",
         "simulator:=autodrive",
         f"vehicle:={sweep / 'autodrive_roboracer_fast.yaml'}",
         f"scenario:={sweep / 'porto.yaml'}",

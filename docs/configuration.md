@@ -297,15 +297,15 @@ This is amcl closed loop, the demonstration configuration. Today, from `/ws`:
 
 ```bash
 # Ground truth (the reference stack):
-ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=ground_truth seed:=42
+ros2 launch roboracer_bringup roboracer-qualifying.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=ground_truth seed:=42
 # slam_toolbox, open loop:
-ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=slam_toolbox drive_on_estimate:=false seed:=42
+ros2 launch roboracer_bringup roboracer-qualifying.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=slam_toolbox drive_on_estimate:=false seed:=42
 # amcl, closed loop:
-ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=amcl drive_on_estimate:=true seed:=42
+ros2 launch roboracer_bringup roboracer-qualifying.launch.py scenario:=config/scenarios/spielberg.yaml pose_source:=amcl drive_on_estimate:=true seed:=42
 # The minimum-curvature line at its own speed, on ground truth:
-ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mincurv_iqp speed_source:=trajectory seed:=42
+ros2 launch roboracer_bringup roboracer-qualifying.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mincurv_iqp speed_source:=trajectory seed:=42
 # The minimum-time line, same stack:
-ros2 launch roboracer_bringup sim_pure_pursuit.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime speed_source:=trajectory seed:=42
+ros2 launch roboracer_bringup roboracer-qualifying.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime speed_source:=trajectory seed:=42
 ```
 
 `contract_test.yaml` is the analytic circle. Never use it to judge localization: every point on it
@@ -316,12 +316,12 @@ looks the same to a scan matcher.
 | Field | Today | Notes |
 |---|---|---|
 | `schema_version` | none | Which command you run decides it. |
-| `workflow` | none | `mapping` runs `slam_toolbox_mapping.launch.py` or `map_track.sh`; `racing` runs `sim_pure_pursuit.launch.py`. |
+| `workflow` | none | `mapping` runs `slam_toolbox_mapping.launch.py` or `map_track.sh`; `racing` runs `roboracer-qualifying.launch.py`. |
 | `scenario` | `scenario:=` | Also supplies amcl's map grid. |
 | `vehicle` | `vehicle:=` | `map_track.sh` passes no vehicle, so it always uses the launch default `config/vehicles/f1tenth_default.yaml`. Another value needs the direct mapping launch, and that launch does not save a map: the mapping guide covers saving. |
 | `stack.simulator` | `simulator:=` | `f1tenth_gym_jax` (default) or `autodrive`; anything else is an error. See [The AutoDRIVE simulator](#the-autodrive-simulator). |
 | `stack.pose_source` | `pose_source:=` | Only `ground_truth`, `slam_toolbox`, `amcl` and `mola` are accepted; anything else is an error. |
-| `stack.mapper` | choose `slam_toolbox_mapping.launch.py` or `map_track.sh` | Instead of `sim_pure_pursuit.launch.py`. The mapping launch takes every racing argument. |
+| `stack.mapper` | choose `slam_toolbox_mapping.launch.py` or `map_track.sh` | Instead of `roboracer-qualifying.launch.py`. The mapping launch takes every racing argument. |
 | `stack.planner` | `planner:=` | `track_centerline` (default) or `optimized_raceline`; anything else is an error. |
 | `stack.raceline_optimizer` | `raceline_optimizer:=` | `tum_mincurv_iqp` (default) or `tum_mintime`; used only under `optimized_raceline`, but validated always. |
 | `stack.controller` | none | One implementation today, always launched. |

@@ -6,7 +6,7 @@ a track's committed occupancy grid is made (plan D7).
 the supported entry point. The mapper never publishes map -> odom
 (config/localization/slam_toolbox_survey.yaml says why), so the driving
 stack is exactly the default one, and every argument of
-sim_pure_pursuit.launch.py passes through.
+roboracer-qualifying.launch.py passes through.
 """
 
 from pathlib import Path
@@ -54,7 +54,7 @@ def generate_launch_description() -> LaunchDescription:
     bringup = (
         Path(get_package_share_directory("roboracer_bringup"))
         / "launch"
-        / "sim_pure_pursuit.launch.py"
+        / "roboracer-qualifying.launch.py"
     )
     return LaunchDescription(
         [
@@ -69,7 +69,7 @@ def generate_launch_description() -> LaunchDescription:
                 description="slam_toolbox's parameter yaml.",
             ),
             OpaqueFunction(function=_keep_config),
-            # sim_pure_pursuit declares an argument of the same name that it
+            # roboracer-qualifying declares an argument of the same name that it
             # accepts only for pose_source:=slam_toolbox (the driving stack
             # here is ground truth), so it must see it empty. Launch
             # arguments are not scoped, hence _keep_config above.

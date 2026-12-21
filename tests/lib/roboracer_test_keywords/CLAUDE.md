@@ -8,7 +8,7 @@ tests/acceptance`). It needs `rclpy` and `roboracer_interfaces`, already on the 
 is sourced; it needs no `colcon build` step of its own.
 
 `scenario_runner.run_scenario` drives the actual launch file
-(`roboracer_bringup/launch/sim_pure_pursuit.launch.py`), not a parallel test-only graph — a passing tier-3
+(`roboracer_bringup/launch/roboracer-qualifying.launch.py`), not a parallel test-only graph — a passing tier-3
 or tier-4 test proves the same thing `ros2 launch` gives a human. `keywords.py` is a thin Robot
 Framework adapter over it; put new capability in `scenario_runner`/`ros_helpers` first, since tier 3
 exercises it directly and more cheaply than a `.robot` suite can.

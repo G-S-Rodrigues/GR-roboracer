@@ -7,7 +7,7 @@ need "launch the stack, run one seeded scenario to completion, read
 separately from the other.
 
 The graph is driven through the *real* launch file
-(``roboracer_bringup/launch/sim_pure_pursuit.launch.py``), the same one
+(``roboracer_bringup/launch/roboracer-qualifying.launch.py``), the same one
 ``ros2 launch`` and ``scripts/check.sh`` use, so a passing test proves the
 composed system a human runs, not a parallel one built only for tests.
 
@@ -68,7 +68,7 @@ BRINGUP_LAUNCH_FILE = (
     / "src"
     / "roboracer_bringup"
     / "launch"
-    / "sim_pure_pursuit.launch.py"
+    / "roboracer-qualifying.launch.py"
 )
 METRICS_TOPIC = "/scenario/metrics"
 LATCHED_QOS = QoSProfile(
@@ -127,7 +127,7 @@ RESET_SERVICE = "/roboracer_sim/reset"
 # Where an active pose source puts the pose the controller may drive on:
 # the support node's composition of map -> odom with /odom (BRINGUP-1040).
 ESTIMATE_TOPIC = "/localization/odom"
-# The eight nodes `sim_pure_pursuit.launch.py` always starts (excludes
+# The eight nodes `roboracer-qualifying.launch.py` always starts (excludes
 # rviz2, gated off by use_rviz:=false here).
 PARTICIPANT_NODES = (
     "roboracer_sim",

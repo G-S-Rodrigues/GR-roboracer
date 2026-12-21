@@ -200,12 +200,12 @@ Order: ros2 launch (dev) → `autodrive_route.sh` (WSL) → sim (Windows), left 
 ### 3a. Committed lines (known good) ⬜
 Centerline, slam_toolbox estimate only shown, steering on ground truth (✅ was working before the rename, as `racing_bringup`):
 ```
-ros2 launch roboracer_bringup sim_pure_pursuit.launch.py simulator:=autodrive vehicle:=config/vehicles/autodrive_roboracer.yaml scenario:=config/scenarios/porto.yaml pose_source:=slam_toolbox drive_on_estimate:=false slam_toolbox_config:=config/localization/slam_toolbox_online_1080.yaml laps:=3
+ros2 launch roboracer_bringup roboracer-qualifying.launch.py simulator:=autodrive vehicle:=config/vehicles/autodrive_roboracer.yaml scenario:=config/scenarios/porto.yaml pose_source:=slam_toolbox drive_on_estimate:=false slam_toolbox_config:=config/localization/slam_toolbox_online_1080.yaml laps:=3
 ```
 
 Committed min-time line on the fast car (the only Porto raceline in the data repo):
 ```
-ros2 launch roboracer_bringup sim_pure_pursuit.launch.py simulator:=autodrive vehicle:=config/vehicles/autodrive_roboracer_fast.yaml scenario:=config/scenarios/porto.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime laps:=3
+ros2 launch roboracer_bringup roboracer-qualifying.launch.py simulator:=autodrive vehicle:=config/vehicles/autodrive_roboracer_fast.yaml scenario:=config/scenarios/porto.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime laps:=3
 ```
 ⚠️ `raceline_optimizer:=tum_mincurv_iqp` on Porto fails: no committed mincurv line exists for Porto.
 
@@ -215,7 +215,7 @@ The launch finds the line through the scenario's `map_directory` → `<dir>/Port
 sed -e 's#^track: .*#track: /ws/config/tracks/porto.yaml#' -e 's#^map_directory: .*#map_directory: /ws/log/tracks#' config/scenarios/porto.yaml > log/porto_manual.yaml
 ```
 ```
-ros2 launch roboracer_bringup sim_pure_pursuit.launch.py simulator:=autodrive vehicle:=config/vehicles/autodrive_roboracer.yaml scenario:=log/porto_manual.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime laps:=3
+ros2 launch roboracer_bringup roboracer-qualifying.launch.py simulator:=autodrive vehicle:=config/vehicles/autodrive_roboracer.yaml scenario:=log/porto_manual.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime laps:=3
 ```
 (`raceline_optimizer:=tum_mincurv_iqp` for the 2b line.)
 ⚠️ **Frame mismatch with a MOLA map (open):** a line made from your step-1 MOLA map is in MOLA's frame
@@ -231,5 +231,5 @@ so the car follows a line rotated 180°. Until that's solved, test 3b with a lin
 
 ## Logs / where things go
 - Maps: `/ws/log/maps/manual/` · racelines: `/ws/log/tracks/Porto/racelines/` (both `log/` = not committed)
-- All `sim_pure_pursuit.launch.py` args: `ros2 launch roboracer_bringup sim_pure_pursuit.launch.py -s`
+- All `roboracer-qualifying.launch.py` args: `ros2 launch roboracer_bringup roboracer-qualifying.launch.py -s`
 - Full docs: `docs/agents/autodrive.md` ("Mapping by hand"), `docs/configuration.md`, `raceline/README.md` ("Racelines (part 4)")
