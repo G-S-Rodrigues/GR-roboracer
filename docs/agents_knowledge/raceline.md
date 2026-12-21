@@ -55,7 +55,9 @@ SLAM map -> (1) extract track -> (2) min-curvature path -> (3) speed profile -> 
   margins 0.30 m (min-curv) and 0.40 m (min-time) per side. The min-time ini constants each carry
   their measurement in a comment. `--reprofile-speed` (opt-in, `reprofile_speed`) re-profiles a
   min-time line's speed on its exported path to 0.995 x the GGV; the Porto line uses it, the Spielberg
-  lines do not.
+  lines do not. With `tum_mincurv_iqp` the same flag repairs tph 0.78's speed jump at the lap closure
+  (its closed solver keeps the unpropagated copy of the backward pass; fast car on the manual MOLA
+  Porto map: 3.95 -> 3.52 m/s over 0.1 m, rejected at a_x 3.99 x). The tph fix itself is open.
 - **Vehicles.** `raceline/raceline/vehicle.py` reads limits from the same file the supervisor reads
   (no second copy). Vehicles: `f1tenth_default` (3.0 m/s, gate laps), `f1tenth_gym_limits` (the gym's
   own `Param` caps, 20 m/s, owner 2026-10-14), `autodrive_roboracer` and `autodrive_roboracer_fast`.

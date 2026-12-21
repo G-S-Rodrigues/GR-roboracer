@@ -147,6 +147,29 @@ env -u PYTHONPATH uv run --project raceline --locked python -m raceline \
   --optimizer tum_mincurv_iqp --out-dir log/tracks --timeout 1800
 ```
 
+**Fast car** (`autodrive_roboracer_fast.yaml`, 4.5 m/s): add `--reprofile-speed`, or the verifier rejects
+the line with a huge a_x at the last point (a speed jump where the lap closes, from tph). Give it its own
+limit set:
+```
+env -u PYTHONPATH uv run --project raceline --locked python -m raceline \
+  --map log/maps/manual/Porto.yaml --walls observed \
+  --start-pose 0 0 0 --direction cw \
+  --vehicle config/vehicles/autodrive_roboracer_fast.yaml \
+  --limit-set autodrive-nominal-fast-const-manual-v1 \
+  --optimizer tum_mincurv_iqp --reprofile-speed --out-dir log/tracks --timeout 1800
+```
+Fast min-time from it (capital `P` in `Porto`):
+```
+env -u PYTHONPATH uv run --project raceline --locked python -m raceline \
+  --map log/maps/manual/Porto.yaml --walls observed \
+  --start-pose 0 0 0 --direction cw \
+  --vehicle config/vehicles/autodrive_roboracer_fast.yaml \
+  --limit-set autodrive-nominal-fast-const-manual-v1 \
+  --optimizer tum_mintime --reprofile-speed \
+  --reference log/tracks/Porto/racelines/tum_mincurv_iqp/autodrive-nominal-fast-const-manual-v1/raceline.csv \
+  --out-dir log/tracks --timeout 1800
+```
+
 ### 2c. Min-time
 ```
 env -u PYTHONPATH uv run --project raceline --locked python -m raceline \

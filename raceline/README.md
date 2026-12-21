@@ -382,6 +382,13 @@ done
   the cause of that gap is not pinned down. The flag is recorded in `command`
   and `parameters.speed_reprofile`. The Porto fast line uses it; the Spielberg
   lines do not.
+  The flag also works with `tum_mincurv_iqp`. There it repairs a speed jump at
+  the lap closure: tph 0.78's closed speed solver keeps the copy of its
+  backward (braking) pass that never braked for the start, so a line whose end
+  is faster than its start jumps between the last and first point. Seen on the
+  hand-made MOLA Porto map with `autodrive_roboracer_fast`: 3.95 -> 3.52 m/s
+  over 0.1 m, a_x 3.99 x the limit, rejected; re-profiled, it passes with the
+  lap estimate 6.959 -> 6.964 s. The base car hides it (3.0 m/s at both ends).
   Porto, clockwise, `autodrive_roboracer_fast`, margin 0.40, `--reprofile-speed`:
   143 iterations, 1.6 s of solve, TUM's lap estimate 7.303 s re-profiled to
   7.306 s (the line's `command` is the exact invocation).

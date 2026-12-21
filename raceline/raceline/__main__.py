@@ -184,9 +184,10 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--reprofile-speed",
         action="store_true",
-        help="tum_mintime only: re-profile the solved speed on the exported "
-        "path to 0.995 x the GGV a_y and 0.995 x the GGV / machines a_x "
-        "(optimize.reprofile_speed)",
+        help="re-profile the solved speed on the exported path to 0.995 x "
+        "the GGV a_y and 0.995 x the GGV / machines a_x "
+        "(optimize.reprofile_speed); for tum_mincurv_iqp it also removes "
+        "tph's speed jump at the lap closure",
     )
     p.add_argument("--no-plots", action="store_true")
     p.add_argument("--name")
@@ -269,6 +270,24 @@ def _mintime_parameters(args, vehicle, reference_csv: Path) -> dict:
     }
 
 
+def _reprofiled(raw: Raceline, vehicle: VehicleLimits) -> Raceline:
+    """``reprofile_speed`` on the solved line, with its summary on stderr.
+    For min-curvature it also removes tph 0.78's speed jump at the lap
+    closure (its closed solver keeps the unpropagated copy of the backward
+    pass: Porto, the fast car, 3.95 -> 3.52 m/s over 0.1 m)."""
+    line = reprofile_speed(raw, vehicle)
+    raw_r = verify._limit_ratios(raw, vehicle)
+    print(
+        f"speed reprofile: lap estimate {_lap_time(raw):.3f} -> "
+        f"{_lap_time(line):.3f} s, "
+        f"{int(np.sum(line.v < raw.v))} points lowered, raw max "
+        f"a_y ratio {raw_r['ay_ratio'].max():.4f}, a_x ratio "
+        f"{raw_r['ax_ratio'].max():.4f}",
+        file=sys.stderr,
+    )
+    return line
+
+
 def _provenance(
     args, vehicle, track, line, verdict, argv, mintime=None
 ) -> dict:
@@ -311,8 +330,9 @@ def _provenance(
         params["ini"] = tum_ini(vehicle)
     else:
         params.update(_mintime_parameters(args, vehicle, mintime["reference"]))
-        if args.reprofile_speed:
-            params["speed_reprofile"] = {"limit_scale": REPROFILE_LIMIT_SCALE}
+    if args.reprofile_speed:
+        params["speed_reprofile"] = {"limit_scale": REPROFILE_LIMIT_SCALE}
+    if mintime is not None:
         vehicle_doc["dynamics_sha256"] = _sha256(vehicle.dynamics_path)
         vehicle_doc["tyres_sha256"] = _sha256(
             load_tyres(vehicle, MINTIME_TYRE_SET).path
@@ -358,11 +378,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.reference and not mintime:
         sys.exit(
             f"--reference goes with --optimizer tum_mintime, not "
-            f"{args.optimizer}"
-        )
-    if args.reprofile_speed and not mintime:
-        sys.exit(
-            f"--reprofile-speed goes with --optimizer tum_mintime, not "
             f"{args.optimizer}"
         )
     if args.margin is None:
@@ -421,18 +436,6 @@ def main(argv: list[str] | None = None) -> int:
                 reference_csv=args.reference,
                 reference_out=reference_csv,
             )
-            if args.reprofile_speed:
-                raw = line
-                line = reprofile_speed(raw, vehicle)
-                raw_r = verify._limit_ratios(raw, vehicle)
-                print(
-                    f"speed reprofile: lap estimate {_lap_time(raw):.3f} -> "
-                    f"{_lap_time(line):.3f} s, "
-                    f"{int(np.sum(line.v < raw.v))} points lowered, raw max "
-                    f"a_y ratio {raw_r['ay_ratio'].max():.4f}, a_x ratio "
-                    f"{raw_r['ax_ratio'].max():.4f}",
-                    file=sys.stderr,
-                )
             solver = {
                 "status": status["status"],
                 "iterations": status["iterations"],
@@ -447,6 +450,8 @@ def main(argv: list[str] | None = None) -> int:
                 passes=args.passes,
                 timeout=args.timeout,
             )
+        if args.reprofile_speed:
+            line = _reprofiled(line, vehicle)
         print(
             f"stage {args.optimizer}: {time.monotonic() - started:.1f} s",
             file=sys.stderr,

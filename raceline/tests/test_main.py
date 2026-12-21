@@ -630,27 +630,41 @@ def test_raceline_1570_reprofile_speed_is_applied_verified_and_recorded(
     assert doc2["parameters"] == doc["parameters"]
 
 
-def test_raceline_1570_reprofile_speed_is_refused_for_mincurv(
-    monkeypatch, tmp_path
+def test_raceline_1570_reprofile_speed_also_applies_to_mincurv(
+    monkeypatch, tmp_path, capsys
 ):
+    """tph's closed speed profile can jump at the lap closure (Porto, the
+    fast car: 3.95 -> 3.52 m/s over 0.1 m, a_x 3.99 x the limit), so the
+    re-profile is offered for min-curvature too: applied, verified, written
+    and recorded the same way as for min-time."""
     monkeypatch.setattr(optimize, "run_tum", _feasible_tum())
+    calls, verified = _wrap_reprofile(monkeypatch)
     oval = _oval_yaml(tmp_path)
-    with pytest.raises(SystemExit, match="tum_mintime"):
-        runner.main(
-            [
-                "--vehicle",
-                DEFAULT,
-                "--optimizer",
-                "tum_mincurv_iqp",
-                "--limit-set",
-                LIMIT_SET,
-                "--out-dir",
-                str(tmp_path / "o"),
-                "--track",
-                str(oval),
-                "--reprofile-speed",
-            ]
-        )
+    out_dir = tmp_path / "o"
+    argv = [
+        "--vehicle",
+        DEFAULT,
+        "--optimizer",
+        "tum_mincurv_iqp",
+        "--limit-set",
+        LIMIT_SET,
+        "--out-dir",
+        str(out_dir),
+        "--track",
+        str(oval),
+        "--reprofile-speed",
+    ]
+    assert runner.main(argv) == 0
+    assert len(calls) == 1
+    _, out = calls[0]
+    assert verified[-1] is out
+    folder = runner.record_dir(out_dir, oval.stem, "tum_mincurv_iqp", LIMIT_SET)
+    written = optimize.load_raceline_csv(folder / "raceline.csv")
+    assert np.allclose(written.v, out.v, atol=1e-8)
+    doc = yaml.safe_load((folder / "raceline.yaml").read_text())
+    assert "--reprofile-speed" in doc["command"]
+    assert doc["parameters"]["speed_reprofile"] == {"limit_scale": 0.995}
+    assert "speed reprofile:" in capsys.readouterr().err
 
 
 def test_raceline_1580_without_the_flag_nothing_is_reprofiled(
