@@ -13,6 +13,7 @@ find_package(std_msgs REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/LocalizationError.msg"
+  "msg/RacelineIteration.msg"
   "msg/ScenarioMetrics.msg"
   "msg/SafetyStatus.msg"
   "msg/SimCounters.msg"

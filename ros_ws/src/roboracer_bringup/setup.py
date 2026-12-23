@@ -33,6 +33,8 @@ setup(
             "roboracer_bringup_support = roboracer_bringup.support_node:main",
             "roboracer_bringup_teleop = roboracer_bringup.teleop_node:main",
             "roboracer_bringup_keyboard = roboracer_bringup.keyboard_node:main",
+            "roboracer_bringup_raceline_view = "
+            "roboracer_bringup.raceline_view_node:main",
         ],
     },
 )
