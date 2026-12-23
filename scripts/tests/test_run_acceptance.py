@@ -180,6 +180,8 @@ def test_check_3070_parallel_cases_run_on_distinct_domains(tmp_path) -> None:
         f"    Wait Until Created    {tmp_path}/domains/One    30s\n"
         f"    Wait Until Created    {tmp_path}/domains/Two    30s\n"
     )
+    # Create File races when two cases both find the directory missing.
+    (tmp_path / "domains").mkdir()
     line = run_acceptance.command(2, [str(suite)])
     line[line.index("--outputdir") + 1] = str(tmp_path / "out")
     done = subprocess.run(
@@ -401,3 +403,23 @@ def test_check_3110_a_reader_that_leaves_stops_the_workers(tmp_path) -> None:
     runner.stdout.close()
     assert runner.wait(timeout=30) == 128 + signal.SIGPIPE
     _assert_gone(state)
+
+
+def test_check_3110_a_full_disk_stops_the_child() -> None:
+    """CHECK-3110: output that cannot be written is a stop, not a crash that
+    leaves pabot running."""
+    child = "echo started; exec sleep 60"
+    with open("/dev/full", "w") as full:
+        runner = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import sys; from scripts import run_acceptance as r; "
+                "sys.exit(r.run_parallel(['sh', '-c', sys.argv[1]]))",
+                child,
+            ],
+            cwd=REPO_ROOT,
+            stdout=full,
+            timeout=30,
+        )
+    assert runner.returncode == 128 + signal.SIGPIPE

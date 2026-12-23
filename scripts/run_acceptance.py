@@ -229,8 +229,9 @@ def run_parallel(line: list[str]) -> int:
         for text in child.stdout:
             try:
                 print(text, end="", flush=True)
-            except BrokenPipeError:
-                # Keep reading: pabot must not hit a broken pipe as well.
+            except OSError:
+                # The reader left, or the log's disk is full. Keep reading:
+                # pabot must not hit a broken pipe as well.
                 with open(os.devnull, "w") as devnull:
                     os.dup2(devnull.fileno(), sys.stdout.fileno())
                 stop(signal.SIGPIPE, None)
