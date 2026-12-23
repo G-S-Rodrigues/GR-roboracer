@@ -10,3 +10,4 @@ __pycache__/
 .claude/*
 !.claude/skills/
 .scratch-out/
+.pabotsuitenames
