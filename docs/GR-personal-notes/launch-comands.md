@@ -127,7 +127,7 @@ All slam.launch.py args: `ros2 launch roboracer_bringup slam.launch.py -s`. ⚠�
 ## 2. Map → racelines ⬜
 
 Runs offline in `dev` from `/ws`, no ROS, no sim. TUM runs one process at a time: mincurv ~13 min (2 passes), mintime up to 30 min.
-⚠️ No live view of the iterations yet (being designed in the raceline-live-view session). You only get plots at the end; `--no-plots` turns them off.
+To watch the iterations live, use `raceline.launch.py ... live_view:=true` (`docs/path-planning.md`). Plots are written at the end; `--no-plots` turns them off.
 
 Output goes to `<out-dir>/Porto/racelines/<optimizer>/<limit-set>/{raceline.csv,raceline.yaml,limits.md}`.
 Write to `log/tracks`, not the data submodule: putting a second line for the same vehicle into `third_party/GR-roboracer-data` makes the launch refuse ("two matches").
@@ -147,9 +147,27 @@ env -u PYTHONPATH uv run --project raceline --locked python -m raceline \
   --optimizer tum_mincurv_iqp --out-dir log/tracks --timeout 1800
 ```
 
-**Fast car** (`autodrive_roboracer_fast.yaml`, 4.5 m/s): add `--reprofile-speed`, or the verifier rejects
-the line with a huge a_x at the last point (a speed jump where the lap closes, from tph). Give it its own
-limit set:
+### 2c. Min-time
+```
+env -u PYTHONPATH uv run --project raceline --locked python -m raceline \
+  --map log/maps/manual/Porto.yaml --walls observed \
+  --start-pose 0 0 0 --direction cw \
+  --vehicle config/vehicles/autodrive_roboracer.yaml \
+  --limit-set autodrive-nominal-std-const-manual-v1 \
+  --optimizer tum_mintime --reprofile-speed --out-dir log/tracks --timeout 1800
+```
+Optional, to also check clearance against the real walls: `--ground-truth-track config/tracks/porto.yaml --ground-truth-map third_party/GR-roboracer-data/tracks/Porto/Porto.yaml`.
+
+Exit codes: 0 written · 2 verifier rejected the line (nothing written) · 3 extractor refused the map (e.g. a wall gap > 4 m: drive another lap closer to it).
+
+Inspect a line:
+```
+env -u PYTHONPATH uv run --project raceline --locked python -m raceline.diagnose log/tracks/Porto/racelines/tum_mintime/autodrive-nominal-std-const-manual-v1/raceline.csv --vehicle config/vehicles/autodrive_roboracer.yaml
+```
+
+### 2d. Fast car, min-curvature + speed reprofile
+Without `--reprofile-speed` the verifier rejects this line: a huge a_x at the last point (a speed jump
+where the lap closes, from tph).
 ```
 env -u PYTHONPATH uv run --project raceline --locked python -m raceline \
   --map log/maps/manual/Porto.yaml --walls observed \
@@ -169,24 +187,7 @@ env -u PYTHONPATH uv run --project raceline --locked python -m raceline \
   --reference log/tracks/Porto/racelines/tum_mincurv_iqp/autodrive-nominal-fast-const-manual-v1/raceline.csv \
   --out-dir log/tracks --timeout 1800
 ```
-
-### 2c. Min-time
-```
-env -u PYTHONPATH uv run --project raceline --locked python -m raceline \
-  --map log/maps/manual/Porto.yaml --walls observed \
-  --start-pose 0 0 0 --direction cw \
-  --vehicle config/vehicles/autodrive_roboracer.yaml \
-  --limit-set autodrive-nominal-std-const-manual-v1 \
-  --optimizer tum_mintime --reprofile-speed --out-dir log/tracks --timeout 1800
-```
-Optional, to also check clearance against the real walls: `--ground-truth-track config/tracks/porto.yaml --ground-truth-map third_party/GR-roboracer-data/tracks/Porto/Porto.yaml`.
-
-Exit codes: 0 written · 2 verifier rejected the line (nothing written) · 3 extractor refused the map (e.g. a wall gap > 4 m: drive another lap closer to it).
-
-Inspect a line:
-```
-env -u PYTHONPATH uv run --project raceline --locked python -m raceline.diagnose log/tracks/Porto/racelines/tum_mintime/autodrive-nominal-std-const-manual-v1/raceline.csv --vehicle config/vehicles/autodrive_roboracer.yaml
-```
+Then rerun the 3b conversion so they land in `log/tracks_world` too.
 
 Reference: the committed Porto min-time line (fast car) was made with
 `--map third_party/GR-roboracer-data/tracks/Porto/Porto.yaml --start-pose 0 0 3.14159 --direction cw --vehicle config/vehicles/autodrive_roboracer_fast.yaml --limit-set autodrive-nominal-fast-const-gymfit-v1 --optimizer tum_mintime --reprofile-speed`.
@@ -210,18 +211,25 @@ ros2 launch roboracer_bringup roboracer-qualifying.launch.py simulator:=autodriv
 ⚠️ `raceline_optimizer:=tum_mincurv_iqp` on Porto fails: no committed mincurv line exists for Porto.
 
 ### 3b. Your own line from step 2 ⬜
-The launch finds the line through the scenario's `map_directory` → `<dir>/Porto/racelines/<optimizer>/*/raceline.csv`, matched on the vehicle version. Make a personal scenario that points at `log/tracks`:
+**Move the lines into the world frame first.** A line made on your step-1 MOLA map is in MOLA's frame
+(origin = where the car was parked, yaw 0); `pose_source:=ground_truth` is in the world frame, so driven
+as-is the car follows a line rotated ~126°. The script fits your MOLA map's walls onto Porto's committed
+map (ICP), then writes a world-frame copy of every line under `log/tracks` to `log/tracks_world`
+(originals untouched, a `TRANSFORM.txt` beside each) and the scenario `log/porto_manual_world.yaml`:
 ```
-sed -e 's#^track: .*#track: /ws/config/tracks/porto.yaml#' -e 's#^map_directory: .*#map_directory: /ws/log/tracks#' config/scenarios/porto.yaml > log/porto_manual.yaml
+env -u PYTHONPATH uv run --offline --project raceline --locked python docs/GR-personal-notes/mola_line_to_world.py
 ```
+Good output: wall residual median under ~0.1 m (it refuses above 0.15 m), and per line `along centreline 1.00`,
+psi err a few degrees, a positive wall margin; `<-- CHECK` marks a line that fails one of those.
+Last run (2026-12-21): x −7.71 y −0.45 yaw 125.6°, residual 0.067 m; fast min-time line margin 0.48 m, 7.38 s estimated.
+Rerun it after every new map or line (a new MOLA map has a different frame).
+
+The launch finds the line through the scenario's `map_directory` → `<dir>/Porto/racelines/<optimizer>/*/raceline.csv`,
+matched on the vehicle version, so the `vehicle:=` file picks normal vs fast. Fast car, min-time, 11 laps:
 ```
-ros2 launch roboracer_bringup roboracer-qualifying.launch.py simulator:=autodrive vehicle:=config/vehicles/autodrive_roboracer.yaml scenario:=log/porto_manual.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime laps:=3
+ros2 launch roboracer_bringup roboracer-qualifying.launch.py simulator:=autodrive vehicle:=config/vehicles/autodrive_roboracer_fast.yaml scenario:=log/porto_manual_world.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime laps:=11
 ```
-(`raceline_optimizer:=tum_mincurv_iqp` for the 2b line.)
-⚠️ **Frame mismatch with a MOLA map (open):** a line made from your step-1 MOLA map is in MOLA's frame
-(origin = car start, yaw 0), while `pose_source:=ground_truth` is in the world frame (Porto start = `0 0 3.14159`),
-so the car follows a line rotated 180°. Until that's solved, test 3b with a line made from a world-frame map
-(e.g. `--map third_party/GR-roboracer-data/tracks/Porto/maps/mola/Porto_grid.yaml --start-pose 0 0 3.14159`).
+Normal car: `vehicle:=config/vehicles/autodrive_roboracer.yaml`; min-curvature: `raceline_optimizer:=tum_mincurv_iqp`.
 ⚠️ Ground truth isn't race-legal: lap times from it are a ceiling, not a league time (gotcha 49). Keep the default `pose_source:=ground_truth` here anyway, because `amcl`/`mola` look for their maps under the same `map_directory` (`Porto/maps/...`), which `log/tracks` doesn't have.
 
 ### 3c. Next: drive on the estimate ⬜ ⚠️
