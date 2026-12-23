@@ -12,7 +12,7 @@ the map -> base_link transform `roboracer_bringup`'s support node broadcasts, pr
 LiDAR scan that still satisfy every tier-1/2/3 assertion (frame names, message shapes, timing) while
 being visibly wrong in RViz.
 
-1. `ros2 launch roboracer_bringup sim_pure_pursuit.launch.py` (or `display.launch.py vehicle:=…`)
+1. `ros2 launch roboracer_bringup roboracer-qualifying.launch.py` (or `display.launch.py vehicle:=…`)
 2. Drive (or let Pure Pursuit drive) a **left turn**.
 3. Confirm the LiDAR scan (`/scan`, drawn from `lidar`) sweeps consistently with the chassis's actual
    heading as it turns — the scan should not appear to lag, mirror, or rotate opposite the chassis.

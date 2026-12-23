@@ -4,7 +4,7 @@
 # replaceable role. Changing an entry re-points every future test, so it is a
 # reviewed decision, not a convenience.
 #
-# roboracer_bringup/launch/sim_pure_pursuit.launch.py composes it; BRINGUP-1030
+# roboracer_bringup/launch/roboracer-qualifying.launch.py composes it; BRINGUP-1030
 # fails if the two disagree. Adding an implementation adds a launch-time
 # choice beside the default below; it never deletes the default.
 #
@@ -71,7 +71,7 @@ roles:
       - ros_ws/src/roboracer_sim_gym_jax/*
       - ros_ws/src/roboracer_sim_adapter/*
     verified_by: [SIM-3030, SIM-3040, SIM-3050, SIM-3090, SIM-3100, ACC-4010]
-    # Selected by `simulator:=autodrive` on sim_pure_pursuit.launch.py; listed,
+    # Selected by `simulator:=autodrive` on roboracer-qualifying.launch.py; listed,
     # not ranked (ADR 0005). Verified once, inside this stack, against ground
     # truth - here by the recorded stream (SIM-3610; SIM-3620 through the
     # official bridge), because the sim is not in CI. A digest bump in
@@ -111,7 +111,7 @@ roles:
       - ros_ws/src/roboracer_bringup/*
     verified_by: [SIM-3040, SIM-3060, SIM-3090, ACC-4010]
     # The other implementations of this role, each selected by
-    # `pose_source:=<implementation>` on sim_pure_pursuit.launch.py and
+    # `pose_source:=<implementation>` on roboracer-qualifying.launch.py and
     # verified once against ground truth inside this stack (ADR 0005).
     # They are listed, not ranked: the default above is what every other
     # test runs on, and an entry here is never a candidate to replace it
@@ -183,7 +183,7 @@ roles:
     paths:
       - ros_ws/src/roboracer_bringup/*
     verified_by: [SIM-3040, SIM-3090, ACC-4010]
-    # Selected by `planner:=optimized_raceline` on sim_pure_pursuit.launch.py;
+    # Selected by `planner:=optimized_raceline` on roboracer-qualifying.launch.py;
     # listed, not ranked (ADR 0005).
     alternatives:
       - implementation: optimized_raceline

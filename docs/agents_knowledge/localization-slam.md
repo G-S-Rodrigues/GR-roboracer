@@ -11,7 +11,7 @@ league rules in `competition.md`.
 ## Current state
 
 The `pose_source` role is in [`config/reference_stack.yaml`](../../config/reference_stack.yaml),
-selected by `pose_source:=` on `sim_pure_pursuit.launch.py`. User-facing commands are in
+selected by `pose_source:=` on `roboracer-qualifying.launch.py`. User-facing commands are in
 [racing.md](../workflows/racing.md) and [mapping.md](../workflows/mapping.md), numbers in
 [results.md](../results.md#localization-evidence). Issue
 https://github.com/G-S-Rodrigues/GR-roboracer/issues/47 is the open parent for the SLAM work.

@@ -76,7 +76,7 @@ LAUNCH = [
     "ros2",
     "launch",
     "roboracer_bringup",
-    "sim_pure_pursuit.launch.py",
+    "roboracer-qualifying.launch.py",
     "simulator:=autodrive",
     "autodrive_bridge:=official",
     f"autodrive_devkit_domain:={DEVKIT_DOMAIN}",

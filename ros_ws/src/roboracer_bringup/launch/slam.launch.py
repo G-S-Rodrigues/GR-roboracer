@@ -10,7 +10,7 @@ Without the support node the SLAM method is the only owner of
 `map -> odom`.
 
 Run from the repository root: the config paths here are relative to the
-working directory, as in sim_pure_pursuit.launch.py. The simulator connects
+working directory, as in roboracer-qualifying.launch.py. The simulator connects
 once and never reconnects (repo-gotchas #30), so restart it for every launch.
 Arguments: `ros2 launch roboracer_bringup slam.launch.py -s`.
 """
@@ -35,7 +35,7 @@ SLAM_TOOLBOX_CONFIGS = {
     "mapping": "config/localization/slam_toolbox_online_1080.yaml",
     "localization": "config/localization/slam_toolbox_localization_1080.yaml",
 }
-# The files mola_mapping.launch.py and sim_pure_pursuit's pose_source:=mola
+# The files mola_mapping.launch.py and roboracer-qualifying's pose_source:=mola
 # hand MOLA-LO.
 MOLA_MAPPING_CONFIG = "config/localization/mola_lidar2d_mapping.yaml"
 MOLA_LOCALIZATION_CONFIG = "config/localization/mola_lidar2d.yaml"
@@ -68,7 +68,7 @@ def _method_nodes(
         # MOLA does not create the folder, and fails to write without it.
         Path(output).parent.mkdir(parents=True, exist_ok=True)
         return estimators.mola_mapping(
-            MOLA_MAPPING_CONFIG, output, use_sim_time
+            MOLA_MAPPING_CONFIG, output, use_sim_time, publish_into_map=True
         )
     return estimators.mola(
         MOLA_LOCALIZATION_CONFIG,

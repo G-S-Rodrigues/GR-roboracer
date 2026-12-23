@@ -176,8 +176,7 @@ def generate_launch_description() -> LaunchDescription:
         "reprofile_speed": (
             "false",
             ("true", "false"),
-            "tum_mintime only: re-profile the solved speed on the exported "
-            "path.",
+            "Re-profile the solved speed on the exported path.",
         ),
         "live_view": (
             "false",

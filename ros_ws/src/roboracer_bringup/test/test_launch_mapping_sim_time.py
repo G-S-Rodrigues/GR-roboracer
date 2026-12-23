@@ -6,7 +6,7 @@ gym, where `use_sim_time` is True. On AutoDRIVE (free-running, ADR 0006) that
 waits on a /clock nobody publishes. Both now take the value from the
 simulator's `capability.clock` through
 `roboracer_bringup.simulators.sim_time_for`,
-the same rule `sim_pure_pursuit.launch.py` applies to every other node
+the same rule `roboracer-qualifying.launch.py` applies to every other node
 (BRINGUP-1630). The defaults keep the gym exactly as it was.
 """
 
@@ -150,7 +150,7 @@ def test_bringup_1981_slam_toolbox_config_argument() -> None:
 
 
 def test_bringup_1983_the_driving_stack_does_not_see_the_mapper_config():
-    """BRINGUP-1983: `sim_pure_pursuit.launch.py` refuses a non-empty
+    """BRINGUP-1983: `roboracer-qualifying.launch.py` refuses a non-empty
     `slam_toolbox_config` unless pose_source is slam_toolbox, and the
     mapping launch's argument of the same name (default: the survey yaml)
     reaches it through the include. The include therefore hands it an empty

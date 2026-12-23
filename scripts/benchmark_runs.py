@@ -226,7 +226,7 @@ def launch_keys() -> list[str]:
     )
 
     spec = importlib.util.spec_from_file_location(
-        "sim_pure_pursuit_launch", BRINGUP_LAUNCH_FILE
+        "roboracer_qualifying_launch", BRINGUP_LAUNCH_FILE
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

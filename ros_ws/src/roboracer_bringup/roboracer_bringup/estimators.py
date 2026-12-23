@@ -249,7 +249,10 @@ def mola(
 
 
 def mola_mapping(
-    configuration: str, simplemap_output: str, use_sim_time: bool = True
+    configuration: str,
+    simplemap_output: str,
+    use_sim_time: bool = True,
+    publish_into_map: bool = False,
 ) -> list:
     """MOLA-LO mapping one lap, saving its simplemap to `simplemap_output`.
 
@@ -260,16 +263,35 @@ def mola_mapping(
     (`use_sim_time`) defaults to True, the gym's and the yaml's; a simulator
     without /clock passes False. Reads committed files only
     and spawns nothing at description time.
+
+    `publish_into_map` (slam.launch.py, where nothing else owns `map ->
+    odom`): MOLA owns `mola_map -> odom` and an identity `map -> mola_map`
+    joins it to `map`, the tree MOLA localization has, so every method shows
+    in RViz's fixed frame `map`. Off (mola_mapping.launch.py beside the
+    ground-truth stack, which owns `map -> odom`), MOLA keeps `mola_odom`.
     """
     share = Path(get_package_share_directory("mola_lidar_odometry"))
+    arguments = mola_launch_arguments(configuration, None, use_sim_time)
+    actions = []
+    if publish_into_map:
+        arguments["mola_bridge_odometry_frame"] = "odom"
+        actions.append(
+            Node(
+                package="tf2_ros",
+                executable="static_transform_publisher",
+                name="roboracer_mola_map_alignment",  # gotcha #10
+                arguments=identity_alignment_arguments(),
+                parameters=[{"use_sim_time": use_sim_time}],
+                output="screen",
+            )
+        )
     return [
         SetEnvironmentVariable("MOLA_SIMPLEMAP_OUTPUT", simplemap_output),
+        *actions,
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 str(share / "ros2-launchs" / "ros2-lidar-odometry.launch.py")
             ),
-            launch_arguments=mola_launch_arguments(
-                configuration, None, use_sim_time
-            ).items(),
+            launch_arguments=arguments.items(),
         ),
     ]

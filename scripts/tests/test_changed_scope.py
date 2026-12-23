@@ -655,7 +655,7 @@ def test_check_1180_an_unmapped_path_is_whole_tree() -> None:
         "docker/Dockerfile",
         "tests/golden/baseline.json",
         "config/reference_stack.yaml",
-        "ros_ws/src/roboracer_bringup/launch/sim_pure_pursuit.launch.py",
+        "ros_ws/src/roboracer_bringup/launch/roboracer-qualifying.launch.py",
         "ros_ws/src/roboracer_bringup/roboracer_bringup/support_node.py",
         "ros_ws/src/roboracer_bringup/roboracer_bringup/scenario_parameters.py",
         "ros_ws/src/roboracer_bringup/setup.py",
@@ -674,7 +674,7 @@ def test_check_1190_ready_whole_tree_files_are_the_d4_files() -> None:
     """CHECK-1190: the D4 list is exactly the five files the plan names."""
     assert set(READY_WHOLE_TREE_FILES) == {
         "config/reference_stack.yaml",
-        "ros_ws/src/roboracer_bringup/launch/sim_pure_pursuit.launch.py",
+        "ros_ws/src/roboracer_bringup/launch/roboracer-qualifying.launch.py",
         "ros_ws/src/roboracer_bringup/roboracer_bringup/support_node.py",
         "ros_ws/src/roboracer_bringup/roboracer_bringup/scenario_parameters.py",
         "ros_ws/src/roboracer_bringup/setup.py",

@@ -37,7 +37,7 @@ from roboracer_bringup.scenario_parameters import (
 from roboracer_bringup.simulators import sim_time_for
 from roboracer_bringup.vehicle_description import description_for
 
-LOGGER = get_logger("sim_pure_pursuit.launch")
+LOGGER = get_logger("roboracer-qualifying.launch")
 VEHICLE_CONFIG = "config/vehicles/f1tenth_default.yaml"
 SCENARIO = "config/scenarios/contract_test.yaml"
 # How the controller's command speed is chosen: its own curvature schedule, or

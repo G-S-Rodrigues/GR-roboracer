@@ -405,6 +405,22 @@ def test_bringup_1994_mola_mapping_writes_the_simplemap_asked_for(
     assert "slam_toolbox" not in {n._Node__package for n in _nodes(actions)}
 
 
+def test_bringup_1994_mola_mapping_publishes_into_map_like_every_method(
+    _repository_root, tmp_path: Path
+) -> None:
+    """BRINGUP-1994: under slam.launch.py MOLA mapping owns `mola_map ->
+    odom` (bridge odometry frame `odom`) and an identity `map -> mola_map`
+    joins it to `map`, the tree localization has, so RViz's fixed frame
+    `map` shows the cloud and the car as it does for slam_toolbox. The
+    stand-alone mola_mapping.launch.py keeps `mola_odom` (BRINGUP-1700)."""
+    output = tmp_path / "maps" / "porto.simplemap"
+    _, actions = _launched(method="mola", simplemap_output=str(output))
+    arguments = _include_arguments(actions)
+    assert arguments["mola_bridge_odometry_frame"] == "odom"
+    assert arguments["mola_lo_reference_frame"] == "mola_map"
+    assert _alignment(actions) == estimators.identity_alignment_arguments()
+
+
 def test_bringup_1994_mola_localization_defaults_to_the_porto_map(
     _repository_root,
 ) -> None:
@@ -542,6 +558,32 @@ def test_bringup_1995_slam_rviz_shows_both_methods_maps() -> None:
     assert displays["PointCloud2"]["Topic"]["Value"] == (
         "/lidar_odometry/localmap_points"
     )
+
+
+def test_bringup_1995_scan_and_cloud_are_visible_on_the_background() -> None:
+    """BRINGUP-1995: /scan has no intensities and MOLA's cloud only x, y, z,
+    so RViz's defaults draw both white, invisible on slam.rviz's white
+    background. Each has a flat colour, not white, in metre-sized squares;
+    the cloud is subscribed reliable and transient local, as MOLA latches
+    it and re-sends only when the map changes."""
+    document = yaml.safe_load(
+        (
+            REPOSITORY_ROOT
+            / "ros_ws/src/roboracer_vehicle_description/rviz/slam.rviz"
+        ).read_text(encoding="utf-8")
+    )
+    manager = document["Visualization Manager"]
+    background = manager["Global Options"]["Background Color"]
+    displays = {d["Class"].split("/")[-1]: d for d in manager["Displays"]}
+    for name in ("LaserScan", "PointCloud2"):
+        display = displays[name]
+        assert display["Color Transformer"] == "FlatColor"
+        assert display["Color"] not in (background, "255; 255; 255")
+        assert display["Style"] == "Flat Squares"
+        assert display["Size (m)"] > 0
+    cloud = displays["PointCloud2"]["Topic"]
+    assert cloud["Durability Policy"] == "Transient Local"
+    assert cloud["Reliability Policy"] == "Reliable"
 
 
 @pytest.mark.parametrize(

@@ -36,7 +36,7 @@ an unrelated one: each implementation is verified once, in the reference stack (
    empty `verified_by`. Its paths place a change, so the map still fails closed, and they select tiers
    0-2 and the reference lap only. Promotion fills `verified_by`.
 3. **It fails closed.** A changed path no glob places, a whole-tree trigger, the map itself, the
-   composition code every lap runs (`sim_pure_pursuit.launch.py`, `support_node.py`,
+   composition code every lap runs (`roboracer-qualifying.launch.py`, `support_node.py`,
    `scenario_parameters.py`, bringup `setup.py`), a test no implementation claims, a claim with no test,
    a test file discovery cannot read, an empty changed set, a failed `git` call, an unreadable map and
    `CHECK_SCOPE=all` are all whole tree. The symptom of a stale map is a slow `--ready`, never a skipped

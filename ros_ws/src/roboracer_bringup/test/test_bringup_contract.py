@@ -9,7 +9,7 @@ PACKAGE_ROOT = Path(__file__).parents[1]
 REPOSITORY_ROOT = PACKAGE_ROOT.parents[2]
 DATA = REPOSITORY_ROOT / "third_party" / "GR-roboracer-data"
 TRACKS = DATA / "tracks"
-LAUNCH_FILE = PACKAGE_ROOT / "launch" / "sim_pure_pursuit.launch.py"
+LAUNCH_FILE = PACKAGE_ROOT / "launch" / "roboracer-qualifying.launch.py"
 VISUALIZATION_FILE = PACKAGE_ROOT / "roboracer_bringup" / "visualization.py"
 VEHICLE_CONFIG = (
     REPOSITORY_ROOT / "config" / "vehicles" / "f1tenth_default.yaml"
@@ -374,7 +374,7 @@ def _launch_context(**overrides: str):
     from launch import LaunchContext
 
     spec = importlib.util.spec_from_file_location(
-        "roboracer_sim_pure_pursuit_launch", LAUNCH_FILE
+        "roboracer_qualifying_launch", LAUNCH_FILE
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)

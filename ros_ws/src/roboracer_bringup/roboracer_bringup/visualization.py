@@ -1,4 +1,4 @@
-"""The viewer slam.launch.py, sim_pure_pursuit.launch.py and
+"""The viewer slam.launch.py, roboracer-qualifying.launch.py and
 raceline.launch.py start beside the graph."""
 
 from launch_ros.actions import Node

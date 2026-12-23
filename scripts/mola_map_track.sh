@@ -122,7 +122,7 @@ stop_watchdog() {
     [ -z "$children" ] || kill $children 2>/dev/null || true
 }
 
-setsid ros2 launch roboracer_bringup sim_pure_pursuit.launch.py \
+setsid ros2 launch roboracer_bringup roboracer-qualifying.launch.py \
     scenario:="$scenario" use_rviz:=false seed:="$seed" start_held:=true \
     time_scale:="$time_scale" recording_path:=log/mola_mapping.jsonl \
     >log/mola_mapping_launch.log 2>&1 &

@@ -50,19 +50,17 @@ In the window: **Menu → Connection** once.
 
 ---
 
-## 1. Map while driving by hand ⬜
+## 1. Map while driving by hand (MOLA) ⬜
 
-Order: ros2 launch (dev) → `autodrive_route.sh` (WSL) → sim (Windows).
+Order: clean graph → ros2 launch (dev) → `autodrive_route.sh` (WSL) → sim (Windows, **Autonomous**).
+MOLA is the default. slam_toolbox manual mapping doesn't give a usable map (README, Capabilities).
 
-### 1a. Drive from the AutoDRIVE window (Manual mode)
+### 1a. Launch MOLA mapping + keyboard
 ```
-ros2 launch roboracer_bringup slam.launch.py method:=slam_toolbox
+pkill -f 'install/roboracer[_]|mola-cl[i]|roboracer_mola_map_alignmen[t]'
 ```
-Sim: Connection, then switch to **Manual**, drive 2 laps. RViz shows `/map` growing; the graph snaps when the loop closes.
-
-### 1b. Or drive with the keyboard (smoother, rate-limited)
 ```
-ros2 launch roboracer_bringup slam.launch.py method:=slam_toolbox drive:=teleop
+ros2 launch roboracer_bringup slam.launch.py method:=mola drive:=teleop
 ```
 Sim: Connection, leave it in **Autonomous** (Manual ignores `/drive`).
 Second dev shell, **same `ROS_DOMAIN_ID`** as the launch:
@@ -70,40 +68,56 @@ Second dev shell, **same `ROS_DOMAIN_ID`** as the launch:
 ros2 run roboracer_bringup roboracer_bringup_keyboard
 ```
 A small window opens: **click it so it has focus**, then hold the arrows. Up + Left/Right
-held together drive forward while turning; Down reverses. Releasing every key, or clicking
+held together drive forward while turning; Down reverses (max 0.5 m/s). Releasing every key, or clicking
 outside the window, ramps the car to a stop. Limits: 1.0 m/s, 0.35 rad, steering at 0.5 rad/s
 (`config/teleop/autodrive_keyboard.yaml`, relaunch to apply; no rebuild).
 
-Reverse is capped at 0.5 m/s. Close the window (or Ctrl+C) to quit. Release the keys and let the car stop **before** Ctrl+C on the launch (Ctrl+C doesn't stop the car, issue #110).
+RViz: red = `/scan`, blue = MOLA's map. Drive **one or two full laps**, pull away gently
+(launch wheelspin is what offsets MOLA), and finish back where you started.
 
-### 1c. Save the map — before Ctrl+C
-Name the file `Porto` so step 2 writes the raceline under the folder name the launch looks for (`Porto`):
+### 1b. Save the map — Ctrl+C the launch
+Release the keys and let the car stop, close the keyboard window, then **Ctrl+C the launch**
+(Ctrl+C doesn't stop the car, issue #110). MOLA writes `log/maps/mola_manual.simplemap` on exit;
+a new run overwrites it, so copy it if you want to keep it. **Only after the launch has exited**
+(until then the file is the *previous* run's). Check it covers the whole drive first:
 ```
-mkdir -p /ws/log/maps/manual
+sm-cli info log/maps/mola_manual.simplemap | grep -E "timestamp_span|bounding_box_span"
 ```
 ```
-ros2 run nav2_map_server map_saver_cli -f log/maps/manual/Porto --ros-args -p use_sim_time:=false
+mkdir -p log/maps/manual && cp log/maps/mola_manual.simplemap log/maps/manual/Porto.simplemap
+```
+
+### 1c. Convert: MOLA map (.mm) + occupancy grid (.yaml/.png)
+The `.mm` is for MOLA localization; the grid is what the raceline tool reads (step 2).
+No ground truth, so the map stays in MOLA's frame (origin = where the car started).
+```
+cd /ws/log/maps/manual
 ```
 ```
-ros2 service call /slam_toolbox/serialize_map slam_toolbox/srv/SerializePoseGraph "{filename: '/ws/log/maps/manual/Porto'}"
+sm2mm -i Porto.simplemap -o Porto.mm -p /ws/config/localization/mola_sm2mm.yaml
 ```
+```
+sm2mm -i Porto.simplemap -o Porto_gridlayer.mm -p /ws/config/localization/mola_sm2grid.yaml
+```
+```
+mm2grid Porto_gridlayer.mm --occupied-thresh 0.65 --free-thresh 0.196 -o Porto && cd /ws
+```
+Result: `log/maps/manual/Porto.{mm,yaml,png}`. Copy the PNG out to look at it (in a **WSL** shell, not `dev`):
+```
+docker cp gr-roboracer-dev:/ws/log/maps/manual/Porto.png .
+```
+Before step 2 it must be a **closed** ring with both walls. A gap over 4 m makes step 2 exit 3: drive another lap closer to that wall.
 
 ### 1d. Check it localizes (restart the sim first)
 ```
-ros2 launch roboracer_bringup slam.launch.py method:=slam_toolbox mode:=localization map:=/ws/log/maps/manual/Porto
+ros2 launch roboracer_bringup slam.launch.py method:=mola mode:=localization map:=log/maps/manual/Porto.mm
 ```
-Drive a bit; the scan should stay on the map walls.
+Drive a bit; the red scan should stay on the blue map.
 
-### 1e. MOLA variant (optional)
+### 1e. slam_toolbox variant (not working for manual mapping)
+Kept for reference; the map drifts (`/odom` wheelspin). Same flow with `method:=slam_toolbox`, saved before Ctrl+C:
 ```
-ros2 launch roboracer_bringup slam.launch.py method:=mola
-```
-Ctrl+C writes `log/maps/mola_manual.simplemap`. Convert:
-```
-sm2mm -i log/maps/mola_manual.simplemap -o log/maps/mola_manual.mm -p config/localization/mola_sm2mm.yaml
-```
-```
-ros2 launch roboracer_bringup slam.launch.py method:=mola mode:=localization map:=log/maps/mola_manual.mm
+ros2 run nav2_map_server map_saver_cli -f log/maps/manual/Porto_slamtb --ros-args -p use_sim_time:=false
 ```
 
 All slam.launch.py args: `ros2 launch roboracer_bringup slam.launch.py -s`. ⚠️ `method:=far_lio` isn't integrated (issue #47).
@@ -119,23 +133,48 @@ Output goes to `<out-dir>/Porto/racelines/<optimizer>/<limit-set>/{raceline.csv,
 Write to `log/tracks`, not the data submodule: putting a second line for the same vehicle into `third_party/GR-roboracer-data` makes the launch refuse ("two matches").
 
 ### 2a. Start pose check (do this first)
-`--start-pose X Y YAW` is the car's start in **your map's frame**. The committed Porto map uses `0 0 3.14159`. A slam_toolbox map started at the spawn may be `0 0 0` instead. Read the car's pose in `map` in RViz at the start of step 1, or open `log/maps/manual/Porto.yaml` and compare the origin with the committed `third_party/GR-roboracer-data/tracks/Porto/Porto.yaml`. A wrong yaw gives the wrong direction or exit 3.
+`--start-pose X Y YAW` is the car's start in **your map's frame**. A manual MOLA map (step 1) has its origin
+where MOLA got its first scan, i.e. the car's start pose: use **`0 0 0`**. (The committed Porto maps are in
+the world frame and use `0 0 3.14159`.) A wrong yaw gives the wrong direction or exit 3.
 
 ### 2b. Min-curvature
 ```
 env -u PYTHONPATH uv run --project raceline --locked python -m raceline \
   --map log/maps/manual/Porto.yaml --walls observed \
-  --start-pose 0 0 3.14159 --direction cw \
+  --start-pose 0 0 0 --direction cw \
   --vehicle config/vehicles/autodrive_roboracer.yaml \
   --limit-set autodrive-nominal-std-const-manual-v1 \
   --optimizer tum_mincurv_iqp --out-dir log/tracks --timeout 1800
+```
+
+**Fast car** (`autodrive_roboracer_fast.yaml`, 4.5 m/s): add `--reprofile-speed`, or the verifier rejects
+the line with a huge a_x at the last point (a speed jump where the lap closes, from tph). Give it its own
+limit set:
+```
+env -u PYTHONPATH uv run --project raceline --locked python -m raceline \
+  --map log/maps/manual/Porto.yaml --walls observed \
+  --start-pose 0 0 0 --direction cw \
+  --vehicle config/vehicles/autodrive_roboracer_fast.yaml \
+  --limit-set autodrive-nominal-fast-const-manual-v1 \
+  --optimizer tum_mincurv_iqp --reprofile-speed --out-dir log/tracks --timeout 1800
+```
+Fast min-time from it (capital `P` in `Porto`):
+```
+env -u PYTHONPATH uv run --project raceline --locked python -m raceline \
+  --map log/maps/manual/Porto.yaml --walls observed \
+  --start-pose 0 0 0 --direction cw \
+  --vehicle config/vehicles/autodrive_roboracer_fast.yaml \
+  --limit-set autodrive-nominal-fast-const-manual-v1 \
+  --optimizer tum_mintime --reprofile-speed \
+  --reference log/tracks/Porto/racelines/tum_mincurv_iqp/autodrive-nominal-fast-const-manual-v1/raceline.csv \
+  --out-dir log/tracks --timeout 1800
 ```
 
 ### 2c. Min-time
 ```
 env -u PYTHONPATH uv run --project raceline --locked python -m raceline \
   --map log/maps/manual/Porto.yaml --walls observed \
-  --start-pose 0 0 3.14159 --direction cw \
+  --start-pose 0 0 0 --direction cw \
   --vehicle config/vehicles/autodrive_roboracer.yaml \
   --limit-set autodrive-nominal-std-const-manual-v1 \
   --optimizer tum_mintime --reprofile-speed --out-dir log/tracks --timeout 1800
@@ -161,12 +200,12 @@ Order: ros2 launch (dev) → `autodrive_route.sh` (WSL) → sim (Windows), left 
 ### 3a. Committed lines (known good) ⬜
 Centerline, slam_toolbox estimate only shown, steering on ground truth (✅ was working before the rename, as `racing_bringup`):
 ```
-ros2 launch roboracer_bringup sim_pure_pursuit.launch.py simulator:=autodrive vehicle:=config/vehicles/autodrive_roboracer.yaml scenario:=config/scenarios/porto.yaml pose_source:=slam_toolbox drive_on_estimate:=false slam_toolbox_config:=config/localization/slam_toolbox_online_1080.yaml laps:=3
+ros2 launch roboracer_bringup roboracer-qualifying.launch.py simulator:=autodrive vehicle:=config/vehicles/autodrive_roboracer.yaml scenario:=config/scenarios/porto.yaml pose_source:=slam_toolbox drive_on_estimate:=false slam_toolbox_config:=config/localization/slam_toolbox_online_1080.yaml laps:=3
 ```
 
 Committed min-time line on the fast car (the only Porto raceline in the data repo):
 ```
-ros2 launch roboracer_bringup sim_pure_pursuit.launch.py simulator:=autodrive vehicle:=config/vehicles/autodrive_roboracer_fast.yaml scenario:=config/scenarios/porto.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime laps:=3
+ros2 launch roboracer_bringup roboracer-qualifying.launch.py simulator:=autodrive vehicle:=config/vehicles/autodrive_roboracer_fast.yaml scenario:=config/scenarios/porto.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime laps:=3
 ```
 ⚠️ `raceline_optimizer:=tum_mincurv_iqp` on Porto fails: no committed mincurv line exists for Porto.
 
@@ -176,9 +215,13 @@ The launch finds the line through the scenario's `map_directory` → `<dir>/Port
 sed -e 's#^track: .*#track: /ws/config/tracks/porto.yaml#' -e 's#^map_directory: .*#map_directory: /ws/log/tracks#' config/scenarios/porto.yaml > log/porto_manual.yaml
 ```
 ```
-ros2 launch roboracer_bringup sim_pure_pursuit.launch.py simulator:=autodrive vehicle:=config/vehicles/autodrive_roboracer.yaml scenario:=log/porto_manual.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime laps:=3
+ros2 launch roboracer_bringup roboracer-qualifying.launch.py simulator:=autodrive vehicle:=config/vehicles/autodrive_roboracer.yaml scenario:=log/porto_manual.yaml planner:=optimized_raceline raceline_optimizer:=tum_mintime laps:=3
 ```
 (`raceline_optimizer:=tum_mincurv_iqp` for the 2b line.)
+⚠️ **Frame mismatch with a MOLA map (open):** a line made from your step-1 MOLA map is in MOLA's frame
+(origin = car start, yaw 0), while `pose_source:=ground_truth` is in the world frame (Porto start = `0 0 3.14159`),
+so the car follows a line rotated 180°. Until that's solved, test 3b with a line made from a world-frame map
+(e.g. `--map third_party/GR-roboracer-data/tracks/Porto/maps/mola/Porto_grid.yaml --start-pose 0 0 3.14159`).
 ⚠️ Ground truth isn't race-legal: lap times from it are a ceiling, not a league time (gotcha 49). Keep the default `pose_source:=ground_truth` here anyway, because `amcl`/`mola` look for their maps under the same `map_directory` (`Porto/maps/...`), which `log/tracks` doesn't have.
 
 ### 3c. Next: drive on the estimate ⬜ ⚠️
@@ -188,5 +231,5 @@ ros2 launch roboracer_bringup sim_pure_pursuit.launch.py simulator:=autodrive ve
 
 ## Logs / where things go
 - Maps: `/ws/log/maps/manual/` · racelines: `/ws/log/tracks/Porto/racelines/` (both `log/` = not committed)
-- All `sim_pure_pursuit.launch.py` args: `ros2 launch roboracer_bringup sim_pure_pursuit.launch.py -s`
+- All `roboracer-qualifying.launch.py` args: `ros2 launch roboracer_bringup roboracer-qualifying.launch.py -s`
 - Full docs: `docs/agents/autodrive.md` ("Mapping by hand"), `docs/configuration.md`, `raceline/README.md` ("Racelines (part 4)")
