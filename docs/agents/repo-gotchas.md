@@ -570,7 +570,9 @@ Traps any task in this repository can hit. Each one cost real time at least once
     byte-identical, and the changed files change no value the loaders read (`load_vehicle`, the track
     loader). RACELINE-1395 afterwards only shows the verifier reproduces the recorded verdict, so it
     proves none of them. A byte change to optimizer code (`optimize.py`, `tum.py`, `tum_env/*`) is never
-    covered: it regenerates. #104's `racing_*` to `roboracer_*` is the first case. Separately, `python -m raceline --track
+    covered: it regenerates. One owner exception (2026-12-20, issue 114): the live view changed those
+    files without a regeneration, since RACELINE-1660 shows the line is byte-identical on the oval. The
+    test does not compare `code:`, so it stays green on such an edit; SIM-5040 reports the drift. #104's `racing_*` to `roboracer_*` is the first case. Separately, `python -m raceline --track
     config/tracks/<t>.yaml` writes `tracks/<t>/` with the track file's lower-case stem, but the launch
     looks the line up by map name (`Spielberg`): on Spielberg `planner:=optimized_raceline` silently
     keeps the pinned line, on Porto it raises `no committed raceline`. Generate a line meant for the

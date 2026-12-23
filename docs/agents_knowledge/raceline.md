@@ -28,9 +28,9 @@ SLAM map -> (1) extract track -> (2) min-curvature path -> (3) speed profile -> 
   `tum_env/run_tum.py`, `tum_env/run_tum_mintime.py`). Never import TUM into the 3.12 env (gotcha 24).
 - **TUM pin.** `tum_env/pyproject.toml` pins the owner's fork
   [GR-roboracer-global_racetrajectory_optimization](https://github.com/G-S-Rodrigues/GR-roboracer-global_racetrajectory_optimization)
-  at `8bedf4ca` (fork PRs #1 and #2, merged 2026-10-25). The fork starts at ForzaETH's `pip_package`
+  at `9fee753` (fork PRs #1 to #3, the last merged 2026-12-20). The fork starts at ForzaETH's `pip_package`
   @`b1b38ec`, itself TUM upstream @`a9995e2`. Its min-curvature path is byte-identical to upstream
-  (TUMFORK-4010). Everything it adds is min-time only: `MintimeOptions`, `ipopt_opts`, `StopAndSave`
+  (TUMFORK-4010). It adds `iteration_sink` (one record per iteration, both optimizers) and, for min-time only, `MintimeOptions`, `ipopt_opts`, `StopAndSave`
   (wall-time self-stop, resumable state, `solver_status.json`), `warm_start_dir`, `seed_line`,
   `export_dir`, exact arc length and a periodic exported speed. The patch table is in the fork's
   `Readme.md`, section "GR-roboracer fork". Upstream TUM `ace99a4` ("fix velocity profile at s=0 when
@@ -83,6 +83,15 @@ SLAM map -> (1) extract track -> (2) min-curvature path -> (3) speed profile -> 
   `tracks/<lower-case stem>/`, which the launch lookup (map name, case kept) never reads; generate a
   line for the launch with `--map` (raceline/README says so; found in the D1 review, 2026-11-02).
   `--map` needs `--start-pose` and `--direction`: a map carries neither s = 0 nor a driving direction.
+- **Live view** (issue 114). `--live-view` writes one JSONL that the TUM child and the parent append to
+  in turn; the child gets it by environment variable, so argv and the recorded `command:` do not change.
+  `roboracer_bringup/raceline_view_node.py` turns it into markers and a `RacelineIteration` message,
+  and `raceline.launch.py` starts both. The min-curv iterations need our tph fork
+  ([GR-roboracer-trajectory_planning_helpers](https://github.com/G-S-Rodrigues/GR-roboracer-trajectory_planning_helpers),
+  `0.80+gr1` at `b443551`), whose one package change is `iqp_handler(callback=)`. The recording is the
+  JSONL only, no bag (owner, 2026-12-20). The min-curv solver re-samples the line each iteration, so
+  the point count changes within a stage (267 to 298 on the oval). The committed records were not
+  regenerated for it (gotcha 55).
 - **Verifier limits by design.** Clearance at bridged (unobserved) wall stretches is reported
   (`min_clearance["<set>_unobserved"]`, `unobserved_share`), never failed. The sharp-tip relief applies
   only where a wall cell lies within the cut loop's reach (Spielberg: one tip, r_t 0.326 m); a line

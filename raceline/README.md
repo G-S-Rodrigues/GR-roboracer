@@ -407,6 +407,26 @@ done
   `third_party/GR-roboracer-data/tracks/<Map>/racelines/`. `python -m raceline.diagnose LINE.csv --vehicle
   config/vehicles/<v>.yaml (--track T.yaml | --map M.yaml ...)` plots a
   committed line.
+- *Live view (`--live-view PATH`).* Appends every optimizer iteration to a JSONL file, copied to
+  `live_view.jsonl` beside the plots once the verifier has ruled (a solver failure leaves it only at
+  PATH; `--no-plots` skips the copy). It does not change the line (RACELINE-1660: the CSVs are
+  byte-identical with and without it) and is left out of the recorded `command:`.
+  `ros2 launch roboracer_bringup raceline.launch.py live_view:=true` shows it while it runs, and
+  `replay:=PATH` afterwards. Schema v1: the first line is the manifest (`record_type`,
+  `schema_version`, `writer`); every other line has `stage`, `kind` and `t_wall`. Stages are
+  `mincurv_pass<k>` for a minimum-curvature run, and `mintime_seed` then `mintime` for a minimum-time
+  one. NaN and inf are `null`, a field that does not apply is absent, and the number of points in `xy`
+  may change from one iteration to the next.
+
+  | `kind` | Holds |
+  |---|---|
+  | `stage_start` | `passes` |
+  | `bounds` | `left`, `right` (the walls) and `corridor_left`, `corridor_right` (where the line may go) |
+  | `reference` | the line the stage starts from: `xy`, `w_left`, `w_right` |
+  | `iter` | `iter`, `xy`, `dt_iter`; minimum curvature adds `kappa`, `curv_error_max`; minimum time adds `v`, `objective`, `lap_time`, `max_violation` |
+  | `pass_end` | `pass`, the number of the pass that ended (1 for minimum time) |
+  | `stage_end` | `verdict`: `done`, or for minimum time the solver's status, with `iterations`; not the verifier's verdict |
+  | `stopped` | the solver failed: `reason`, and for minimum time `status` and `iterations` |
 - *Regeneration.* RACELINE-1395 turns red when the survey, the gym PNG, the
   vehicle or the tables change. The fix is a reviewed regeneration (gotcha 14),
   never a hash edit.

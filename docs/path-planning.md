@@ -74,4 +74,24 @@ finish a lap in the simulator (it leaves the track after 52 to 105 m), so no gat
 
 The [planning benchmark](running.md#comparing-implementations) drives every committed line on both vehicles and writes the comparison under `log/benchmark/planning/`.
 
+## Watching the optimizer
+
+`raceline.launch.py` runs the same optimizer and shows the line at every iteration, over the map, with
+the walls, the corridor and the previous line. This runs the Porto minimum-time line and writes the
+result under `log/raceline/try`, away from the committed racelines:
+
+```bash
+ros2 launch roboracer_bringup raceline.launch.py map:=third_party/GR-roboracer-data/tracks/Porto/Porto.yaml start_pose:='0 0 3.14159' direction:=cw vehicle:=config/vehicles/autodrive_roboracer_fast.yaml limit_set:=autodrive-nominal-fast-const-gymfit-v1 optimizer:=tum_mintime raceline_args:='--walls observed --reprofile-speed --out-dir log/raceline/try' live_view:=true
+```
+
+Add `visualization:=foxglove` to use the Foxglove app instead of RViz; its layout also plots the
+objective, the lap time and the errors against the iteration. Every iteration is kept in a file, so a
+finished run can be shown again without running the optimizer:
+
+```bash
+ros2 launch roboracer_bringup raceline.launch.py replay:=log/raceline/live/<file>.jsonl map:=third_party/GR-roboracer-data/tracks/Porto/Porto.yaml
+```
+
+The arguments are in [Configuration](configuration.md#raceline-launch).
+
 The figure was produced at a61e5fa (2026-10-22).
