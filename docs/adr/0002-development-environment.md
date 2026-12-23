@@ -64,6 +64,13 @@ the `dev` apt layer. The cost is the apt layer's size growth (measured in the PR
 `dev` cache. It reverses the 2026-10-21 docs-run ruling (D1) that kept ffmpeg out of the image,
 which was procedural: this ADR never forbade it.
 
+**Amendment 2026-12-21 (§4, issue 114, part D1).** `dev` also carries `ros-jazzy-foxglove-bridge`, by
+owner ruling P1 (2026-12-20): add it to the `dev` stage, with this amendment in the same PR. It serves
+the raceline live view (a Foxglove viewer on `ws://localhost:8765`). The MCAP storage plugin was
+dropped (ruling Q1), so no `ros2 bag` plugin is added. `gpu` inherits it (it is `FROM dev`); `fast-sim`
+and `runtime` do not get it. It comes from the live ROS index, unpinned like the rest of the `dev` apt
+layer; if it drifts, gotcha 27 applies. The cost is the apt layer's size growth and one cold `dev` cache.
+
 ## Consequences
 
 Underlay-in-image makes the image digest a genuine reproducibility record, which is what lets spec
