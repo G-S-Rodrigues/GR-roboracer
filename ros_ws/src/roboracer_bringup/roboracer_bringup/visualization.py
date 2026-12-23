@@ -1,10 +1,9 @@
-"""The viewer slam.launch.py and sim_pure_pursuit.launch.py start beside the
-graph."""
+"""The viewer slam.launch.py, sim_pure_pursuit.launch.py and
+raceline.launch.py start beside the graph."""
 
 from launch_ros.actions import Node
 
-# "foxglove" is added here later, beside these.
-VIEWERS = ("rviz", "none")
+VIEWERS = ("rviz", "foxglove", "none")
 
 
 def nodes(kind: str, rviz_config: str, use_sim_time: bool) -> list:
@@ -21,6 +20,16 @@ def nodes(kind: str, rviz_config: str, use_sim_time: bool) -> list:
                 package="rviz2",
                 executable="rviz2",
                 arguments=["-d", rviz_config],
+                parameters=[{"use_sim_time": use_sim_time}],
+            )
+        ]
+    if kind == "foxglove":
+        # A websocket server on its default port, 8765; the Foxglove app
+        # connects to it, so `rviz_config` does not apply.
+        return [
+            Node(
+                package="foxglove_bridge",
+                executable="foxglove_bridge",
                 parameters=[{"use_sim_time": use_sim_time}],
             )
         ]

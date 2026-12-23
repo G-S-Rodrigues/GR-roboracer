@@ -201,7 +201,10 @@ def generate_launch_description() -> LaunchDescription:
                 "visualization",
                 default_value="rviz",
                 choices=list(visualization.VIEWERS),
-                description="The viewer: rviz on slam.rviz, or none.",
+                description=(
+                    "The viewer: rviz on slam.rviz, foxglove "
+                    "(foxglove_bridge on ws://localhost:8765), or none."
+                ),
             ),
             DeclareLaunchArgument(
                 "drive",
