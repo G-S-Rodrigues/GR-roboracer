@@ -18,7 +18,13 @@ from scripts.dockerfile_parse import segments as _segments
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PIN_LINE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*==[0-9][0-9A-Za-z.+!-]*$")
-TOOLS = {"robotframework", "robotframework-tidy", "ruff", "pre-commit"}
+TOOLS = {
+    "robotframework",
+    "robotframework-pabot",
+    "robotframework-tidy",
+    "ruff",
+    "pre-commit",
+}
 
 
 def _is_pip_install(segment: list[str]) -> bool:
@@ -94,7 +100,7 @@ def test_check_1330_pip_installs_are_closed_requirement_files() -> None:
 def test_check_1340_requirement_files_are_exact_unique_pins() -> None:
     """CHECK-1340: each requirements file the Dockerfile installs from is a
     COPY'd file under docker/, holds only `name==version` lines with unique
-    names, and pins the four dev tools."""
+    names, and pins the five dev tools."""
     runs = _pip_runs()
     assert runs, "no pip install RUN found in docker/Dockerfile"
     copies = {

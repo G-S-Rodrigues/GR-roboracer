@@ -9,6 +9,7 @@ read like plain English.
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,7 @@ from .scenario_runner import (
     scenario_track_length,
     score_localization,
 )
+from .worker_domain import use_worker_domain
 
 # Every localization case runs on Spielberg: a rotationally symmetric
 # track leaves position along the centerline unobservable, so the same
@@ -53,10 +55,23 @@ def _frozen_window_seconds() -> float:
     return FROZEN_WINDOW_SECONDS
 
 
+def _pabot_worker() -> str | None:
+    """The pabot worker running this case, or None under plain `robot`."""
+    try:
+        return BuiltIn().get_variable_value("${PABOTEXECUTIONPOOLID}")
+    except Exception:
+        return None
+
+
 def _output_root() -> Path:
-    """Where this run's artifacts are kept: Robot's `${OUTPUT DIR}`, which
-    `check.sh` and CI point at `log/robot`, else `<repo>/log/robot` when a
-    keyword is called outside Robot."""
+    """Where this run's artifacts are kept: `$ACCEPTANCE_OUTPUT_ROOT`, which
+    `scripts/run_acceptance.py` sets because pabot gives every case its own
+    `${OUTPUT DIR}` under `pabot_results/`; else Robot's `${OUTPUT DIR}`,
+    which `check.sh` and CI point at `log/robot`; else `<repo>/log/robot`
+    when a keyword is called outside Robot."""
+    shared = os.environ.get("ACCEPTANCE_OUTPUT_ROOT")
+    if shared:
+        return Path(shared)
     try:
         directory = BuiltIn().get_variable_value("${OUTPUT DIR}")
     except Exception:
@@ -66,12 +81,23 @@ def _output_root() -> Path:
     return REPOSITORY_ROOT / "log" / "robot"
 
 
+def _case_recording(name: str) -> str:
+    """A recording file of this case's own: the launch's default is one path,
+    which two parallel cases would write at once."""
+    path = _output_root() / "recordings" / f"{name}.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.unlink(missing_ok=True)
+    return str(path)
+
+
 class RacingTestKeywords:
     """Robot Framework library: run a racing scenario, assert on its metrics."""
 
     ROBOT_LIBRARY_SCOPE = "TEST"
 
     def __init__(self) -> None:
+        # Before any keyword initialises rclpy or launches a node.
+        use_worker_domain(_pabot_worker())
         self._metrics: dict[str, Any] | None = None
         self._violation: dict[str, Any] | None = None
         self._localization: dict[str, Any] | None = None
@@ -84,7 +110,13 @@ class RacingTestKeywords:
         self, scenario: str | None = None, seed: int = 0
     ) -> None:
         """Run the full stack headlessly for one seeded scenario."""
-        self._metrics = run_scenario(seed=int(seed), scenario=scenario)
+        self._metrics = run_scenario(
+            seed=int(seed),
+            scenario=scenario,
+            launch_arguments={
+                "recording_path": _case_recording(f"lap-seed-{int(seed)}")
+            },
+        )
         self._run_info = {
             "seed": int(seed),
             "scenario": scenario or "default",
@@ -96,7 +128,9 @@ class RacingTestKeywords:
     ) -> None:
         """Run the full stack, then force the vehicle off-track."""
         self._violation = run_scenario_with_track_limit_violation(
-            seed=int(seed), scenario=scenario
+            seed=int(seed),
+            scenario=scenario,
+            recording_path=_case_recording(f"track-limit-seed-{int(seed)}"),
         )
 
     def run_racing_scenario_on_pose_source(

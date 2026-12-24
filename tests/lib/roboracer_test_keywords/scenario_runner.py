@@ -1200,6 +1200,7 @@ def run_scenario_with_track_limit_violation(
     settle_timeout: float = DEFAULT_TIMEOUT_SECONDS,
     response_timeout: float = 10.0,
     off_track_xy: tuple[float, float] = (500.0, 500.0),
+    recording_path: str | None = None,
 ) -> dict[str, Any]:
     """Launch the full stack, then force the vehicle off-track and return the
     resulting ``/drive`` command and ``/safety/status`` fields.
@@ -1228,6 +1229,8 @@ def run_scenario_with_track_limit_violation(
     }
     if scenario is not None:
         launch_arguments["scenario"] = scenario
+    if recording_path is not None:
+        launch_arguments["recording_path"] = recording_path
 
     ledger = _ProcessLedger()
     description = launch.LaunchDescription(
