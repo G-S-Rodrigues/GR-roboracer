@@ -188,8 +188,8 @@ def generate_launch_description() -> LaunchDescription:
             "rviz",
             visualization.VIEWERS,
             "The viewer of live_view and replay: rviz on raceline.rviz, "
-            "foxglove (foxglove_bridge on ws://localhost:8765, layout "
-            "config/foxglove/raceline_view.json), or none.",
+            f"foxglove (foxglove_bridge on {visualization.FOXGLOVE_URL}, "
+            "layout config/foxglove/raceline_view.json), or none.",
         ),
     }
     return LaunchDescription(

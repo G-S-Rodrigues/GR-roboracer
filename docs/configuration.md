@@ -224,7 +224,7 @@ There are two ways to drive:
 | `simplemap_output` | `log/maps/mola_manual.simplemap` | MOLA mapping only: where MOLA writes the `.simplemap` on Ctrl+C. Its folder is created. |
 | `vehicle` | `config/vehicles/autodrive_roboracer.yaml` | `autodrive_roboracer.yaml` or `autodrive_roboracer_fast.yaml`; any other file is refused. |
 | `port` | `4567` | The port the AutoDRIVE server listens on. |
-| `visualization` | `rviz` | `rviz` opens RViz on `slam.rviz` (the map, the scan, the car, slam_toolbox's graph and MOLA's local map); `foxglove` starts `foxglove_bridge` on `ws://localhost:8765` for the Foxglove app; `none` opens nothing. |
+| `visualization` | `rviz` | `rviz` opens RViz on `slam.rviz` (the map, the scan, the car, slam_toolbox's graph and MOLA's local map); `foxglove` starts `foxglove_bridge` on `ws://localhost:8767` for the Foxglove app; `none` opens nothing. |
 | `drive` | `window` | `window`: nothing publishes `/drive`; drive from the AutoDRIVE window in Manual mode. `teleop`: publish `/drive` from `/key_vel` at limited rates, with the simulator in Autonomous mode and `roboracer_bringup_keyboard` in a second shell. |
 | `teleop_config` | `config/teleop/autodrive_keyboard.yaml` | `drive:=teleop` only: the limits (`max_speed` 1.0 m/s, `max_reverse_speed` 0.5 m/s, `acceleration` 0.8 m/s², `deceleration` 1.5 m/s², `max_steering_angle` 0.35 rad, `steering_rate` 0.5 rad/s, `input_timeout` 0.5 s, `max_step` 0.1 s, `rate_hz` 50). Every value is a float (`1.0`, not `1`). A speed, acceleration, steering angle or steering rate above the vehicle file's `roboracer_safety_supervisor` caps is refused at launch. |
 
@@ -249,7 +249,7 @@ stay open after the optimizer ends, so the final line stays on screen until Ctrl
 | `timeout` | empty | Seconds each optimizer process may take. |
 | `raceline_args` | empty | Any other `python -m raceline` flags, passed on as written. |
 | `live_view` | `false` | `true` shows the line at every iteration and keeps the iterations in `log/raceline/live/<map>-<optimizer>-<time>.jsonl`. |
-| `visualization` | `rviz` | The viewer of `live_view` and `replay`: `rviz` opens RViz on `raceline.rviz`; `foxglove` starts `foxglove_bridge` on `ws://localhost:8765` (import the layout `config/foxglove/raceline_view.json` in the Foxglove app); `none` opens nothing. |
+| `visualization` | `rviz` | The viewer of `live_view` and `replay`: `rviz` opens RViz on `raceline.rviz`; `foxglove` starts `foxglove_bridge` on `ws://localhost:8767` (import the layout `config/foxglove/raceline_view.json` in the Foxglove app); `none` opens nothing. |
 | `replay` | empty | A live-view JSONL of a finished run: show it again, and start no optimizer. |
 | `replay_rate` | `1.0` | The replay's speed; `2.0` is twice as fast. |
 

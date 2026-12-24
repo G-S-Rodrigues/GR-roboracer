@@ -203,7 +203,8 @@ def generate_launch_description() -> LaunchDescription:
                 choices=list(visualization.VIEWERS),
                 description=(
                     "The viewer: rviz on slam.rviz, foxglove "
-                    "(foxglove_bridge on ws://localhost:8765), or none."
+                    f"(foxglove_bridge on {visualization.FOXGLOVE_URL}), "
+                    "or none."
                 ),
             ),
             DeclareLaunchArgument(
