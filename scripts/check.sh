@@ -266,13 +266,13 @@ if [[ "$mode" == "--ready" ]]; then
 
     echo "==> acceptance tests"
     if (( ready_whole_tree )); then
-        robot --pythonpath tests/lib --outputdir log/robot tests/acceptance
+        python3 scripts/run_acceptance.py tests/acceptance
     elif (( ${#ready_robot_tags[@]} )); then
         robot_include=()
         for tag in "${ready_robot_tags[@]}"; do
             robot_include+=(--include "$tag")
         done
-        robot --pythonpath tests/lib --outputdir log/robot \
+        python3 scripts/run_acceptance.py \
             "${robot_include[@]}" tests/acceptance
     else
         # A Robot run whose --include matches nothing exits 252.
@@ -292,7 +292,7 @@ if [[ "$mode" == "--nightly-region" ]] && (( ${#region_robot_tests[@]} )); then
     for name in "${region_robot_tests[@]}"; do
         robot_select+=(--test "$name")
     done
-    robot --pythonpath tests/lib --outputdir log/robot \
+    python3 scripts/run_acceptance.py \
         "${robot_select[@]}" tests/acceptance
 fi
 
@@ -309,7 +309,7 @@ if [[ "$mode" == "--full" || "$mode" == "--nightly" ]]; then
 
     if find tests/acceptance -type f -name '*.robot' -print -quit | grep -q .; then
         echo "==> acceptance tests"
-        robot --pythonpath tests/lib --outputdir log/robot tests/acceptance
+        python3 scripts/run_acceptance.py tests/acceptance
     fi
 fi
 

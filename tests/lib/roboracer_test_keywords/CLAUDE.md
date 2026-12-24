@@ -13,4 +13,5 @@ or tier-4 test proves the same thing `ros2 launch` gives a human. `keywords.py` 
 Framework adapter over it; put new capability in `scenario_runner`/`ros_helpers` first, since tier 3
 exercises it directly and more cheaply than a `.robot` suite can.
 
-Test: `pytest tests/system` (tier 3), `robot --pythonpath tests/lib tests/acceptance` (tier 4).
+Test: `pytest tests/system` (tier 3), `python3 scripts/run_acceptance.py tests/acceptance` (tier 4: pabot,
+one ROS domain per worker, set by `worker_domain.py` when the keyword library is built).

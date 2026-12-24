@@ -18,10 +18,23 @@ Corollary: **never add a ROS dependency to `roboracer_common`.**
 | 1 | Pure logic, no graph | `colcon test` (gtest), `pytest sim/tests`, `pytest scripts/tests`, `env -u PYTHONPATH uv run --project raceline --locked pytest raceline/tests` | < 10 s for the colcon and `sim/`/`scripts/` suites; the raceline suite ~37 s on a loaded host (2026-10-25), and a cold uv sync downloads CPython 3.8 and both envs (minutes) |
 | 2 | One node honours its contract | `launch_testing` | ~5 s |
 | 3 | The composed system laps | `pytest tests/system` (real `roboracer_bringup` launch) | ~352 s (`==> system tests` section of `--full`) |
-| 4 | Black-box acceptance | `robot --pythonpath tests/lib tests/acceptance` | ~201 s |
+| 4 | Black-box acceptance | `python3 scripts/run_acceptance.py tests/acceptance` (pabot, see below) | ~260-340 s in parallel, ~500 s serially (16 cores, 2026-12-23) |
 | 5 | The cross-product: tracks × implementations × seeds | `pytest tests/nightly` via `--nightly` | minutes-hours |
 
 **Robot Framework appears at tiers 3–4 only** — see ADR 0004.
+
+**Tier 4 runs in parallel** through `scripts/run_acceptance.py`, which `check.sh` calls in every mode.
+[pabot](https://pabot.org/) gives each case its own `robot` process, simulator and ROS graph, and
+`worker_domain.py` gives each worker its own `ROS_DOMAIN_ID` (80 up; `ACCEPTANCE_DOMAIN_BASE` moves it).
+The worker count is the least of idle cores / 5, (free memory - 2 GB) / 1.5 GB, and 3. Cores other
+sessions are burning do not count as idle, but load that starts mid-run is not seen, so keep heavy work
+in `scripts/heavy_lane.sh`. A 4-core CI runner gets one worker, which is plain serial `robot`.
+Force a count with `--processes N` or `ACCEPTANCE_PROCESSES=N`; use 1 to rule out contention when a case
+fails. An image built before pabot was pinned also runs serially and says so: rebuild `dev`.
+`ROS_DOMAIN_ID` separates nothing here: parallel runs all use 80 up, so a second one waits for the first.
+Stop a run with SIGTERM or Ctrl-C and its simulations stop too; SIGKILL leaves them on those domains.
+Measured 2026-12-23 on 16 cores, all 7 cases passing: 262 s with 3 workers, 340 s with the 2 it chose
+itself. Serially about 500 s (estimated: the one serial run lost its last case to a 430 s timeout). Each case runs slower than alone (amcl's open-loop case 118-138 s against 80 s).
 
 **Tier 5 exists** (`tests/nightly/`, `check.sh --nightly`), built with the SLAM/localization phase.
 ADR 0005 places the expensive cross-product there so that `--fast`, `--ci` and `--full` do not grow
@@ -164,7 +177,7 @@ The RED/GREEN loop runs one test, not a gate. Every line below runs in `dev` aft
 | 3 | `python3 -m pytest tests/system/test_sim_3060_evaluator_identity.py` |
 | manual, host | `docker compose -f docker/docker-compose.yaml run --rm gpu bash /ws/docker/gpu/smoke.sh` (GPU-3010) |
 | local, devkit container | `ROS_DOMAIN_ID=<S> AUTODRIVE_ROS_DOMAIN_ID=<D> python3 -m pytest tests/autodrive -s` (SIM-3710/3720; needs `autodrive-devkit` up, fails when it is down) |
-| 4 | `robot --pythonpath tests/lib --outputdir log/robot --test 'Vehicle Completes Baseline Lap Safely' tests/acceptance` |
+| 4 | `python3 scripts/run_acceptance.py --processes 1 --test 'Vehicle Completes Baseline Lap Safely' tests/acceptance` |
 
 A C++ edit reaches none of these until
 `colcon build --base-paths ros_ws/src --symlink-install --packages-select <pkg>`
@@ -265,6 +278,8 @@ The D1 data-repo migration added tier 1 `CHECK-2320`, `CHECK-2330`, `CHECK-2340`
 The F-T0 fix added tier 1 `CHECK-2560`..`CHECK-2564` and `CHECK-2570`..`CHECK-2573`, and tier 2 `METRICS-2020` and `METRICS-2030`.
 
 The heavy-lane work added tier 1 `CHECK-2400` to `CHECK-2440` and `CHECK-2441` to `CHECK-2445` (`scripts/tests/test_heavy_lane.py`).
+
+The parallel tier-4 run added tier 1 `CHECK-3000` to `CHECK-3110` (`scripts/tests/test_run_acceptance.py`).
 
 The D2 data layout added tier 1 `CHECK-2950`..`CHECK-2954`, `RACELINE-1600`..`RACELINE-1603`, `RACELINE-1610`..`RACELINE-1612`, `RACELINE-1620` and `BRINGUP-2600`..`BRINGUP-2605` (19 IDs, counted by ID, on the counts above); `BRINGUP-1500` stays, rewritten to read `track_data.mola_files` (`mola_map_files` is gone).
 
