@@ -2,7 +2,8 @@
 """The benchmark command: implementations of one role, side by side.
 
 ``run`` drives a role's matrix (implementation x seed) and prints the tables,
-``render`` re-renders a saved run, ``roles`` names the roles a PR's new
+``render`` re-renders a saved run, ``score`` scores one saved recording
+against a line, ``roles`` names the roles a PR's new
 implementations belong to, and ``history`` tabulates the nightly's quality
 reports. It ranks nothing and gates nothing (ADR 0005, ADR 0008 section 5):
 the only failure it reports is structural, meaning the data is broken. It is
