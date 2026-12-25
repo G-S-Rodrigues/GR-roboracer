@@ -906,3 +906,51 @@ def test_raceline_1830_margin_follows_the_narrowest_width():
         assert got == pytest.approx(margin, abs=1e-12), width
     with pytest.raises(ValueError, match="0.600"):
         optimize.margin_for_width(vehicle, 0.60)
+
+
+# ---- the repair pass ---------------------------------------------------------
+
+
+def _oval_line():
+    xy = test_smoke._oval()
+    n = len(xy)
+    return optimize.Raceline(
+        np.arange(n) * 1.0,
+        xy[:, 0],
+        xy[:, 1],
+        np.zeros(n),
+        np.full(n, 0.1),
+        np.full(n, 3.0),
+        np.zeros(n),
+    )
+
+
+@pytest.mark.parametrize(
+    ("left", "right"), [(0.2, 1.0), (1.0, 0.2)], ids=["left", "right"]
+)
+def test_raceline_1835_repair_hands_the_solver_a_narrow_band(
+    monkeypatch, left, right
+):
+    """RACELINE-1835: each side is the wall where it is near and the band
+    where it is not; one ``mincurv_iqp`` run about the line."""
+    calls = []
+    monkeypatch.setattr(optimize, "run_tum", _fabricated_tum(calls, SHIFT))
+    vehicle = load_vehicle(VEHICLES / "f1tenth_gym_limits.yaml")
+    line = _oval_line()
+
+    got = optimize.repair_line(
+        line, vehicle, 0.20, _oval_walls(left, right), 55.0
+    )
+
+    assert len(calls) == 1
+    safety = vehicle.safety_width(0.20) + 0.04
+    band = safety / 2 + 0.10
+    assert 0.2 < band < 1.0  # one wall is nearer than the band, one further
+    assert calls[0]["type"] == "mincurv_iqp"
+    assert calls[0]["safety_width"] == pytest.approx(safety)
+    track = calls[0]["track"]
+    assert np.allclose(track[:, :2], line.xy, atol=1e-8)
+    assert np.allclose(track[:, 2], min(right, band), atol=1e-2)
+    assert np.allclose(track[:, 3], min(left, band), atol=1e-2)
+    assert len(got.s) == len(line.s)  # the closing row is dropped
+    assert np.allclose(got.x, line.x + SHIFT)

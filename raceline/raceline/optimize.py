@@ -303,6 +303,44 @@ def margin_for_width(
     )
 
 
+# The repair of a min-time line the verifier rejects: its export can be sharper
+# than the solver's own states, past the turning circle. One min-curvature run,
+# which holds curvlim, in a narrow band about that line. On the sim-league
+# trials (GR-roboracer#117, part 2) a 0.05 m band was infeasible in some SRL
+# 2026 IROS cases, and 0.01 m of extra width per side left the clearance 2 to
+# 6 mm short.
+REPAIR_BAND_M = 0.10  # how far the line may move, about
+REPAIR_WIDTH_EXTRA = 0.02  # m per side over the vehicle's safety width
+
+
+def repair_line(
+    line: Raceline,
+    vehicle: VehicleLimits,
+    margin: float,
+    walls: tuple,
+    timeout: float | None,
+) -> Raceline:
+    """``line`` smoothed to the turning circle without leaving its band.
+
+    ``walls`` is the ``(left, right)`` polyline pair. Each side's width is the
+    smaller of the distance to its wall and half the safety width plus
+    ``REPAIR_BAND_M``. The speeds are the solver's: re-profile after this.
+    """
+    safety = vehicle.safety_width(margin) + 2 * REPAIR_WIDTH_EXTRA
+    limit = safety / 2 + REPAIR_BAND_M
+    left, right = (
+        np.minimum(nearest_distance(line.xy, wall, STEP_M), limit)
+        for wall in walls
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        inputs = write_tum_inputs(vehicle, Path(tmp) / "inputs")
+        csv_path = write_tum_track(
+            line.xy, right, left, Path(tmp) / "track.csv"
+        )
+        traj = run_tum(csv_path, inputs, "mincurv_iqp", safety, timeout)
+    return _raceline_from_tum(traj[:-1])  # TUM repeats the first point
+
+
 def _raceline_from_tum(traj: np.ndarray) -> Raceline:
     """A ``Raceline`` from TUM's 7-column trajectory (no closing row).
 
