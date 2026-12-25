@@ -8,13 +8,15 @@ from __future__ import annotations
 
 import json
 import math
+import subprocess
 import sys
 import types
 from pathlib import Path
 
 import pytest
+from roboracer_evaluation.line_score import FIT_HALF_WINDOW_S
 
-from scripts import benchmark_runs, raceline_report
+from scripts import benchmark, benchmark_runs, raceline_report
 
 ROOT = Path(__file__).resolve().parents[2]
 LIB_ROOT = ROOT / "tests" / "lib"
@@ -212,3 +214,143 @@ def test_check_3210_a_score_that_fails_changes_no_outcome(
     expected = "pose" if broken == "odometry" else "no_such_car"
     assert expected in run["line_score_error"]
     assert structure(run, version) == []
+
+
+SCORE = {
+    "sample_count": 2000,
+    "cross_track_rms": 0.05,
+    "cross_track_p95": 0.123,
+    "cross_track_max": 0.2,
+    "heading_rms": 0.02,
+    "heading_p95": 0.04,
+    "moving_count": 1900,
+    "speed_error_mean": None,
+    "speed_error_rms": None,
+    "faster_share": None,
+    "grip_p50": 0.3,
+    "grip_p95": 0.8,
+    "grip_max": 0.9,
+    "jump_count": 0,
+    "clamps": {"SPEED": 2, "STEERING": 1},
+}
+HEADING = "## Against the driven line"
+
+
+def planning_document(runs: list[dict]) -> dict:
+    return {
+        "benchmark": {"scored_against": "ground truth"},
+        "runs": runs,
+        "rows": raceline_report.summarise(runs),
+    }
+
+
+def planning_runs() -> list[dict]:
+    base = {"vehicle": "default", "outcome": "completed", "metrics": LAP}
+    return [
+        base | {"line": "tum_mintime", "seed": 42, "line_score": SCORE},
+        base
+        | {
+            "line": "tum_mintime",
+            "seed": 7,
+            "line_score": SCORE | {"cross_track_p95": 0.011},
+        },
+        base
+        | {
+            "line": "centerline",
+            "seed": 42,
+            "line_score_error": "ValueError('no poses')",
+        },
+        base | {"line": "centerline", "seed": 7},
+    ]
+
+
+def table_rows(text: str) -> list[list[str]]:
+    section = text.split(HEADING)[1].split("\n#")[0]
+    lines = [r for r in section.splitlines() if r.startswith("|")]
+    return [[c.strip() for c in r.strip("|").split("|")] for r in lines]
+
+
+def test_check_3220_one_row_per_run_in_run_order():
+    text = benchmark.render_report(planning_document(planning_runs()))
+
+    header, _, *rows = table_rows(text)
+    cells = [dict(zip(header, row, strict=True)) for row in rows]
+    assert [(c["line"], c["seed"]) for c in cells] == [
+        ("tum_mintime", "42"),
+        ("tum_mintime", "7"),
+        ("centerline", "42"),
+        ("centerline", "7"),
+    ]
+    assert cells[0]["cross_track_p95"] == "0.123"
+    assert cells[1]["cross_track_p95"] == "0.011"
+    assert cells[0]["speed_error_mean"] == "-"
+    assert cells[0]["clamps"] == "SPEED 2, STEERING 1"
+    assert "ValueError('no poses')" in rows[2]
+    assert set(rows[3][3:]) == {"-"}
+    assert f"{FIT_HALF_WINDOW_S} s" in text.split(HEADING)[1]
+
+
+def test_check_3225_no_scores_no_section():
+    runs = planning_runs()[3:]
+
+    assert HEADING not in benchmark.render_report(planning_document(runs))
+
+
+def test_check_3230_the_score_command(tmp_path, capsys):
+    track = circle_track(tmp_path / "circle.yaml")
+    recording = write_recording(
+        tmp_path / "rec.jsonl", drive_events(off_after=2.0)
+    )
+    csv = tmp_path / "raceline.csv"
+    csv.write_text(
+        "".join(
+            f"{RADIUS * a!r};{RADIUS * math.cos(a)!r};"
+            f"{RADIUS * math.sin(a)!r};{a + math.pi / 2!r};0.1;1.0;0.0\n"
+            for a in (2.0 * math.pi * k / 1000 for k in range(1000))
+        ),
+        encoding="utf-8",
+    )
+    ggv = tmp_path / "ggv.csv"
+    ggv.write_text("# v,ax,ay\n0.0,2.0,9.81\n10.0,2.0,9.81\n", "utf-8")
+
+    def row(*arguments):
+        assert benchmark.main(["score", str(recording), *arguments]) == 0
+        header, _, cells = table_rows(capsys.readouterr().out)
+        return dict(zip(header, cells, strict=True))
+
+    # Twice the line's speed and 0.5 m off after 2 s: reported, exit 0.
+    scored = row("--line", str(csv), "--ggv", str(ggv))
+    assert scored["sample_count"] == "301"
+    assert scored["faster_share"] == "1"
+    assert scored["cross_track_max"] == "0.5"
+    assert scored["grip_p50"] != "-"
+    centerline = row("--line", str(track))
+    assert centerline["faster_share"] == centerline["grip_p50"] == "-"
+    narrowed = row("--line", str(track), "--start", "0.5", "--end", "1.5")
+    assert narrowed["sample_count"] == "101"
+    assert narrowed["cross_track_max"] != "0.5"
+
+    missing = tmp_path / "absent.csv"
+    with pytest.raises(SystemExit) as stopped:
+        benchmark.main(["score", str(recording), "--line", str(missing)])
+    assert stopped.value.code == 2
+    assert str(missing) in capsys.readouterr().err
+
+
+def test_check_3240_the_benchmark_imports_without_the_overlay():
+    blocked = ("roboracer_common", "roboracer_evaluation", "rclpy")
+    code = (
+        "import sys\n"
+        f"sys.modules.update(dict.fromkeys({blocked!r}))\n"
+        "import scripts.benchmark\n"
+    )
+
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
