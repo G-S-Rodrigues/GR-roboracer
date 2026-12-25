@@ -80,6 +80,8 @@ tyres:
 #     0.5236 (VEH maximum_steering_angle) over min(VEH maximum_steering_rate
 #     1.5, ID steering.slew 3.2) = 1.5 rad/s. Goes stale silently if VEH
 #     maximum_steering_rate changes.
+#     autodrive_roboracer_uncapped*/ sets 0.163625 = 0.5236 / 3.2, the
+#     identified slew, which is also their maximum_steering_rate.
 #   t_drive 0.1: ASSUMPTION. The sim has no force-rate limit (VC sets
 #     DriveTorque every physics step, fixed step 0.001 s from
 #     AutoDRIVE@75b7df5's TimeManager, not read from the build) and the stack

@@ -497,12 +497,17 @@ def test_check_1790_vehicle_file_states_the_autodrive_car() -> None:
 
 
 def test_check_2488_stale_input_timeout_is_per_platform() -> None:
-    """CHECK-2488: AutoDRIVE's two vehicle files carry 200 ms (owner call
+    """CHECK-2488: AutoDRIVE's four vehicle files carry 200 ms (owner call
     #27: the sim runs on wall time and its frames arrive with delivery gaps),
     the gym's two keep 100 ms, and each AutoDRIVE file's comment above the
     key cites the call."""
     vehicles = REPO_ROOT / "config" / "vehicles"
-    for name in ("autodrive_roboracer", "autodrive_roboracer_fast"):
+    for name in (
+        "autodrive_roboracer",
+        "autodrive_roboracer_fast",
+        "autodrive_roboracer_uncapped",
+        "autodrive_roboracer_uncapped_window050",
+    ):
         path = vehicles / f"{name}.yaml"
         node = _node(path, "roboracer_safety_supervisor")
         assert node["stale_input_timeout_ms"] == 200, name

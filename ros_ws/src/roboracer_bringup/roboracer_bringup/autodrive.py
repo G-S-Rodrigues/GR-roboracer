@@ -9,7 +9,12 @@ import yaml
 # publishes under (config/autodrive/porto_frame.yaml: measured in part 10;
 # plan D3). Paths are repository-relative, like the launch files that use
 # them.
-AUTODRIVE_VEHICLES = ("autodrive_roboracer", "autodrive_roboracer_fast")
+AUTODRIVE_VEHICLES = (
+    "autodrive_roboracer",
+    "autodrive_roboracer_fast",
+    "autodrive_roboracer_uncapped",
+    "autodrive_roboracer_uncapped_window050",
+)
 AUTODRIVE_SCENARIO = "porto"
 AUTODRIVE_SERVER_CONFIG = "config/vehicles/autodrive_roboracer/server.yaml"
 AUTODRIVE_FRAME = "config/autodrive/porto_frame.yaml"

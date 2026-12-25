@@ -1,0 +1,81 @@
+# The AutoDRIVE league car with no hand-set speed cap (RoboRacer Sim Racing,
+# edition 2026-iros-practice), for `simulator:=autodrive`. NOT for the gym,
+# which simulates a different car. Same sections and keys as f1tenth_default.yaml
+# (BRINGUP-1100). Bump the version string in roboracer_metrics/roboracer_recording
+# below whenever a value here changes.
+#
+# ONE CAR, TWO NAMES. autodrive_roboracer_uncapped.yaml and
+# autodrive_roboracer_uncapped_window050.yaml differ only in the version string,
+# and their folders are byte-equal (RACELINE-1695): change both together. A
+# vehicle version finds one committed line, so two Porto lines need two
+# versions. The `window050` name marks a line solved with a 0.5 m curvature
+# window, the other the tool's default 2 m; neither name says which is better.
+#
+# Drive this file only with `speed_source:=trajectory`: the default curvature
+# schedule may ask for up to 23 m/s on a straight.
+#
+# Where each number comes from (config/vehicles/autodrive_roboracer/):
+#   geometry   as autodrive_roboracer.yaml (source.yaml).
+#   speed      23.0 m/s, for both clamps and planning.yaml: a planning bound the
+#              lines do not reach, not a measured top speed.
+#   accel      11.7 m/s^2: the braking law 5.4 + 0.273 v (limits_sliding.yaml)
+#              is 11.68 at 23 m/s, and the clamp must cover the table.
+#   steering   3.2 rad/s, the identified slew (identified.yaml); t_delta in the
+#              folder's tum_mintime.yaml is 0.5236 / 3.2.
+#   tables     ggv.csv and ax_max_machines.csv: both laws are `inferred`, and
+#              above the last braking measurement (4.92 m/s) they are
+#              extrapolated. See the headers there.
+#
+# Reference point, laser mount and the BRINGUP-1050/1057 notes are as in
+# autodrive_roboracer_fast.yaml.
+
+roboracer_sim:
+  ros__parameters:
+    laser_x: 0.2733
+    laser_y: 0.0
+    laser_yaw: 0.0
+
+roboracer_controller_baseline:
+  ros__parameters:
+    wheelbase: 0.324
+    lookahead_distance: 1.0
+    minimum_speed: 0.5
+    maximum_speed: 23.0
+    curvature_speed_gain: 1.0
+    closed_trajectory: true
+
+roboracer_safety_supervisor:
+  ros__parameters:
+    maximum_speed: 23.0
+    maximum_steering_angle: 0.5236
+    maximum_acceleration: 11.7
+    maximum_steering_rate: 3.2
+    vehicle_half_width: 0.135
+    # 200 ms on AutoDRIVE, 100 on the gym (owner call #27, 2026-11-11). The
+    # sim runs on wall time (no held /clock), and its frame gaps are delivery
+    # delays: the car keeps moving on the last command through them. Measured
+    # here: max 97.6 ms for the sim alone at load 6.4; 127 and 132 ms with the
+    # full stack plus MOLA (both latched at 100); 144.5 ms in the recorded
+    # fixture. 200 is about 2x the sim-alone worst; at 8 m/s it is 1.6 m
+    # blind. A latch still means the stream stalled: find the stall (gotchas
+    # 19, 31). Never widen this to cure a latch.
+    stale_input_timeout_ms: 200
+    track_path: config/tracks/analytic_circle.yaml
+
+roboracer_bringup_support:
+  ros__parameters:
+    track_path: config/tracks/analytic_circle.yaml
+    raceline_path: config/scenarios/maps/analytic_circle/analytic_circle_raceline.csv
+
+roboracer_metrics:
+  ros__parameters:
+    track_path: config/tracks/analytic_circle.yaml
+    scenario_id: baseline
+    track_version: analytic_circle-v1
+    vehicle_parameter_version: autodrive-roboracer-uncapped-window050-v1
+
+roboracer_recording:
+  ros__parameters:
+    scenario_id: baseline
+    track_version: analytic_circle-v1
+    vehicle_parameter_version: autodrive-roboracer-uncapped-window050-v1
