@@ -146,7 +146,8 @@ python3 scripts/benchmark.py score recording.jsonl \
 ```
 
 `--line` also takes a track YAML, for its centerline; `--start` and `--end`, in seconds after the first
-pose, narrow the recording; without `--ggv` there is no grip number. Grip used is the car's acceleration,
+pose, narrow the recording; with `--start` inside a clamp that is already held, it counts as switched
+on once. Without `--ggv` there is no grip number. Grip used is the car's acceleration,
 fitted over +-0.12 s of ground-truth positions, over the a_y column of the vehicle's `ggv.csv` at that
 speed. It is a comparison between runs, not an absolute grip measurement: read p95, since the maximum is
 the noisiest number. A value that was not measured is `-`, never 0, and the command exits 0 whatever the
