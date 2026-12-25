@@ -276,6 +276,33 @@ def _reference_from_line(
     )
 
 
+# The margins a narrow corridor steps down through, m. Call 6 of
+# GR-roboracer#117: never below the floor.
+MARGIN_STEP_M = 0.05
+MARGIN_FLOOR_M = 0.20
+
+
+def margin_for_width(
+    vehicle: VehicleLimits, width: float, start: float = 0.40
+) -> float:
+    """The largest wall margin the narrowest corridor ``width`` has room for.
+
+    ``start`` down in ``MARGIN_STEP_M`` steps to ``MARGIN_FLOOR_M``: the first
+    whose safety width, with the solver's extra per side and 1 cm over, fits
+    ``width``. ``ValueError`` when none does.
+    """
+    k = 0
+    while (margin := round(start - k * MARGIN_STEP_M, 6)) >= MARGIN_FLOOR_M:
+        need = vehicle.safety_width(margin) + 2 * MINTIME_WIDTH_EXTRA + 0.01
+        if need <= width + 1e-9:  # 0.70 m sums to 0.7000000000000001
+            return margin
+        k += 1
+    raise ValueError(
+        f"a corridor of {width:.3f} m has no room for a wall margin of "
+        f"{MARGIN_FLOOR_M:.2f} m"
+    )
+
+
 def _raceline_from_tum(traj: np.ndarray) -> Raceline:
     """A ``Raceline`` from TUM's 7-column trajectory (no closing row).
 

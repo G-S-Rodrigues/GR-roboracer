@@ -887,3 +887,21 @@ def test_raceline_1825_reference_widths_are_measured_to_the_given_walls(
         want = optimize._reference_from_line("x", line, _oval_track())
         assert np.allclose(got["track"][:, 2], want.w_right, atol=1e-8)
         assert np.allclose(got["track"][:, 3], want.w_left, atol=1e-8)
+
+
+def test_raceline_1830_margin_follows_the_narrowest_width():
+    """RACELINE-1830: the largest 0.05 m step the corridor has room for."""
+    vehicle = dataclasses.replace(
+        load_vehicle(VEHICLES / "f1tenth_default.yaml"), half_width=0.135
+    )
+    for width, margin in (
+        (1.50, 0.40),
+        (1.10, 0.40),
+        (1.065, 0.35),
+        (1.00, 0.35),
+        (0.70, 0.20),
+    ):
+        got = optimize.margin_for_width(vehicle, width)
+        assert got == pytest.approx(margin, abs=1e-12), width
+    with pytest.raises(ValueError, match="0.600"):
+        optimize.margin_for_width(vehicle, 0.60)
