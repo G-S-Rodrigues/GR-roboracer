@@ -215,6 +215,13 @@ def test_eval_1750_a_respawn_is_a_jump_and_a_gap_is_not(tmp_path):
         score(clean, line, limits).grip_max, abs=0.02
     )
     assert score(gapped, line, limits).jump_count == 0
+    # A stalled simulator: the stamps gap and the car has not moved on.
+    stalled = [p for p in clean if p.stamp <= 2.0] + [
+        Pose(p.stamp + 0.2, p.x, p.y, p.yaw)
+        for p in clean
+        if p.stamp > 2.0
+    ]
+    assert score(stalled, line, limits).jump_count == 0
     assert score(clean, line, limits).jump_count == 0
 
 

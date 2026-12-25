@@ -191,6 +191,13 @@ def _segment_starts(t: np.ndarray, xy: np.ndarray) -> list[int]:
     return starts
 
 
+def _jumps(xy: np.ndarray, starts: list[int]) -> int:
+    """The stretch starts where the car itself jumped. After a stall of the
+    simulator the prediction runs ahead of a car that did not move: the fit
+    is split there all the same, and no jump is counted."""
+    return sum(bool(np.hypot(*(xy[i] - xy[i - 1])) > JUMP_M) for i in starts[1:])
+
+
 def _motion(t: np.ndarray, xy: np.ndarray, starts: list[int]):
     """(speed, acceleration magnitude) at each sample, from one quadratic fit
     of x and y. NaN without ``FIT_MIN_POSES`` poses and a half window of the
@@ -290,6 +297,6 @@ def score_against_line(
         grip_p50=_of(grip, np.median),
         grip_p95=_of(grip, lambda g: np.percentile(g, 95)),
         grip_max=_of(grip, np.max),
-        jump_count=len(starts) - 1,
+        jump_count=_jumps(xy, starts),
         clamps=_clamp_counts(samples.clamps),
     )
