@@ -91,6 +91,7 @@ roles:
           - config/vehicles/autodrive_roboracer_fast.yaml
           - config/vehicles/autodrive_roboracer_fast/*
           - config/tracks/porto.yaml
+          - config/tracks/srl_*.yaml
           - config/scenarios/porto.yaml
           - scripts/autodrive_gui.sh
           - scripts/autodrive_route.sh
