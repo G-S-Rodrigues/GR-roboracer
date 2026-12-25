@@ -193,7 +193,8 @@ pass 2 had 0.48, 0.425 m and 1.4e-5. The second pass is what makes the line pass
 logs). CasADi with Ipopt 3.12.3 and MUMPS. No HSL solver is installed (it needs an STFC licence and an
 image change) and this Ipopt has no `max_wall_time`, hence the fork's callback stop. Gauss-Legendre
 collocation, degree 3, 24 variables per interval. The state bounds (v >= 1 m/s, beta, xi and omega_z each
-+-pi/2) and the track-width bound hold at the nodes only; the collocation states between them are
++-pi/2; for omega_z that is the default, and a planned vehicle sets its own through the ini's
+`omega_z_max`) and the track-width bound hold at the nodes only; the collocation states between them are
 unbounded, which is where the between-node overshoot comes from (`MINTIME_LIMIT_SCALE` 0.98 and
 `MINTIME_WIDTH_EXTRA` absorb it). `width_opt` is one scalar for the lap and TUM's `safety_width`
 argument is ignored for min-time; a per-node margin could only go in through the widths in `track.csv`.
@@ -222,7 +223,7 @@ model-implied -0.357 at s 26.5 m. Throwaway variants:
 | `MINTIME_STEP_REG` 0.3 / 0.2 / 0.1 | rejected | 1.043 / 1.025 / 1.020 (+ a_x 1.067 at 0.1, 52 s) | - |
 | re-profile on the exported path (landed as `--reprofile-speed`) | passes | 0.995 | 7.303 -> 7.306 |
 
-In every Porto corner the solution sits at the fork's yaw-rate box bound |omega_z| = pi/2 rad/s, with
+In every Porto corner the solution sits at the fork's default yaw-rate box bound |omega_z| = pi/2 rad/s, with
 beta up to +-0.3. Curvature estimation was ruled out (geometric and column kappa agree within 0.3 %).
 
 **AutoDRIVE car on Spielberg min-time, 2026-10-31** (derived AutoDRIVE dynamics, stand-in `gym_fit`
@@ -372,9 +373,10 @@ smoothed curve; nothing in the stack integrates it.
 ## Open questions
 
 - **Why is the exported min-time path more curved than the solver's states?** Candidates: the 0.5 m
-  node grid with spline interpolation, and the |omega_z| <= pi/2 box bound every Porto corner sits
-  on. At 4.5 m/s or more that bound may be what limits the fast car. Raise it, derive it, or leave
-  it: owner's call. `--reprofile-speed` hides the symptom, not the cause.
+  node grid with spline interpolation, and the default |omega_z| <= pi/2 box bound every Porto corner
+  sits on. At 4.5 m/s or more that bound may be what limits the fast car. A planned vehicle
+  (`planning.yaml`) sets its own through `omega_z_max`; whether to change it for the others is the
+  owner's call. `--reprofile-speed` hides the symptom, not the cause.
 - **Regenerate the Spielberg min-time records with `--reprofile-speed`?** They pass the verifier
   without it; the change is a reviewed diff of committed lines and RACELINE-1395 hashes (owner).
 - **Why does one min-time optimum take 817 iterations in one container and 1715 in another?** Gotcha
