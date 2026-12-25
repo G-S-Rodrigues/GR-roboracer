@@ -526,3 +526,94 @@ def test_raceline_1410_an_unknown_tyre_set_names_the_known_sets():
         load_tyres(limits, "nope")
     with pytest.raises(ValueError, match="nope"):
         load_tyres(limits, "nope")
+
+
+# -- planning limits, <stem>/planning.yaml (RACELINE-1675) --------------------
+
+
+def _planned_vehicle(tmp_path, planning, controller=20.0, supervisor=20.0):
+    """The gym-limits copy with a planning sidecar and these clamps; the
+    tables reach 20 m/s."""
+
+    def edit(document):
+        _controller("maximum_speed", controller)(document)
+        _supervisor("maximum_speed", supervisor)(document)
+
+    path = _copy_vehicle(tmp_path, edit)
+    if planning is not None:
+        (tmp_path / "vehicle" / "planning.yaml").write_text(planning)
+    return path
+
+
+PLANNING = "maximum_speed: 15.0\nmaximum_yaw_rate: 12.0\n"
+
+
+def test_raceline_1675_planning_limits_set_the_planned_speed_and_yaw(tmp_path):
+    from raceline.vehicle import load_vehicle
+
+    vehicle = load_vehicle(_planned_vehicle(tmp_path, PLANNING))
+
+    assert vehicle.v_max == 15.0
+    assert vehicle.yaw_rate_max == 12.0
+    assert vehicle.planning_path == tmp_path / "vehicle" / "planning.yaml"
+
+
+def test_raceline_1675_without_a_sidecar_nothing_is_planned(tmp_path):
+    from raceline.vehicle import load_vehicle
+
+    vehicle = load_vehicle(_planned_vehicle(tmp_path, None))
+
+    assert vehicle.v_max == 20.0
+    assert vehicle.yaw_rate_max is None
+    assert vehicle.planning_path is None
+
+
+@pytest.mark.parametrize("clamp", ["controller", "supervisor"])
+def test_raceline_1675_a_clamp_below_the_plan_is_refused(tmp_path, clamp):
+    from raceline.vehicle import load_vehicle
+
+    path = _planned_vehicle(tmp_path, PLANNING, **{clamp: 14.0})
+
+    with pytest.raises(
+        ValueError, match=f"{clamp} maximum_speed 14.*planning.*15"
+    ):
+        load_vehicle(path)
+
+
+def test_raceline_1675_clamps_at_or_above_the_plan_may_differ(tmp_path):
+    from raceline.vehicle import load_vehicle
+
+    path = _planned_vehicle(tmp_path, PLANNING, controller=16.0, supervisor=18)
+
+    assert load_vehicle(path).v_max == 15.0
+
+
+def test_raceline_1675_the_tables_must_cover_the_planned_speed(tmp_path):
+    from raceline.vehicle import load_vehicle
+
+    path = _planned_vehicle(tmp_path, PLANNING)
+    (tmp_path / "vehicle" / "ax_max_machines.csv").write_text(
+        "0, 1.0\n14, 1.0\n"
+    )
+
+    with pytest.raises(ValueError, match="does not cover maximum_speed 15"):
+        load_vehicle(path)
+
+
+@pytest.mark.parametrize(
+    "planning,key",
+    [
+        ("maximum_speed: 15.0\n", "maximum_yaw_rate"),
+        ("maximum_yaw_rate: 12.0\n", "maximum_speed"),
+        (PLANNING + "maximum_jerk: 1.0\n", "maximum_jerk"),
+        ("maximum_speed: 0.0\nmaximum_yaw_rate: 12.0\n", "maximum_speed"),
+        ("maximum_speed: 15.0\nmaximum_yaw_rate: -1\n", "maximum_yaw_rate"),
+    ],
+)
+def test_raceline_1675_a_bad_sidecar_names_the_key(tmp_path, planning, key):
+    from raceline.vehicle import load_vehicle
+
+    path = _planned_vehicle(tmp_path, planning)
+
+    with pytest.raises(ValueError, match=f"planning.yaml.*{key}"):
+        load_vehicle(path)

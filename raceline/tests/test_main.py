@@ -1,8 +1,12 @@
 """Tier 1: the ``python -m raceline`` runner, with TUM stubbed."""
 
+import argparse
 import csv
+import functools
 import hashlib
 import json
+import shlex
+import shutil
 from pathlib import Path
 
 import cv2
@@ -475,8 +479,6 @@ def test_raceline_1445_the_repo_relative_reference_path(monkeypatch, tmp_path):
             f"{LIMIT_SET}/reference.csv"
         )
     finally:
-        import shutil
-
         shutil.rmtree(REPO_ROOT / "log" / "pytest-1445", ignore_errors=True)
 
 
@@ -914,3 +916,153 @@ def test_raceline_1655_no_plots_makes_no_copy(monkeypatch, tmp_path):
     assert runner.main(argv) == 0
     assert live.is_file()  # left where it is
     assert not list((tmp_path / "log").rglob("live_view.jsonl"))
+
+
+# -- what reaches the solver for a committed record (RACELINE-1670) ----------
+
+
+class _Captured(Exception):
+    """Stops a run at the solver, carrying what the solver was handed."""
+
+
+def _inputs(inputs_dir) -> dict:
+    inputs_dir = Path(inputs_dir)
+    tables = inputs_dir / "veh_dyn_info"
+    return {
+        "ini": (inputs_dir / "racecar_f110.ini").read_text(),
+        "ggv_sha256": _sha(tables / "ggv.csv"),
+        "ax_max_machines_sha256": _sha(tables / "ax_max_machines.csv"),
+    }
+
+
+@functools.cache
+def _real_input_map(map_path, pose, direction, walls, name):
+    """Extraction is nearly all of RACELINE-1670's time, and the records
+    share maps."""
+    args = argparse.Namespace(
+        map=Path(map_path),
+        start_pose=list(pose),
+        direction=direction,
+        walls=walls,
+    )
+    return EXTRACT_INPUT(args, name)
+
+
+EXTRACT_INPUT = runner._input_map
+
+
+@pytest.mark.parametrize("rel", sorted(test_verify.COMMITTED_RACELINES))
+def test_raceline_1670_the_solver_gets_what_the_record_says(rel, monkeypatch):
+    """RACELINE-1670: run a committed record's own command with TUM replaced
+    by a stand-in. The record and the solver build their ini at two call
+    sites, so only the real call shows that they still agree."""
+    record = runner.DEFAULT_OUT / rel / "raceline.yaml"
+    doc = yaml.safe_load(record.read_text())
+    params = doc["parameters"]
+    mintime = doc["optimizer"] == "tum_mintime"
+
+    def run_tum(track_csv, inputs_dir, curv_opt_type, safety_width, *a, **k):
+        raise _Captured({**_inputs(inputs_dir), "safety_width": safety_width})
+
+    def run_tum_mintime(
+        track_csv, inputs_dir, safety_width, seed_csv, options, timeout, **k
+    ):
+        raise _Captured(
+            {
+                "ini": _inputs(inputs_dir)["ini"],
+                "seed_sha256": _sha(seed_csv),
+                "options": dict(options),
+                "keywords": k,
+            }
+        )
+
+    def capture(argv):
+        with pytest.raises(_Captured) as stopped:
+            runner.main(argv)
+        return stopped.value.args[0]
+
+    def input_map(args, name):
+        return _real_input_map(
+            args.map,
+            tuple(args.start_pose),
+            args.direction,
+            args.walls,
+            name,
+        )
+
+    monkeypatch.chdir(REPO_ROOT)
+    monkeypatch.setattr(optimize, "run_tum", run_tum)
+    monkeypatch.setattr(optimize, "run_tum_mintime", run_tum_mintime)
+    monkeypatch.setattr(runner, "_input_map", input_map)
+    argv = shlex.split(doc["command"])[3:]  # after "python -m raceline"
+    assert "--reference" not in argv
+
+    first = capture(argv)
+    ini = params["reference"]["ini"] if mintime else params["ini"]
+    assert first["ini"] == ini
+    assert first["ggv_sha256"] == doc["vehicle"]["ggv_sha256"]
+    assert (
+        first["ax_max_machines_sha256"]
+        == doc["vehicle"]["ax_max_machines_sha256"]
+    )
+    assert first["safety_width"] == params["safety_width"]
+    if not mintime:
+        return
+
+    reference = record.parent / "reference.csv"
+    solve = capture([*argv, "--reference", str(reference)])
+    assert solve["ini"] == params["ini"]
+    assert solve["seed_sha256"] == params["reference"]["sha256"]
+    options = dict(params["solver_options"])
+    del options["exact_arc_length"]  # run_tum_mintime adds it itself
+    assert solve["options"] == options
+    assert solve["keywords"] == {}
+
+
+# -- what is recorded only when it applies (RACELINE-1690) -------------------
+
+
+def _planned_vehicle_file(tmp_path) -> Path:
+    """The default vehicle copied, with a planning sidecar at its own cap."""
+    path = tmp_path / "planned.yaml"
+    path.write_bytes(Path(DEFAULT).read_bytes())
+    shutil.copytree(VEHICLES / "f1tenth_default", tmp_path / "planned")
+    document = yaml.safe_load(path.read_text())
+    cap = document["roboracer_safety_supervisor"]["ros__parameters"][
+        "maximum_speed"
+    ]
+    (tmp_path / "planned" / "planning.yaml").write_text(
+        f"maximum_speed: {cap}\nmaximum_yaw_rate: 12.0\n"
+    )
+    return path
+
+
+def test_raceline_1690_the_planning_hash_is_recorded_only_with_a_sidecar(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setattr(optimize, "run_tum", _feasible_tum())
+    oval = _oval_yaml(tmp_path)
+    planned = _planned_vehicle_file(tmp_path)
+    docs = {}
+    for name, vehicle in (("plain", DEFAULT), ("planned", str(planned))):
+        out = tmp_path / name
+        argv = [
+            "--vehicle",
+            vehicle,
+            "--optimizer",
+            "tum_mincurv_iqp",
+            "--limit-set",
+            LIMIT_SET,
+            "--out-dir",
+            str(out),
+            "--track",
+            str(oval),
+        ]
+        assert runner.main(argv) == 0
+        folder = out / "oval" / "racelines" / "tum_mincurv_iqp" / LIMIT_SET
+        docs[name] = yaml.safe_load((folder / "raceline.yaml").read_text())
+
+    assert "planning_sha256" not in docs["plain"]["vehicle"]
+    assert docs["planned"]["vehicle"]["planning_sha256"] == _sha(
+        tmp_path / "planned" / "planning.yaml"
+    )

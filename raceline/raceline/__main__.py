@@ -341,6 +341,8 @@ def _provenance(
         "sha256": _sha256(args.vehicle),
         **tables,
     }
+    if vehicle.planning_path is not None:
+        vehicle_doc["planning_sha256"] = _sha256(vehicle.planning_path)
     extra = {}
     if mintime is None:
         params["ini"] = tum_ini(vehicle)

@@ -224,6 +224,9 @@ def tum_mintime_ini(
         },
         "pwr_params_mintime": {"pwr_behavior": False},
     }
+    # Only when planned, so an unplanned vehicle's ini keeps its bytes.
+    if vehicle.yaw_rate_max is not None:
+        sections["vehicle_params_mintime"]["omega_z_max"] = vehicle.yaw_rate_max
     for key, value in sections.items():
         ini += f"{key}={json.dumps(value)}\n"
     return ini

@@ -64,6 +64,18 @@ class TyreSet:
     E_rear: float
 
 
+@dataclass(frozen=True)
+class PlanningLimits:
+    """What a line is planned for, ``<stem>/planning.yaml`` (optional).
+
+    Without it a line is planned to the supervisor's ``maximum_speed`` and
+    TUM's own yaw-rate bound.
+    """
+
+    maximum_speed: float  # m/s; both nodes' clamps must be at or above it
+    maximum_yaw_rate: float  # rad/s
+
+
 # Q3 (owner, 2026-10-22): both sets are committed.
 TYRE_SETS = ("forzaeth_f110", "gym_fit")
 
@@ -75,7 +87,8 @@ class VehicleLimits:
     wheelbase: float  # roboracer_controller_baseline.wheelbase
     max_steering_angle: float  # roboracer_safety_supervisor
     kappa_max: float  # tan(max_steering_angle) / wheelbase
-    v_max: float  # roboracer_safety_supervisor.maximum_speed
+    # planning.yaml's maximum_speed, else the supervisor's
+    v_max: float
     a_x_max: float  # roboracer_safety_supervisor.maximum_acceleration
     ggv: np.ndarray  # (n, 3): v, ax, ay -- TUM's ggv.csv
     ax_max_machines: np.ndarray  # (m, 2): v, ax
@@ -83,6 +96,9 @@ class VehicleLimits:
     ax_max_machines_path: Path
     dynamics: VehicleDynamics
     dynamics_path: Path
+    # <stem>/planning.yaml, both None without it
+    yaw_rate_max: float | None = None
+    planning_path: Path | None = None
 
     def safety_width(self, margin: float) -> float:
         """TUM's ``safety_width``: the car's width plus a wall margin per side.
@@ -166,6 +182,16 @@ def check_dynamics(vehicle: "VehicleLimits") -> None:
         )
 
 
+def load_planning(path: Path) -> PlanningLimits:
+    """Load ``planning.yaml``; raise ``ValueError`` naming the bad key."""
+    path = Path(path)
+    planning = PlanningLimits(**_flat_file(path, PlanningLimits, "planning"))
+    for f in fields(planning):
+        if not getattr(planning, f.name) > 0:
+            raise ValueError(f"{path}: {f.name} must be > 0")
+    return planning
+
+
 def load_tyres(vehicle: "VehicleLimits", name: str) -> TyreSet:
     """Load the named Pacejka set that sits beside the vehicle's tables."""
     if name not in TYRE_SETS:
@@ -204,13 +230,33 @@ def load_vehicle(path: Path) -> VehicleLimits:
     controller_v_max = float(
         get("roboracer_controller_baseline", "maximum_speed")
     )
-    if controller_v_max != v_max:
-        raise ValueError(
-            f"{path}: maximum_speed differs, controller {controller_v_max} "
-            f"vs supervisor {v_max}"
-        )
-
     tables = path.with_suffix("")
+    planning_path = tables / "planning.yaml"
+    yaw_rate_max = None
+    if planning_path.is_file():
+        planning = load_planning(planning_path)
+        yaw_rate_max = planning.maximum_yaw_rate
+        # A clamp below the plan cuts the line's speed; the two clamps may
+        # differ once each is at or above it.
+        for node, clamp in (
+            ("controller", controller_v_max),
+            ("supervisor", v_max),
+        ):
+            if clamp < planning.maximum_speed:
+                raise ValueError(
+                    f"{path}: {node} maximum_speed {clamp} is below the "
+                    "planning limit maximum_speed "
+                    f"{planning.maximum_speed}"
+                )
+        v_max = planning.maximum_speed
+    else:
+        planning_path = None
+        if controller_v_max != v_max:
+            raise ValueError(
+                f"{path}: maximum_speed differs, controller "
+                f"{controller_v_max} vs supervisor {v_max}"
+            )
+
     ggv_path = tables / "ggv.csv"
     machines_path = tables / "ax_max_machines.csv"
     ggv = _table(ggv_path, 3, "ggv")
@@ -261,4 +307,6 @@ def load_vehicle(path: Path) -> VehicleLimits:
         ax_max_machines_path=machines_path,
         dynamics=load_dynamics(tables / "tum_mintime.yaml"),
         dynamics_path=tables / "tum_mintime.yaml",
+        yaw_rate_max=yaw_rate_max,
+        planning_path=planning_path,
     )

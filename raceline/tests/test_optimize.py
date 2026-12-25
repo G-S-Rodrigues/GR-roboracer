@@ -828,3 +828,26 @@ def test_raceline_1645_a_stopped_solve_writes_stopped_and_reraises(
     if isinstance(error, optimize.MintimeFailed):
         assert records[-1]["status"] == "Maximum_Iterations_Exceeded"
         assert records[-1]["iterations"] == 3036
+
+
+# -- the planned yaw-rate bound in the min-time ini (RACELINE-1680) ----------
+
+
+def _planned_gym_vehicle():
+    vehicle = load_vehicle(VEHICLES / "f1tenth_gym_limits.yaml")
+    return dataclasses.replace(vehicle, yaw_rate_max=12.0)
+
+
+def test_raceline_1680_a_planned_yaw_rate_reaches_the_mintime_ini():
+    ini = optimize.tum_mintime_ini(_planned_gym_vehicle(), 0.40)
+
+    line = next(
+        x for x in ini.splitlines() if x.startswith("vehicle_params_mintime=")
+    )
+    assert json.loads(line.split("=", 1)[1])["omega_z_max"] == 12.0
+
+
+def test_raceline_1680_an_unplanned_vehicle_has_no_yaw_key():
+    vehicle = load_vehicle(VEHICLES / "f1tenth_gym_limits.yaml")
+
+    assert "omega_z_max" not in optimize.tum_mintime_ini(vehicle, 0.40)
