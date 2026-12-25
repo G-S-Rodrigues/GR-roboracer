@@ -1,10 +1,12 @@
-"""Tier 1: the committed racelines' layout (RACELINE-1600..1603, 1620).
+"""Tier 1: the committed racelines' layout (RACELINE-1600..1603, 1620,
+1700).
 
 Reads the data repo (``third_party/GR-roboracer-data``): every optimizer folder
 under ``racelines/`` holds one folder per limit set, and the set names one
 vehicle version and one set of limit tables.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -106,3 +108,38 @@ def test_raceline_1620_the_committed_limits_md_is_current_and_has_provenance(
     provenance = text.split(limits.PROVENANCE, 1)[1].lower()
     for word in ("simulator", "source", "caps", "grip"):
         assert word in provenance, (folder, word)
+
+
+def test_raceline_1700_a_planned_line_is_held_by_its_tyres_not_by_a_cap():
+    """RACELINE-1700: a record with a ``report`` comes from a car with no
+    speed or yaw-rate cap, so neither limits its solve, and something of the
+    car does; its provenance says what is extrapolated. One limit set has one
+    ``planning.yaml``, and a window in a name is the one recorded."""
+    reported = 0
+    planning: dict[str, set[str | None]] = {}
+    for folder in _sets():
+        doc = _record(folder)
+        params = doc["parameters"]
+        planning.setdefault(folder.name, set()).add(
+            doc["vehicle"].get("planning_sha256")
+        )
+        named = re.search(r"window(\d+)cm", folder.name)
+        if named:
+            window = int(named.group(1)) / 100
+            assert params.get("curvature_window") == window, folder
+        if Path(doc["vehicle"]["path"]).stem.endswith("_window050"):
+            assert params.get("curvature_window") == 0.5, folder
+        if "report" not in doc:
+            continue
+        reported += 1
+        shares = doc["report"]["active_limits"]
+        assert shares["speed_cap"] == 0, folder
+        assert shares["yaw_rate"] == 0, folder
+        car = ("grip", "drive", "braking", "steering")
+        assert any(shares[name] > 0 for name in car), folder
+        text = (folder / "limits.md").read_text()
+        provenance = text.split(limits.PROVENANCE, 1)[1].lower()
+        assert "extrapolated" in provenance, folder
+    for name, values in planning.items():
+        assert len(values) == 1, name
+    assert reported, "no committed line carries a report"

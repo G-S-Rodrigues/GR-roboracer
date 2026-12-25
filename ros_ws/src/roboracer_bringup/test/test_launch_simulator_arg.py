@@ -345,6 +345,41 @@ def test_bringup_1840_the_fast_car_has_its_own_porto_raceline():
         module._launch_nodes(context, "", "")
 
 
+@pytest.mark.parametrize(
+    ("vehicle", "limit_set"),
+    [
+        ("autodrive_roboracer_uncapped", "window200cm"),
+        ("autodrive_roboracer_uncapped_window050", "window050cm"),
+    ],
+)
+def test_bringup_1845_each_uncapped_car_has_its_own_porto_raceline(
+    vehicle, limit_set
+):
+    """BRINGUP-1845: the two uncapped files differ only in their version,
+    and each resolves the Porto line of its own limit set."""
+    module, context = _launch_context(
+        **{
+            **AUTODRIVE,
+            "vehicle": str(Path(FAST_VEHICLE).with_name(f"{vehicle}.yaml")),
+            "planner": "optimized_raceline",
+            "raceline_optimizer": "tum_mintime",
+            "speed_source": "trajectory",
+        }
+    )
+    support = _launched(context, module, "roboracer_bringup")
+    assert support["raceline_path"] == str(
+        REPOSITORY_ROOT
+        / "third_party"
+        / "GR-roboracer-data"
+        / "tracks"
+        / "Porto"
+        / "racelines"
+        / "tum_mintime"
+        / f"autodrive-identified-full-const-{limit_set}-v1"
+        / "raceline.csv"
+    )
+
+
 def test_bringup_1670_server_values_are_part_4s_numbers() -> None:
     """BRINGUP-1670: config/vehicles/autodrive_roboracer/server.yaml carries
     the server's seven vehicle values, and each is the number its source

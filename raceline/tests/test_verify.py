@@ -561,6 +561,10 @@ COMMITTED_RACELINES = {
     "Spielberg/racelines/tum_mintime/gym-nominal-std-const-v1",
     "Spielberg/racelines/tum_mintime/gym-model-std-const-v1",
     "Porto/racelines/tum_mintime/autodrive-nominal-fast-const-gymfit-v1",
+    "Porto/racelines/tum_mintime/"
+    "autodrive-identified-full-const-window050cm-v1",
+    "Porto/racelines/tum_mintime/"
+    "autodrive-identified-full-const-window200cm-v1",
 }
 # The ground-truth tip records each track's offset walls produce, pinned as
 # measured (xy, observed): a property of the track, so the vacuity guard is
@@ -593,7 +597,7 @@ def _same(recorded, now, where):
 
 
 def test_raceline_1395_every_committed_raceline_is_current_and_verifies():
-    """RACELINE-1395: the committed lines are exactly the expected five; each
+    """RACELINE-1395: the committed lines are exactly the expected seven; each
     yaml's hashes match the files it was made from (a redrawn map, a changed
     vehicle or a new ground-truth track turns this red and forces a reviewed
     regeneration; the one exception is a re-pin, hashes rewritten in place,
@@ -644,6 +648,8 @@ def test_raceline_1395_every_committed_raceline_is_current_and_verifies():
         assert (
             sha(vehicle.ax_max_machines_path) == veh["ax_max_machines_sha256"]
         )
+        if "planning_sha256" in veh:
+            assert sha(vehicle.planning_path) == veh["planning_sha256"]
         if doc["optimizer"] == "tum_mintime":
             assert sha(vehicle.dynamics_path) == veh["dynamics_sha256"]
             tyres = load_tyres(vehicle, doc["parameters"]["tyre_set"])
