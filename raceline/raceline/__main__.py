@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import math
 import shutil
 import sys
 import tempfile
@@ -446,11 +447,12 @@ def main(argv: list[str] | None = None) -> int:
             f"{args.optimizer}"
         )
     if args.curvature_window is not None and not (
-        mintime and args.curvature_window > 0
+        mintime and 0 < args.curvature_window < math.inf
     ):
         sys.exit(
             "--curvature-window goes with --optimizer tum_mintime and must "
-            f"be > 0, got {args.curvature_window} with {args.optimizer}"
+            f"be finite and > 0, got {args.curvature_window} with "
+            f"{args.optimizer}"
         )
     if args.margin is None:
         args.margin = DEFAULT_MARGINS[args.optimizer]

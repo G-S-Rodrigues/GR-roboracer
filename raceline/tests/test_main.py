@@ -1143,7 +1143,12 @@ def test_raceline_1690_without_window_or_planning_nothing_is_added(
 
 @pytest.mark.parametrize(
     "optimizer,window",
-    [("tum_mincurv_iqp", "0.5"), ("tum_mintime", "0"), ("tum_mintime", "-1")],
+    [
+        ("tum_mincurv_iqp", "0.5"),
+        ("tum_mintime", "0"),
+        ("tum_mintime", "-1"),
+        ("tum_mintime", "inf"),
+    ],
 )
 def test_raceline_1690_a_window_that_cannot_apply_is_refused(
     tmp_path, optimizer, window
