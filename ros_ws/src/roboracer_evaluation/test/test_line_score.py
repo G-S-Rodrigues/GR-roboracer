@@ -3,17 +3,25 @@
 Every drive is synthetic: a car on a circle, at stamps 10 ms apart.
 """
 
+import json
 import math
+import re
+from pathlib import Path
 
 import numpy as np
 import pytest
 from roboracer_evaluation.line_score import (
+    CLAMP_BITS,
     DrivenLine,
     DriveSamples,
+    GripLimit,
     score_against_line,
 )
 from roboracer_evaluation.localization import Pose
 
+REPO = Path(__file__).resolve().parents[4]
+CIRCLE_TRACK = REPO / "config/tracks/analytic_circle.yaml"
+SAFETY_STATUS = REPO / "ros_ws/src/roboracer_interfaces/msg/SafetyStatus.msg"
 RADIUS = 10.0
 DT = 0.01
 
@@ -138,3 +146,151 @@ def test_eval_1720_unreadable_input_names_the_problem(tmp_path):
         DrivenLine.from_raceline_csv(short)
     with pytest.raises(ValueError, match="pose"):
         score([], circle_line(tmp_path))
+
+
+def test_eval_1730_speed_against_the_line(tmp_path):
+    line = circle_line(tmp_path, speed=3.0)
+
+    fast = score(cruise(3.5), line)
+    on = score(cruise(3.0), line)
+    half = score(drive(lambda t: 3.0 * t + 0.5 * max(t - 2.0, 0.0)), line)
+
+    assert fast.speed_error_mean == pytest.approx(0.5, abs=0.02)
+    assert fast.speed_error_rms == pytest.approx(0.5, abs=0.02)
+    assert fast.faster_share == 1.0
+    assert on.faster_share == 0.0
+    assert half.faster_share == pytest.approx(0.5, abs=0.03)
+
+
+def test_eval_1735_what_has_no_reference_is_not_measured(tmp_path):
+    centerline = DrivenLine.from_track_yaml(CIRCLE_TRACK)
+
+    result = score(cruise(3.0), centerline)
+
+    assert result.moving_count > 0
+    assert result.speed_error_mean is None
+    assert result.speed_error_rms is None
+    assert result.faster_share is None
+    assert result.grip_p50 is None
+    assert result.grip_p95 is None
+    assert result.grip_max is None
+
+
+def test_eval_1740_grip_in_the_tightest_corner(tmp_path):
+    line = circle_line(tmp_path, radius=0.9)
+
+    result = score(
+        cruise(2.97, radius=0.9), line, GripLimit((0.0, 10.0), (9.81, 9.81))
+    )
+
+    assert result.grip_p50 == pytest.approx(1.0, abs=0.02)
+
+
+@pytest.mark.parametrize("accel", [(9.81, 9.81), (10.0, 5.0)])
+def test_eval_1745_grip_under_acceleration(tmp_path, accel):
+    line = circle_line(tmp_path)
+    limits = GripLimit((0.0, 10.0), accel)
+
+    result = score(drive(lambda t: t + 1.5 * t * t, seconds=2.0), line, limits)
+
+    # Every sample with half a window on each side.
+    t = np.arange(12, 189) * DT
+    v = 1.0 + 3.0 * t
+    expected = np.hypot(3.0, v**2 / RADIUS) / np.interp(v, (0, 10), accel)
+    assert result.grip_p50 == pytest.approx(np.median(expected), abs=0.02)
+    assert result.grip_max == pytest.approx(expected.max(), abs=0.02)
+
+
+def test_eval_1750_a_respawn_is_a_jump_and_a_gap_is_not(tmp_path):
+    line = circle_line(tmp_path)
+    limits = GripLimit((0.0, 10.0), (9.81, 9.81))
+    clean = cruise(2.0)
+    jumped = drive(lambda t: 2.0 * t + (0.5 if t > 2.0 else 0.0))
+    gapped = [p for p in clean if not 2.0 < p.stamp < 2.2]
+
+    result = score(jumped, line, limits)
+
+    assert result.jump_count == 1
+    assert result.grip_max == pytest.approx(
+        score(clean, line, limits).grip_max, abs=0.02
+    )
+    assert score(gapped, line, limits).jump_count == 0
+    assert score(clean, line, limits).jump_count == 0
+
+
+def test_eval_1755_standing_before_the_start_is_not_driving(tmp_path):
+    line = circle_line(tmp_path, speed=2.0)
+    limits = GripLimit((0.0, 10.0), (9.81, 9.81))
+
+    def distance(t):
+        ramp = min(t, 1.0)
+        return 1.15 * ramp * ramp + 2.3 * max(t - 1.0, 0.0)
+
+    moving = drive(distance, seconds=3.0)
+    standing = [pose(i * DT, 0.0) for i in range(500)]
+    waited = standing + drive(distance, seconds=3.0, start=5.0)
+
+    with_wait, without = (
+        score(waited, line, limits),
+        score(moving, line, limits),
+    )
+
+    assert without.moving_count > 200
+    assert without.speed_error_rms > 0.0 and without.grip_p95 > 0.0
+    assert with_wait.sample_count == without.sample_count + 500
+    assert with_wait.moving_count == without.moving_count
+    for field in (
+        "speed_error_mean",
+        "speed_error_rms",
+        "grip_p50",
+        "grip_p95",
+        "grip_max",
+    ):
+        assert getattr(with_wait, field) == pytest.approx(
+            getattr(without, field), abs=1e-6
+        ), field
+
+
+def test_eval_1760_clamp_names_and_bits_are_the_messages():
+    constants = re.findall(
+        r"^uint32 CLAMP_(\w+)=(\d+)$",
+        SAFETY_STATUS.read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
+
+    assert {
+        name: int(bit) for name, bit in constants if name != "NONE"
+    } == CLAMP_BITS
+
+
+def test_eval_1765_a_clamp_counts_each_time_it_switches_on(tmp_path):
+    line = circle_line(tmp_path)
+    speed, steering = CLAMP_BITS["SPEED"], CLAMP_BITS["STEERING"]
+    # The status at stamp 0 is the held sim's, not the drive's.
+    clamps = [
+        (0.0, CLAMP_BITS["ESTOP"]),
+        (1.0, speed),
+        (2.0, speed),
+        (3.0, 0),
+        (4.0, speed | steering),
+    ]
+
+    result = score(cruise(2.0), line, clamps=clamps)
+
+    assert result.clamps == {"SPEED": 2, "STEERING": 1}
+    assert score(cruise(2.0), line).clamps is None
+
+
+def test_eval_1770_the_score_is_json_safe(tmp_path):
+    line = circle_line(tmp_path)
+    full = score(
+        cruise(3.0),
+        line,
+        GripLimit((0.0, 10.0), (9.81, 9.81)),
+        clamps=[(1.0, CLAMP_BITS["SPEED"])],
+    )
+    still = score([pose(i * DT, 0.0) for i in range(100)], line)
+
+    assert still.moving_count == 0
+    for result in (full, still):
+        json.dumps(result.as_dict(), allow_nan=False)

@@ -24,6 +24,31 @@ import yaml
 
 from roboracer_evaluation.localization import Pose, wrap_angle
 
+# Speed and acceleration fit, either side of the sample. Grip over 9.81, p95,
+# on PR #99's two AutoDRIVE runs (2026-12-25): 2.54 and 2.09 at 0.05 s (stamp
+# noise), 0.84 and 0.86 at 0.12 s, 0.79 and 0.77 at 0.22 s.
+FIT_HALF_WINDOW_S = 0.12
+FIT_MIN_POSES = 5
+# A pose this far from where the car's own motion puts it is a respawn. Clean
+# driving peaked at 0.093 m and the smallest respawn was 0.30 m, up to about
+# 4.5 m/s only.
+JUMP_M = 0.25
+JUMP_VELOCITY_S = 0.05
+MOVING_MPS = 0.5  # the vehicle files' minimum_speed
+# So a car exactly on the line's speed scores 0, not noise.
+FASTER_MARGIN_MPS = 0.05
+
+# roboracer_interfaces/msg/SafetyStatus.msg; EVAL-1760 pins the two together.
+CLAMP_BITS = {
+    "TRACK_LIMIT": 1,
+    "SPEED": 2,
+    "STEERING": 4,
+    "ACCELERATION": 8,
+    "STEERING_RATE": 16,
+    "STALE_INPUT": 32,
+    "ESTOP": 64,
+}
+
 
 @dataclass(frozen=True)
 class DriveSamples:
@@ -91,8 +116,26 @@ class DrivenLine:
 
 
 @dataclass(frozen=True)
+class GripLimit:
+    """The radius of the friction circle, m/s^2, over speed."""
+
+    speed: Sequence[float]
+    accel: Sequence[float]
+
+    @classmethod
+    def from_ggv(cls, path) -> GripLimit:
+        """A vehicle's ``ggv.csv``: its a_y column. a_x is not grip (on the
+        default car it is the supervisor's cap)."""
+        table = np.loadtxt(path, delimiter=",", ndmin=2)
+        if table.size == 0 or table.shape[1] != 3:
+            raise ValueError(f"{path}: expected 3 ','-separated columns")
+        return cls(tuple(table[:, 0]), tuple(table[:, 2]))
+
+
+@dataclass(frozen=True)
 class LineScore:
-    """A drive against its line: metres and radians."""
+    """A drive against its line: metres, radians, m/s; grip and share are
+    fractions. ``clamps`` is how many times each one switched on."""
 
     sample_count: int
     cross_track_rms: float
@@ -100,6 +143,15 @@ class LineScore:
     cross_track_max: float
     heading_rms: float
     heading_p95: float
+    moving_count: int
+    speed_error_mean: float | None  # car minus line
+    speed_error_rms: float | None
+    faster_share: float | None
+    grip_p50: float | None
+    grip_p95: float | None
+    grip_max: float | None
+    jump_count: int
+    clamps: dict[str, int] | None
 
     def as_dict(self) -> dict:
         return dataclasses.asdict(self)
@@ -119,9 +171,84 @@ def _in_order(poses: Sequence[Pose]) -> list[Pose]:
     return kept
 
 
+def _segment_starts(t: np.ndarray, xy: np.ndarray) -> list[int]:
+    """The first index of each stretch without a jump."""
+    starts = [0]
+    for i in range(1, len(t)):
+        last = i - 1
+        first = max(
+            starts[-1],
+            int(np.searchsorted(t, t[last] - JUMP_VELOCITY_S - 1e-9)),
+        )
+        if first == last:  # a gap: take the step that crossed it
+            first = max(starts[-1], last - 1)
+        predicted = xy[last]
+        if first < last:
+            velocity = (xy[last] - xy[first]) / (t[last] - t[first])
+            predicted = predicted + velocity * (t[i] - t[last])
+        if np.hypot(*(xy[i] - predicted)) > JUMP_M:
+            starts.append(i)
+    return starts
+
+
+def _motion(t: np.ndarray, xy: np.ndarray, starts: list[int]):
+    """(speed, acceleration magnitude) at each sample, from one quadratic fit
+    of x and y. NaN without ``FIT_MIN_POSES`` poses and a half window of the
+    same stretch on each side."""
+    speed = np.full(len(t), np.nan)
+    accel = np.full(len(t), np.nan)
+    for begin, end in zip(starts, [*starts[1:], len(t)], strict=True):
+        stretch = t[begin:end]
+        for i in range(begin, end):
+            if (
+                stretch[0] > t[i] - FIT_HALF_WINDOW_S + 1e-9
+                or stretch[-1] < t[i] + FIT_HALF_WINDOW_S - 1e-9
+            ):
+                continue
+            first = begin + np.searchsorted(
+                stretch, t[i] - FIT_HALF_WINDOW_S - 1e-9
+            )
+            stop = begin + np.searchsorted(
+                stretch, t[i] + FIT_HALF_WINDOW_S + 1e-9
+            )
+            if stop - first < FIT_MIN_POSES:
+                continue
+            u = t[first:stop] - t[i]
+            basis = np.stack([np.ones_like(u), u, u * u], axis=1)
+            fit = np.linalg.lstsq(basis, xy[first:stop], rcond=None)[0]
+            speed[i] = np.hypot(*fit[1])
+            accel[i] = 2.0 * np.hypot(*fit[2])
+    return speed, accel
+
+
+def _clamp_counts(
+    statuses: Sequence[tuple[float, int]],
+) -> dict[str, int] | None:
+    """Rising edges of each bit, for stamps after 0: the sim is held at 0
+    until the reset, and that status is not the drive's."""
+    after = [clamps for stamp, clamps in statuses if stamp > 0.0]
+    if not after:
+        return None
+    counts: dict[str, int] = {}
+    previous = 0
+    for clamps in after:
+        for name, bit in CLAMP_BITS.items():
+            if clamps & bit and not previous & bit:
+                counts[name] = counts.get(name, 0) + 1
+        previous = clamps
+    return counts
+
+
+def _of(values: np.ndarray, measure) -> float | None:
+    """``measure`` of the values, or ``None`` when there are none."""
+    return float(measure(values)) if values.size else None
+
+
 def score_against_line(
-    samples: DriveSamples, line: DrivenLine, limits
+    samples: DriveSamples, line: DrivenLine, limits: GripLimit | None
 ) -> LineScore:
+    """Cross-track and heading over every sample; speed and grip over the
+    ones moving at ``MOVING_MPS`` or more."""
     poses = _in_order(samples.poses)
     if not poses:
         raise ValueError("no poses to score")
@@ -136,6 +263,19 @@ def score_against_line(
     heading = np.abs(
         [wrap_angle(p.yaw - t) for p, t in zip(poses, tangent, strict=True)]
     )
+    t = np.array([p.stamp for p in poses])
+    xy = np.array([(p.x, p.y) for p in poses])
+    starts = _segment_starts(t, xy)
+    speed, accel = _motion(t, xy, starts)
+    moving = speed >= MOVING_MPS  # False where there is no fit
+    error = np.empty(0)
+    if line.v is not None:
+        error = speed[moving] - np.interp(s[moving], line.s, line.v)
+    grip = np.empty(0)
+    if limits is not None:
+        grip = accel[moving] / np.interp(
+            speed[moving], limits.speed, limits.accel
+        )
     return LineScore(
         sample_count=len(poses),
         cross_track_rms=_rms(cross_track),
@@ -143,4 +283,13 @@ def score_against_line(
         cross_track_max=float(cross_track.max()),
         heading_rms=_rms(heading),
         heading_p95=float(np.percentile(heading, 95)),
+        moving_count=int(moving.sum()),
+        speed_error_mean=_of(error, np.mean),
+        speed_error_rms=_of(error, _rms),
+        faster_share=_of(error, lambda e: np.mean(e > FASTER_MARGIN_MPS)),
+        grip_p50=_of(grip, np.median),
+        grip_p95=_of(grip, lambda g: np.percentile(g, 95)),
+        grip_max=_of(grip, np.max),
+        jump_count=len(starts) - 1,
+        clamps=_clamp_counts(samples.clamps),
     )
