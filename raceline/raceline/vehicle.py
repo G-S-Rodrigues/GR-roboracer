@@ -9,6 +9,7 @@ tum_env/), so the table checks below mirror tph's ``import_veh_dyn_info`` and
 ``calc_vel_profile``; RACELINE-1250 proves TUM accepts the committed tables.
 """
 
+import math
 from dataclasses import dataclass, fields
 from pathlib import Path
 
@@ -185,11 +186,22 @@ def check_dynamics(vehicle: "VehicleLimits") -> None:
 def load_planning(path: Path) -> PlanningLimits:
     """Load ``planning.yaml``; raise ``ValueError`` naming the bad key."""
     path = Path(path)
-    planning = PlanningLimits(**_flat_file(path, PlanningLimits, "planning"))
-    for f in fields(planning):
-        if not getattr(planning, f.name) > 0:
-            raise ValueError(f"{path}: {f.name} must be > 0")
-    return planning
+    if path.is_file():
+        # Stricter than _flat_file, which takes .inf, true and '12': each of
+        # those would reach the solver's ini and fail only after the solve.
+        document = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for f in fields(PlanningLimits):
+            if not isinstance(document, dict) or f.name not in document:
+                continue
+            value = document[f.name]
+            number = isinstance(value, int | float)
+            if isinstance(value, bool) or not number:
+                raise ValueError(f"{path}: {f.name} is not a number: {value!r}")
+            if not 0 < value < math.inf:
+                raise ValueError(
+                    f"{path}: {f.name} must be a finite number > 0, got {value}"
+                )
+    return PlanningLimits(**_flat_file(path, PlanningLimits, "planning"))
 
 
 def load_tyres(vehicle: "VehicleLimits", name: str) -> TyreSet:

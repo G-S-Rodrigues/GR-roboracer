@@ -617,3 +617,21 @@ def test_raceline_1675_a_bad_sidecar_names_the_key(tmp_path, planning, key):
 
     with pytest.raises(ValueError, match=f"planning.yaml.*{key}"):
         load_vehicle(path)
+
+
+@pytest.mark.parametrize("key", ["maximum_speed", "maximum_yaw_rate"])
+@pytest.mark.parametrize(
+    "value", [".inf", "-.inf", ".nan", "true", "fast", "'12'", "[12]", "null"]
+)
+def test_raceline_1675_only_a_finite_positive_number_is_a_limit(
+    tmp_path, key, value
+):
+    from raceline.vehicle import load_vehicle
+
+    good = {"maximum_speed": "15.0", "maximum_yaw_rate": "12.0", key: value}
+    path = _planned_vehicle(
+        tmp_path, "".join(f"{k}: {v}\n" for k, v in good.items())
+    )
+
+    with pytest.raises(ValueError, match=f"planning.yaml.*{key}"):
+        load_vehicle(path)
