@@ -407,8 +407,8 @@ smoothed curve; nothing in the stack integrates it.
 ## Open questions
 
 - **Why is the exported min-time path more curved than the solver's states?** Answered 2026-12-25: the
-  solver's curvature window. TUM's 2 m preview and review smooth a corner (0.72 1/m seen where the exported line
-  has 1.08), so the solver plans too fast there; a 0.5 m window removes the excess on Porto and the 0.5 m node
+  solver's curvature window. TUM's 2 m preview and review smooth a corner (in the 2026-12-25 spike, 0.72 1/m seen where the
+  exported line has 1.08), so the solver plans too fast there; a 0.5 m window removes the excess on Porto and the 0.5 m node
   step does not cause it. Which window later lines use is the owner's call, and so is whether the capped cars
   change their yaw-rate bound from pi/2.
 - **Regenerate the Spielberg min-time records with `--reprofile-speed`?** They pass the verifier

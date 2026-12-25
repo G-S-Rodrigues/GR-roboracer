@@ -411,7 +411,8 @@ done
 - *Curvature window (`--curvature-window M`, `tum_mintime` only).* The solver's
   curvature preview and review, 2 m by default, recorded as
   `parameters.curvature_window` when given. At 2 m the solver sees a smoothed
-  corner (0.72 1/m where the exported line has 1.08) and plans too fast there.
+  corner (0.72 1/m where the exported line has 1.08, in the 2026-12-25 spike)
+  and plans too fast there.
 - *Planning limits (`config/vehicles/<stem>/planning.yaml`, optional).*
   `maximum_speed` (both speed clamps must be at or above it) and
   `maximum_yaw_rate`, the solver's `omega_z_max`. Without the file a line is

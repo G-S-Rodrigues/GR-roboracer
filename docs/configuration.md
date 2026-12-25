@@ -80,8 +80,8 @@ gym refuses it. A committed minimum-time Porto line exists for it, `third_party/
 no hand-set speed cap: speed 23.0 m/s (a planning bound the lines do not reach, not a measured top speed), acceleration
 11.7 m/s^2, steering rate 3.2 rad/s (the identified slew). Their tables are the identified laws of
 `config/vehicles/autodrive_roboracer/limits_sliding.yaml`, drive 5.38 - 0.273 v and braking 5.4 + 0.273 v; braking was
-measured only up to 4.92 m/s, so above that both are extrapolated. a_y 9.81 is assumed (friction 1.0), not measured. Each
-folder also holds `planning.yaml`, the optional file that says what a line is planned for (`maximum_speed`, which both
+measured only up to 4.92 m/s, so above that both are extrapolated. a_y 9.81 is assumed (friction 1.0), not measured: the
+measured lateral peaks are 5.10 to 7.33 m/s^2 at radii 1.21 to 3.08 m, marked as lower bounds. Each folder also holds `planning.yaml`, the optional file that says what a line is planned for (`maximum_speed`, which both
 speed clamps must cover, and `maximum_yaw_rate`, here 12.0 rad/s). Drive either only with `speed_source:=trajectory`: the
 default `curvature_schedule` may ask for up to 23 m/s on a straight. Both run on `simulator:=autodrive` only.
 
