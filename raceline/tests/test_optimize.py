@@ -851,3 +851,18 @@ def test_raceline_1680_an_unplanned_vehicle_has_no_yaw_key():
     vehicle = load_vehicle(VEHICLES / "f1tenth_gym_limits.yaml")
 
     assert "omega_z_max" not in optimize.tum_mintime_ini(vehicle, 0.40)
+
+
+# -- the curvature window in the min-time ini (RACELINE-1680) ----------------
+
+
+def test_raceline_1680_the_curvature_window_moves_only_its_two_keys():
+    vehicle = load_vehicle(VEHICLES / "f1tenth_gym_limits.yaml")
+    default = optimize.tum_mintime_ini(vehicle, 0.40)
+    old = '"d_preview_curv": 2.0, "d_review_curv": 2.0'
+    assert old in default
+
+    narrow = optimize.tum_mintime_ini(vehicle, 0.40, curv_window=0.5)
+
+    new = '"d_preview_curv": 0.5, "d_review_curv": 0.5'
+    assert narrow == default.replace(old, new)

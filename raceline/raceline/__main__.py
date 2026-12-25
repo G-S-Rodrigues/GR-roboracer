@@ -19,6 +19,7 @@ import numpy as np
 import yaml
 
 from raceline import diagnose, limits, verify
+from raceline.active_limits import active_limits, combined_grip
 from raceline.extract import (
     Pose2D,
     extract_track,
@@ -37,6 +38,7 @@ from raceline.layout import (
 from raceline.optimize import (
     DEFAULT_MARGINS,
     DEFAULT_PASSES,
+    MINTIME_CURV_WINDOW,
     MINTIME_MAX_ITER,
     MINTIME_MAX_WALL_S,
     MINTIME_MU_INIT,
@@ -184,6 +186,13 @@ def _parser() -> argparse.ArgumentParser:
         "of computing one",
     )
     p.add_argument(
+        "--curvature-window",
+        type=float,
+        metavar="M",
+        help="tum_mintime only: the solver's curvature preview and review, m "
+        f"(default {MINTIME_CURV_WINDOW}); recorded when given",
+    )
+    p.add_argument(
         "--plots",
         type=Path,
         help="where the diagnostic plots go (default log/raceline/<track>/"
@@ -262,12 +271,22 @@ def _repo_path(path: Path) -> str:
     return str(path)
 
 
+def _curvature_window(args) -> float:
+    if args.curvature_window is None:
+        return MINTIME_CURV_WINDOW
+    return args.curvature_window
+
+
 def _mintime_parameters(args, vehicle, reference_csv: Path) -> dict:
     """The min-time run's own parameters. The reference's margin, passes and
     ini are the min-curv stage's whether it ran or was handed in, so a run
     with ``--reference`` records what the end-to-end run recorded."""
+    given = args.curvature_window
     return {
-        "ini": tum_mintime_ini(vehicle, args.margin),
+        "ini": tum_mintime_ini(
+            vehicle, args.margin, curv_window=_curvature_window(args)
+        ),
+        **({} if given is None else {"curvature_window": given}),
         "tyre_set": MINTIME_TYRE_SET,
         "solver_options": {
             "mu_init": MINTIME_MU_INIT,
@@ -302,6 +321,32 @@ def _reprofiled(raw: Raceline, vehicle: VehicleLimits) -> Raceline:
         file=sys.stderr,
     )
     return line
+
+
+def _report(line: Raceline, vehicle, export_dir: Path, ini: str) -> dict:
+    """What a planned line runs into and assumes, printed to stderr. The
+    shares are the solver's own, read before any reprofile; the rest is the
+    final line's."""
+    hardest = int(np.argmin(line.a))
+    report = {
+        "lap_estimate_s": _lap_time(line),
+        "active_limits": active_limits(export_dir, ini),
+        "combined_grip": combined_grip(line, vehicle),
+        "top_speed_mps": float(line.v.max()),
+        "hardest_braking": {
+            "decel_mps2": float(-line.a[hardest]),
+            "speed_mps": float(line.v[hardest]),
+        },
+    }
+    grip = report["combined_grip"]
+    print(
+        f"lap estimate {report['lap_estimate_s']:.3f} s; active limits "
+        f"(share of solver nodes): {limits.shares(report)}; combined grip "
+        f"max {grip['max']:.3f}, {100 * grip['share_over']:.0f} % of the lap "
+        "over 1",
+        file=sys.stderr,
+    )
+    return report
 
 
 def _provenance(
@@ -356,6 +401,8 @@ def _provenance(
             load_tyres(vehicle, MINTIME_TYRE_SET).path
         )
         extra["solver"] = mintime["solver"]
+        if "report" in mintime:
+            extra["report"] = mintime["report"]
     return {
         "format_version": 1,
         "track": track.name,
@@ -397,6 +444,13 @@ def main(argv: list[str] | None = None) -> int:
         sys.exit(
             f"--reference goes with --optimizer tum_mintime, not "
             f"{args.optimizer}"
+        )
+    if args.curvature_window is not None and not (
+        mintime and args.curvature_window > 0
+    ):
+        sys.exit(
+            "--curvature-window goes with --optimizer tum_mintime and must "
+            f"be > 0, got {args.curvature_window} with {args.optimizer}"
         )
     if args.margin is None:
         args.margin = DEFAULT_MARGINS[args.optimizer]
@@ -442,6 +496,10 @@ def main(argv: list[str] | None = None) -> int:
     scratch = tempfile.TemporaryDirectory()
     solver = None
     reference_csv = args.reference
+    # Only a planned vehicle gets a report, so only it keeps the export.
+    export_dir = None
+    if mintime and vehicle.planning_path is not None:
+        export_dir = Path(scratch.name) / "export"
     started = time.monotonic()
     try:
         if mintime:
@@ -456,6 +514,8 @@ def main(argv: list[str] | None = None) -> int:
                 reference_csv=args.reference,
                 reference_out=reference_csv,
                 live_view=args.live_view,
+                curv_window=_curvature_window(args),
+                export_dir=export_dir,
             )
             solver = {
                 "status": status["status"],
@@ -478,6 +538,14 @@ def main(argv: list[str] | None = None) -> int:
             f"stage {args.optimizer}: {time.monotonic() - started:.1f} s",
             file=sys.stderr,
         )
+        solved = None
+        if solver is not None:
+            solved = {"reference": reference_csv, "solver": solver}
+            if export_dir is not None:
+                ini = tum_mintime_ini(
+                    vehicle, args.margin, curv_window=_curvature_window(args)
+                )
+                solved["report"] = _report(line, vehicle, export_dir, ini)
         return _verify_and_write(
             args,
             argv,
@@ -487,9 +555,7 @@ def main(argv: list[str] | None = None) -> int:
             input_walls,
             truth,
             folder,
-            None
-            if solver is None
-            else {"reference": reference_csv, "solver": solver},
+            solved,
             name,
         )
     finally:
