@@ -238,7 +238,8 @@ Where a test is not where you would look:
   tolerances staying tight; see the gotchas.
 - **SIM-3060** — `roboracer_evaluation` scoring ground truth against itself must read exactly zero
   error with full availability. It is the check that the ruler is straight; every localization
-  number after it is measured with that ruler.
+  number after it is measured with that ruler. It also checks, on the same lap, that the line score's
+  cross-track p95 against the centerline equals `roboracer_metrics`' within 1 mm.
 - **EVAL-1030** — a stalled estimator scores as *unavailable*, never as zero error. An error over no
   samples is zero, so without it a dead estimator looks perfect.
 - **SIM-3100** — dead reckoning must drift past a stated floor over a lap. It is the only test that
@@ -280,6 +281,9 @@ The F-T0 fix added tier 1 `CHECK-2560`..`CHECK-2564` and `CHECK-2570`..`CHECK-25
 The heavy-lane work added tier 1 `CHECK-2400` to `CHECK-2440` and `CHECK-2441` to `CHECK-2445` (`scripts/tests/test_heavy_lane.py`).
 
 The parallel tier-4 run added tier 1 `CHECK-3000` to `CHECK-3110` (`scripts/tests/test_run_acceptance.py`).
+
+The line score added tier 1 `EVAL-1700` to `EVAL-1770` (`roboracer_evaluation/test/test_line_score.py`, 14 IDs)
+and `CHECK-3200` to `CHECK-3240` (`scripts/tests/test_line_score_report.py`, 7 IDs).
 
 The D2 data layout added tier 1 `CHECK-2950`..`CHECK-2954`, `RACELINE-1600`..`RACELINE-1603`, `RACELINE-1610`..`RACELINE-1612`, `RACELINE-1620` and `BRINGUP-2600`..`BRINGUP-2605` (19 IDs, counted by ID, on the counts above); `BRINGUP-1500` stays, rewritten to read `track_data.mola_files` (`mola_map_files` is gone).
 

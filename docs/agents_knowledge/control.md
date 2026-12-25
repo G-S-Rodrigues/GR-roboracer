@@ -119,8 +119,9 @@ in [competition.md](competition.md)). Under `use_sim_time` it also latches its f
   error, and `control_saturation_events`.
 - **`tracking_error` is |d| in the track centerline's Frenet frame** (from
   `/ground_truth/track_relative_state`). It is not the distance to the line being driven. On an
-  optimized line it mixes the line's offset from the centerline with tracking error. **Nothing
-  measures path or speed tracking against `/trajectory`.**
+  optimized line it mixes the line's offset from the centerline with tracking error.
+  `roboracer_evaluation.line_score` scores a recording against the driven line (path, heading and
+  speed): `scripts/benchmark.py score`, and the planning benchmark's report. No node publishes it.
 - `roboracer_recording` keeps `/ground_truth/odom`, `/drive`, the track-relative state and `/safety/status`,
   and the line is a committed CSV. A line-relative error can therefore be computed offline from a
   recording, with no ROS change.
