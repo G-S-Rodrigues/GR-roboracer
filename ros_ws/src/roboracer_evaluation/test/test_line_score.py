@@ -174,6 +174,13 @@ def test_eval_1735_what_has_no_reference_is_not_measured(tmp_path):
     assert result.grip_p50 is None
     assert result.grip_p95 is None
     assert result.grip_max is None
+    # Too short to fit a speed: not the same as standing still.
+    short = score(cruise(3.0, seconds=0.19), centerline)
+    assert short.sample_count == 20
+    assert short.moving_count is None
+    assert short.jump_count == 0
+    # One pose has no step to judge.
+    assert score([pose(0.0, 0.0)], centerline).jump_count is None
 
 
 def test_eval_1740_grip_in_the_tightest_corner(tmp_path):
@@ -217,9 +224,7 @@ def test_eval_1750_a_respawn_is_a_jump_and_a_gap_is_not(tmp_path):
     assert score(gapped, line, limits).jump_count == 0
     # A stalled simulator: the stamps gap and the car has not moved on.
     stalled = [p for p in clean if p.stamp <= 2.0] + [
-        Pose(p.stamp + 0.2, p.x, p.y, p.yaw)
-        for p in clean
-        if p.stamp > 2.0
+        Pose(p.stamp + 0.2, p.x, p.y, p.yaw) for p in clean if p.stamp > 2.0
     ]
     assert score(stalled, line, limits).jump_count == 0
     assert score(clean, line, limits).jump_count == 0

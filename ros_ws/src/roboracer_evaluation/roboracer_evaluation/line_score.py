@@ -143,14 +143,14 @@ class LineScore:
     cross_track_max: float
     heading_rms: float
     heading_p95: float
-    moving_count: int
+    moving_count: int | None  # None: no speed fitted
     speed_error_mean: float | None  # car minus line
     speed_error_rms: float | None
     faster_share: float | None
     grip_p50: float | None
     grip_p95: float | None
     grip_max: float | None
-    jump_count: int
+    jump_count: int | None  # None: under two poses
     clamps: dict[str, int] | None
 
     def as_dict(self) -> dict:
@@ -195,7 +195,9 @@ def _jumps(xy: np.ndarray, starts: list[int]) -> int:
     """The stretch starts where the car itself jumped. After a stall of the
     simulator the prediction runs ahead of a car that did not move: the fit
     is split there all the same, and no jump is counted."""
-    return sum(bool(np.hypot(*(xy[i] - xy[i - 1])) > JUMP_M) for i in starts[1:])
+    return sum(
+        bool(np.hypot(*(xy[i] - xy[i - 1])) > JUMP_M) for i in starts[1:]
+    )
 
 
 def _motion(t: np.ndarray, xy: np.ndarray, starts: list[int]):
@@ -290,13 +292,13 @@ def score_against_line(
         cross_track_max=float(cross_track.max()),
         heading_rms=_rms(heading),
         heading_p95=float(np.percentile(heading, 95)),
-        moving_count=int(moving.sum()),
+        moving_count=(int(moving.sum()) if np.isfinite(speed).any() else None),
         speed_error_mean=_of(error, np.mean),
         speed_error_rms=_of(error, _rms),
         faster_share=_of(error, lambda e: np.mean(e > FASTER_MARGIN_MPS)),
         grip_p50=_of(grip, np.median),
         grip_p95=_of(grip, lambda g: np.percentile(g, 95)),
         grip_max=_of(grip, np.max),
-        jump_count=_jumps(xy, starts),
+        jump_count=_jumps(xy, starts) if len(poses) > 1 else None,
         clamps=_clamp_counts(samples.clamps),
     )
