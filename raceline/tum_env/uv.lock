@@ -37,7 +37,7 @@ wheels = [
 [[package]]
 name = "global-racetrajectory-optimization"
 version = "0.0.1"
-source = { git = "https://github.com/G-S-Rodrigues/GR-roboracer-global_racetrajectory_optimization?rev=8bedf4ca460c37efec2af251ce1ccd17ef377db2#8bedf4ca460c37efec2af251ce1ccd17ef377db2" }
+source = { git = "https://github.com/G-S-Rodrigues/GR-roboracer-global_racetrajectory_optimization?rev=9fee75320260bcc07fd625e985dbd7ccca7dcf24#9fee75320260bcc07fd625e985dbd7ccca7dcf24" }
 
 [[package]]
 name = "joblib"
@@ -223,17 +223,13 @@ wheels = [
 
 [[package]]
 name = "trajectory-planning-helpers"
-version = "0.78"
-source = { registry = "https://pypi.org/simple" }
+version = "0.80+gr1"
+source = { git = "https://github.com/G-S-Rodrigues/GR-roboracer-trajectory_planning_helpers?rev=b443551913a928899252a8058acf3b1bae399834#b443551913a928899252a8058acf3b1bae399834" }
 dependencies = [
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "quadprog" },
     { name = "scipy" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/b3/8f/11a0529ff0be8a0cdd4646ab3b8b93b2c14d0cb3daff62a64b8accb3fccf/trajectory-planning-helpers-0.78.tar.gz", hash = "sha256:eeb63c1039a88db50bc3ddea12e16d65deefc6c2dcd48d31a1862ddf1cc6eac0", size = 38521, upload-time = "2021-06-08T12:05:42.312Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/ba/ee/4ac4ce9e0361dbabb26e25078c2b0bb9b6cb30744edda9dcb92f2266d181/trajectory_planning_helpers-0.78-py3-none-any.whl", hash = "sha256:ba53154aafb4d99df96fe4a2ac5e2ada0ec7da726b87b55ea028caf31f55d1a6", size = 60185, upload-time = "2021-06-08T12:05:40.984Z" },
 ]
 
 [[package]]
@@ -253,10 +249,10 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "casadi", specifier = "==3.5.1" },
-    { name = "global-racetrajectory-optimization", git = "https://github.com/G-S-Rodrigues/GR-roboracer-global_racetrajectory_optimization?rev=8bedf4ca460c37efec2af251ce1ccd17ef377db2" },
+    { name = "global-racetrajectory-optimization", git = "https://github.com/G-S-Rodrigues/GR-roboracer-global_racetrajectory_optimization?rev=9fee75320260bcc07fd625e985dbd7ccca7dcf24" },
     { name = "matplotlib", specifier = "==3.3.1" },
     { name = "numpy", specifier = "==1.18.1" },
     { name = "scikit-learn", specifier = "==0.23.1" },
     { name = "scipy", specifier = "==1.3.3" },
-    { name = "trajectory-planning-helpers", specifier = "==0.78" },
+    { name = "trajectory-planning-helpers", git = "https://github.com/G-S-Rodrigues/GR-roboracer-trajectory_planning_helpers?rev=b443551913a928899252a8058acf3b1bae399834" },
 ]

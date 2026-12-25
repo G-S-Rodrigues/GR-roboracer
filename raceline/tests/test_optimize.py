@@ -3,6 +3,7 @@
 import configparser
 import dataclasses
 import json
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -705,3 +706,125 @@ def test_raceline_1560_table_min_takes_the_interior_knots():
     assert optimize._table_min(v, y, 3.5, 4.5) == pytest.approx(
         2.0 + (3.5 - 3.0) * 2.0 / 7.0
     )
+
+
+def _live_fake(base, seen, error=None):
+    """``base`` (a run_tum / run_tum_mintime fake) that also takes the live
+    view's keywords and records them; raises ``error`` when given."""
+
+    def fake(*args, live_view=None, live_stage=None, **kwargs):
+        seen.append((live_view, live_stage))
+        if error is not None:
+            raise error
+        return base(*args, **kwargs)
+
+    return fake
+
+
+def _events(path):
+    records = [json.loads(line) for line in path.read_text().splitlines()]
+    assert records[0]["record_type"] == "manifest"
+    return [(r["stage"], r["kind"]) for r in records[1:]], records[1:]
+
+
+def test_raceline_1645_mincurv_writes_its_stage_events_in_order(
+    monkeypatch, tmp_path
+):
+    live = tmp_path / "view.jsonl"
+    seen = []
+    monkeypatch.setattr(
+        optimize, "run_tum", _live_fake(_fabricated_tum([]), seen)
+    )
+    vehicle = load_vehicle(VEHICLES / "f1tenth_default.yaml")
+    optimize.optimize(_oval_track(), vehicle, "tum_mincurv_iqp", live_view=live)
+
+    order, records = _events(live)
+    per_pass = ["stage_start", "bounds", "reference", "pass_end", "stage_end"]
+    assert order == [("mincurv_pass1", k) for k in per_pass] + [
+        ("mincurv_pass2", k) for k in per_pass
+    ]
+    assert seen == [(live, "mincurv_pass1"), (live, "mincurv_pass2")]
+    n = len(_oval_track().xy)
+    bounds = records[1]
+    for key in ("left", "right", "corridor_left", "corridor_right"):
+        assert np.shape(bounds[key]) == (n, 2)
+    assert np.shape(records[2]["xy"]) == (n, 2)
+    assert [r["pass"] for r in records if r["kind"] == "pass_end"] == [1, 2]
+
+
+def test_raceline_1645_the_mintime_chain_writes_seed_and_mintime_stages(
+    monkeypatch, tmp_path
+):
+    live = tmp_path / "view.jsonl"
+    seen = []
+    monkeypatch.setattr(
+        optimize, "run_tum", _live_fake(_fabricated_tum([], SHIFT), seen)
+    )
+    monkeypatch.setattr(
+        optimize, "run_tum_mintime", _live_fake(_fake_mintime([]), seen)
+    )
+    vehicle = load_vehicle(VEHICLES / "f1tenth_gym_limits.yaml")
+    optimize.mintime_chain(
+        _oval_track(),
+        vehicle,
+        0.40,
+        55.0,
+        reference_out=tmp_path / "ref.csv",
+        live_view=live,
+    )
+
+    order, records = _events(live)
+    each = ["bounds", "reference", "pass_end"]
+    assert order == (
+        [("mintime_seed", "stage_start")]
+        + [("mintime_seed", k) for k in each * 2]
+        + [("mintime_seed", "stage_end")]
+        + [("mintime", "stage_start")]
+        + [("mintime", k) for k in each]
+        + [("mintime", "stage_end")]
+    )
+    assert seen == [
+        (live, "mintime_seed"),
+        (live, "mintime_seed"),
+        (live, "mintime"),
+    ]
+    assert records[-1]["verdict"] == "Solve_Succeeded"
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        optimize.MintimeFailed("Maximum_Iterations_Exceeded", 3036),
+        subprocess.TimeoutExpired("uv", 55.0),
+    ],
+    ids=["not_converged", "timeout"],
+)
+def test_raceline_1645_a_stopped_solve_writes_stopped_and_reraises(
+    monkeypatch, tmp_path, error
+):
+    live = tmp_path / "view.jsonl"
+    seen = []
+    monkeypatch.setattr(
+        optimize, "run_tum", _live_fake(_fabricated_tum([], SHIFT), seen)
+    )
+    monkeypatch.setattr(
+        optimize, "run_tum_mintime", _live_fake(None, seen, error)
+    )
+    vehicle = load_vehicle(VEHICLES / "f1tenth_gym_limits.yaml")
+    with pytest.raises(type(error)):
+        optimize.mintime_chain(
+            _oval_track(),
+            vehicle,
+            0.40,
+            55.0,
+            reference_out=tmp_path / "ref.csv",
+            live_view=live,
+        )
+
+    order, records = _events(live)
+    assert order[-1] == ("mintime", "stopped")
+    assert ("mintime", "stage_end") not in order
+    assert records[-1]["reason"] == type(error).__name__
+    if isinstance(error, optimize.MintimeFailed):
+        assert records[-1]["status"] == "Maximum_Iterations_Exceeded"
+        assert records[-1]["iterations"] == 3036

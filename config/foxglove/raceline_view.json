@@ -1,0 +1,122 @@
+{
+  "configById": {
+    "3D!raceline": {
+      "followTf": "map",
+      "followMode": "follow-none",
+      "scene": {
+        "backgroundColor": "#ffffff"
+      },
+      "cameraState": {
+        "perspective": false,
+        "distance": 40,
+        "phi": 0,
+        "thetaOffset": 0,
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "topics": {
+        "/map": {
+          "visible": true
+        },
+        "/raceline_view/markers": {
+          "visible": true
+        }
+      },
+      "transforms": {},
+      "layers": {},
+      "publish": {}
+    },
+    "Plot!cost": {
+      "title": "Cost",
+      "paths": [
+        {
+          "value": "/raceline_view/iteration.objective",
+          "label": "objective",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#1f77b4"
+        },
+        {
+          "value": "/raceline_view/iteration.lap_time",
+          "label": "lap_time",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#d62728"
+        }
+      ],
+      "xAxisVal": "custom",
+      "xAxisPath": {
+        "value": "/raceline_view/iteration.iter",
+        "enabled": true
+      },
+      "xAxisLabel": "iter",
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "isSynced": false
+    },
+    "Plot!error": {
+      "title": "Constraint and curvature error",
+      "paths": [
+        {
+          "value": "/raceline_view/iteration.max_violation",
+          "label": "max_violation",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#1f77b4"
+        },
+        {
+          "value": "/raceline_view/iteration.curv_error_max",
+          "label": "curv_error_max",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#d62728"
+        }
+      ],
+      "xAxisVal": "custom",
+      "xAxisPath": {
+        "value": "/raceline_view/iteration.iter",
+        "enabled": true
+      },
+      "xAxisLabel": "iter",
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "isSynced": false
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "direction": "row",
+    "first": "3D!raceline",
+    "second": {
+      "direction": "column",
+      "first": "Plot!cost",
+      "second": "Plot!error"
+    },
+    "splitPercentage": 65
+  }
+}

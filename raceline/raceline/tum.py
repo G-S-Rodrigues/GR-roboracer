@@ -76,12 +76,26 @@ def _tum_env_call(script, args, timeout, env=None):
     return proc.returncode, stdout, stderr
 
 
+def _live_env(live_view, stage) -> dict[str, str]:
+    """The child's live-view variables; empty without a live view.
+
+    The child (``run_tum*.py``) appends its ``iter`` records to
+    ``RACELINE_LIVE_VIEW`` under the stage ``RACELINE_LIVE_STAGE``. argv is
+    unchanged, so a run without the view is the call it always was.
+    """
+    if live_view is None:
+        return {}
+    return {"RACELINE_LIVE_VIEW": str(live_view), "RACELINE_LIVE_STAGE": stage}
+
+
 def run_tum(
     track_csv: Path,
     inputs_dir: Path,
     curv_opt_type: str,
     safety_width: float,
     timeout: float | None = None,
+    live_view: Path | None = None,
+    live_stage: str = "mincurv_pass1",
 ) -> np.ndarray:
     """Return [s, x, y, psi, kappa, vx, ax], closed, from TUM.
 
@@ -93,13 +107,18 @@ def run_tum(
     ``psi`` is TUM's heading: 0 = north (+y), from ``arctan2(...) - pi/2``
     (tph ``calc_head_curv_an``). The gym's yaw is 0 along +x. Convert before
     writing a gym ``<map>_raceline.csv``; the gym reads that column as yaw.
+
+    With ``live_view`` (a JSONL path) the child appends its per-QP records
+    there under ``live_stage``.
     """
+    env = _live_env(live_view, live_stage) or None
     with tempfile.TemporaryDirectory() as tmp:
         out_csv = Path(tmp) / "traj.csv"
         returncode, _, stderr = _tum_env_call(
             "run_tum.py",
             [track_csv, inputs_dir, curv_opt_type, safety_width, out_csv],
             timeout,
+            env,
         )
         if returncode != 0:
             raise RuntimeError(f"TUM optimizer exited {returncode}:\n{stderr}")
@@ -125,6 +144,8 @@ def run_tum_mintime(
     seed_csv: Path,
     options: dict,
     timeout: float | None = None,
+    live_view: Path | None = None,
+    live_stage: str = "mintime",
 ):
     """Solve minimum time seeded from ``seed_csv``; return ``(traj, status)``.
 
@@ -135,6 +156,8 @@ def run_tum_mintime(
     always on (Q11). The export directory is a temp dir, never the package's.
     ``timeout`` is in seconds, as for ``run_tum``. A solve that stops short of
     an optimum raises ``MintimeFailed``; any other failure ``RuntimeError``.
+    With ``live_view`` the child appends one record per IPOPT iteration there
+    under ``live_stage``.
     """
     fields = dict(options)
     threads = fields.pop("threads", None)
@@ -149,6 +172,8 @@ def run_tum_mintime(
                 "MKL_NUM_THREADS",
             )
         }
+    if live_view is not None:
+        env = {**(env or {}), **_live_env(live_view, live_stage)}
     with tempfile.TemporaryDirectory() as tmp:
         export_dir = Path(tmp) / "export"
         out_csv = Path(tmp) / "traj.csv"

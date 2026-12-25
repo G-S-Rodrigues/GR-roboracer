@@ -338,7 +338,7 @@ Traps any task in this repository can hit. Each one cost real time at least once
     `raceline/` run without `env -u PYTHONPATH` can import `rclpy` and `roboracer_common` (ADR 0003's
     no-ROS rule broken, no error) and pytest itself may die loading ROS's launch plugin. Run raceline
     code as `env -u PYTHONPATH uv run --project raceline --locked ...`. Guard: RACELINE-1020. The
-    TUM optimizer runs in `raceline/tum_env/` (Python 3.8, original pins with two bumped: tph 0.78, quadprog 0.1.12; see the README), reached as a subprocess
+    TUM optimizer runs in `raceline/tum_env/` (Python 3.8, original pins with two bumped: tph fork at 0.80+gr1 (b443551), quadprog 0.1.12; see the README), reached as a subprocess
     by `raceline.tum` (README there); never import it into the 3.12 env.
 
 26. **`base_link` is the centre of gravity, not the rear axle.** The gym state, every published pose,
@@ -570,7 +570,9 @@ Traps any task in this repository can hit. Each one cost real time at least once
     byte-identical, and the changed files change no value the loaders read (`load_vehicle`, the track
     loader). RACELINE-1395 afterwards only shows the verifier reproduces the recorded verdict, so it
     proves none of them. A byte change to optimizer code (`optimize.py`, `tum.py`, `tum_env/*`) is never
-    covered: it regenerates. #104's `racing_*` to `roboracer_*` is the first case. Separately, `python -m raceline --track
+    covered: it regenerates. One owner exception (2026-12-20, issue 114): the live view changed those
+    files without a regeneration, since RACELINE-1660 shows the line is byte-identical on the oval. The
+    test does not compare `code:`, so it stays green on such an edit; SIM-5040 reports the drift. #104's `racing_*` to `roboracer_*` is the first case. Separately, `python -m raceline --track
     config/tracks/<t>.yaml` writes `tracks/<t>/` with the track file's lower-case stem, but the launch
     looks the line up by map name (`Spielberg`): on Spielberg `planner:=optimized_raceline` silently
     keeps the pinned line, on Porto it raises `no committed raceline`. Generate a line meant for the

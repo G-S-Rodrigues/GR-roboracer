@@ -105,7 +105,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         python3-pip python3-pytest python3-pytest-cov \
         libgtest-dev libgmock-dev \
         ros-dev-tools \
-        ros-jazzy-rviz2 \
+        ros-jazzy-rviz2 ros-jazzy-foxglove-bridge \
         ffmpeg fonts-dejavu-core \
         ros-jazzy-launch-testing ros-jazzy-launch-testing-ament-cmake \
         ros-jazzy-ament-cmake-clang-format \

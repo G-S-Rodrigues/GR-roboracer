@@ -510,12 +510,12 @@ def test_bringup_1995_the_launch_starts_rviz_on_slam_rviz_or_nothing(
 def test_bringup_1995_the_launch_refuses_an_unknown_viewer(
     _repository_root,
 ) -> None:
-    """BRINGUP-1995: `visualization:=foxglove` is refused by the declared
+    """BRINGUP-1995: `visualization:=rqt` is refused by the declared
     choices before the OpaqueFunction runs."""
     argument = _declared(_module())["visualization"]
     context = LaunchContext()
-    context.launch_configurations["visualization"] = "foxglove"
-    with pytest.raises(RuntimeError, match="foxglove"):
+    context.launch_configurations["visualization"] = "rqt"
+    with pytest.raises(RuntimeError, match="rqt"):
         argument.execute(context)
 
 

@@ -53,6 +53,11 @@ services:
       # applied and RViz found no runtime dir. WSLg's is the mounted one.
       XDG_RUNTIME_DIR: /mnt/wslg/runtime-dir
       PULSE_SERVER: ${PULSE_SERVER:-}
+    ports:
+      # foxglove_bridge (visualization:=foxglove), FOXGLOVE_PORT in
+      # roboracer_bringup/visualization.py. Loopback only: the bridge has no
+      # authentication and lets a client publish on the ROS graph.
+      - "127.0.0.1:8767:8767"
     stdin_open: true
     tty: true
     command: sleep infinity

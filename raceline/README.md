@@ -28,7 +28,7 @@ Two projects live here:
   the exchange is CSV files. The minimum-curvature code is unmodified; the
   pin is now the owner's fork
   (`G-S-Rodrigues/GR-roboracer-global_racetrajectory_optimization`) at full
-  SHA `8bedf4ca460c37efec2af251ce1ccd17ef377db2`, whose minimum-curvature path
+  SHA `9fee75320260bcc07fd625e985dbd7ccca7dcf24` (was `8bedf4c`, part 8F), whose minimum-curvature path
   is byte-identical to upstream's b1b38ec (proved in the fork, TUMFORK-4010).
   What the fork adds, all minimum-time only: a solve seeded from a
   minimum-curvature line and its speed (`seed_line`, `mu_init` 1e-3, so a cold
@@ -51,7 +51,10 @@ then a fork. Measured on Spielberg (`mincurv_iqp`, `config/tracks/spielberg.yaml
 2. **The original pins run with two exceptions** (coordinator ruling
    2026-10-13, open topic part1-tum-install-pins). TUM's code is unmodified in
    both:
-   - `trajectory-planning-helpers` **0.78**, not 0.76: TUM's code at b1b38ec
+   - `trajectory-planning-helpers`: the owner's fork at **0.80+gr1**
+     (`G-S-Rodrigues/GR-roboracer-trajectory_planning_helpers` @ `b443551`;
+     upstream 0.80 plus an `iqp_handler` `callback`), not 0.76; 0.78 was the
+     first release that fixed this: TUM's code at b1b38ec
      passes `spline_len` to `tph.iqp_handler`, which 0.76 and 0.77 reject
      (`TypeError ... unexpected keyword argument 'spline_len'`); its
      requirements.txt is out of step with its code.
@@ -70,6 +73,15 @@ then a fork. Measured on Spielberg (`mincurv_iqp`, `config/tracks/spielberg.yaml
    seeded from the minimum-curvature line, it converges (see "Racelines").
 5. **RACELINE-1010** (60 m asymmetric oval, `mincurv_iqp`) takes about 5 s.
    Worst overshoot of the corridor bound between QP nodes: 0.0009 m.
+
+**Re-locking `tum_env`.** After any change to `tum_env/pyproject.toml` (a new
+fork SHA), regenerate the lock and commit it with the change:
+
+```bash
+docker exec gr-roboracer-dev bash -lc 'cd /ws && env -u PYTHONPATH uv lock --project raceline/tum_env'
+```
+
+`uv sync --locked` (what the tests use) fails if the lock is stale.
 
 `trajectory_optimizer` creates its own `outputs/` directory, so no workaround
 was needed. It writes into the venv's site-packages, so do not run two at once.
@@ -402,6 +414,26 @@ done
   `third_party/GR-roboracer-data/tracks/<Map>/racelines/`. `python -m raceline.diagnose LINE.csv --vehicle
   config/vehicles/<v>.yaml (--track T.yaml | --map M.yaml ...)` plots a
   committed line.
+- *Live view (`--live-view PATH`).* Appends every optimizer iteration to a JSONL file, copied to
+  `live_view.jsonl` beside the plots once the verifier has ruled (a solver failure leaves it only at
+  PATH; `--no-plots` skips the copy). It does not change the line (RACELINE-1660: the CSVs are
+  byte-identical with and without it) and is left out of the recorded `command:`.
+  `ros2 launch roboracer_bringup raceline.launch.py live_view:=true` shows it while it runs, and
+  `replay:=PATH` afterwards. Schema v1: the first line is the manifest (`record_type`,
+  `schema_version`, `writer`); every other line has `stage`, `kind` and `t_wall`. Stages are
+  `mincurv_pass<k>` for a minimum-curvature run, and `mintime_seed` then `mintime` for a minimum-time
+  one. NaN and inf are `null`, a field that does not apply is absent, and the number of points in `xy`
+  may change from one iteration to the next.
+
+  | `kind` | Holds |
+  |---|---|
+  | `stage_start` | `passes` |
+  | `bounds` | `left`, `right` (the walls) and `corridor_left`, `corridor_right` (where the line may go) |
+  | `reference` | the line the stage starts from: `xy`, `w_left`, `w_right` |
+  | `iter` | `iter`, `xy`, `dt_iter`; minimum curvature adds `kappa`, `curv_error_max`; minimum time adds `v`, `objective`, `lap_time`, `max_violation` |
+  | `pass_end` | `pass`, the number of the pass that ended (1 for minimum time) |
+  | `stage_end` | `verdict`: `done`, or for minimum time the solver's status, with `iterations`; not the verifier's verdict |
+  | `stopped` | the solver failed: `reason`, and for minimum time `status` and `iterations` |
 - *Regeneration.* RACELINE-1395 turns red when the survey, the gym PNG, the
   vehicle or the tables change. The fix is a reviewed regeneration (gotcha 14),
   never a hash edit.
