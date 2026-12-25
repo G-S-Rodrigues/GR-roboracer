@@ -897,6 +897,7 @@ def test_raceline_1830_margin_follows_the_narrowest_width():
     for width, margin in (
         (1.50, 0.40),
         (1.10, 0.40),
+        (1.095, 0.35),  # 5 mm short of 0.40: the 1 cm over counts
         (1.065, 0.35),
         (1.00, 0.35),
         (0.70, 0.20),
