@@ -54,8 +54,8 @@ def server_parameters(tracks: dict, port) -> list:
 def check(vehicle: str, scenario: str) -> None:
     """Refuse a vehicle or scenario the AutoDRIVE build does not have.
 
-    The build has two car files (the base and the fast caps) and one active
-    track, so no other is offered.
+    The build has four car files (the base, the fast caps and the uncapped
+    car's two) and one active track, so no other is offered.
     """
     if Path(vehicle).stem not in AUTODRIVE_VEHICLES:
         raise RuntimeError(

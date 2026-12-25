@@ -95,7 +95,10 @@ end B and the first drive: [`docs/agents/autodrive.md`](../agents/autodrive.md).
   server's own values; BRINGUP-1100 pins vehicle files to the default's keys). Wheelbase 0.324 for
   dynamics ([PR #78](https://github.com/G-S-Rodrigues/GR-roboracer/pull/78)). The fast car
   `autodrive_roboracer_fast.yaml` caps speed 4.5 m/s and acceleration 4.0 m/s^2, steering rate 1.5
-  unchanged ([PR #88](https://github.com/G-S-Rodrigues/GR-roboracer/pull/88)). Both AutoDRIVE files set
+  unchanged ([PR #88](https://github.com/G-S-Rodrigues/GR-roboracer/pull/88)). The uncapped car,
+  `autodrive_roboracer_uncapped.yaml` and `_uncapped_window050.yaml` (equal but for the version), is planned
+  to 23 m/s with the identified drive and brake laws and steering rate 3.2
+  ([#117](https://github.com/G-S-Rodrigues/GR-roboracer/issues/117)). All four AutoDRIVE files set
   `stale_input_timeout_ms` 200, the gym's stay 100 ([PR #99](https://github.com/G-S-Rodrigues/GR-roboracer/pull/99),
   owner call #27).
 - **Limits by radius** ([PR #93](https://github.com/G-S-Rodrigues/GR-roboracer/pull/93)):
@@ -125,7 +128,7 @@ end B and the first drive: [`docs/agents/autodrive.md`](../agents/autodrive.md).
 
 - [`roboracer_vehicle_description`](../../ros_ws/src/roboracer_vehicle_description/CLAUDE.md) holds two
   RViz-only URDFs, picked by `urdf/descriptions.yaml` (DESC-1090): `f1tenth.urdf` for the gym cars,
-  `autodrive_roboracer.urdf` for both AutoDRIVE files. No Gazebo, plugin, sensor or transmission tags
+  `autodrive_roboracer.urdf` for all four AutoDRIVE files. No Gazebo, plugin, sensor or transmission tags
   (DESC-1030).
 - The AutoDRIVE model ([PR #62](https://github.com/G-S-Rodrigues/GR-roboracer/pull/62)) is AutoDRIVE's
   BSD-2 `F1TENTH.fbx` imported at full resolution (owner, 2026-10-30: "use the full 47 MB") by

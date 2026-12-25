@@ -28,11 +28,12 @@ SLAM map -> (1) extract track -> (2) min-curvature path -> (3) speed profile -> 
   `tum_env/run_tum.py`, `tum_env/run_tum_mintime.py`). Never import TUM into the 3.12 env (gotcha 24).
 - **TUM pin.** `tum_env/pyproject.toml` pins the owner's fork
   [GR-roboracer-global_racetrajectory_optimization](https://github.com/G-S-Rodrigues/GR-roboracer-global_racetrajectory_optimization)
-  at `9fee753` (fork PRs #1 to #3, the last merged 2026-12-20). The fork starts at ForzaETH's `pip_package`
+  at `9f20ef7` (fork PRs #1 to #4, the last merged 2026-12-25). The fork starts at ForzaETH's `pip_package`
   @`b1b38ec`, itself TUM upstream @`a9995e2`. Its min-curvature path is byte-identical to upstream
   (TUMFORK-4010). It adds `iteration_sink` (one record per iteration, both optimizers) and, for min-time only, `MintimeOptions`, `ipopt_opts`, `StopAndSave`
   (wall-time self-stop, resumable state, `solver_status.json`), `warm_start_dir`, `seed_line`,
-  `export_dir`, exact arc length and a periodic exported speed. The patch table is in the fork's
+  `export_dir`, exact arc length, a periodic exported speed and the ini's `omega_z_max` (the yaw-rate bound,
+  pi/2 without it). The patch table is in the fork's
   `Readme.md`, section "GR-roboracer fork". Upstream TUM `ace99a4` ("fix velocity profile at s=0 when
   braking zone") is deliberately not taken: it monkeypatches tph's closed velocity solver globally.
 - **Extractor (1).** `raceline/raceline/extract.py` is a ROS-free rewrite of ForzaETH race_stack
@@ -60,7 +61,9 @@ SLAM map -> (1) extract track -> (2) min-curvature path -> (3) speed profile -> 
   Porto map: 3.95 -> 3.52 m/s over 0.1 m, rejected at a_x 3.99 x). The tph fix itself is open.
 - **Vehicles.** `raceline/raceline/vehicle.py` reads limits from the same file the supervisor reads
   (no second copy). Vehicles: `f1tenth_default` (3.0 m/s, gate laps), `f1tenth_gym_limits` (the gym's
-  own `Param` caps, 20 m/s, owner 2026-10-14), `autodrive_roboracer` and `autodrive_roboracer_fast`.
+  own `Param` caps, 20 m/s, owner 2026-10-14), `autodrive_roboracer`, `autodrive_roboracer_fast` and the uncapped
+  car's two files, `autodrive_roboracer_uncapped` and `_uncapped_window050` (see "The uncapped AutoDRIVE car"
+  below). A vehicle may add `<stem>/planning.yaml` (`maximum_speed`, `maximum_yaw_rate`).
   Each has `<stem>/ggv.csv`, `ax_max_machines.csv`, `tum_mintime.yaml` and tyre sets `forzaeth_f110`
   and/or `gym_fit` (default `gym_fit`, owner Q3 2026-10-22). Keys are documented values-free in
   `config/vehicles/tum_mintime/reference.yaml`. RACELINE-1220 loads every committed vehicle.
@@ -236,6 +239,36 @@ addendum, step A3): the other mass candidate 3.906 kg 5.5 mm / 0.0103 m/s, yaw i
 tyre stand-in failed the verifier (exit 2). Yaw inertia, an assumption with no source number, is the
 parameter that binds; all moves exceed the 0.01 m regeneration floor.
 
+**The uncapped AutoDRIVE car, 2026-12-25**
+([#117](https://github.com/G-S-Rodrigues/GR-roboracer/issues/117)). One car under two names, equal but for the
+version: speed 23.0 m/s, drive and brake from the identified laws (`limits_sliding.yaml`), a_y 9.81 assumed,
+steering slew 3.2 rad/s, yaw-rate bound 12 rad/s. Two Porto minimum-time lines, one per solver curvature
+window (`--curvature-window`, owner: "Generate both", to be compared on the simulator later):
+
+| Limit set | Window | Lap estimate (never driven) | Combined grip max, lap share over 1 | Top speed | Original map |
+|---|---|---|---|---|---|
+| `autodrive-identified-full-const-window050cm-v1` | 0.5 m | 6.296 s | 0.993, 0 % | 7.75 m/s | 0.417 m |
+| `autodrive-identified-full-const-window200cm-v1` | 2 m | 6.123 s | 1.180, 11.8 % | 7.74 m/s | 0.418 m |
+
+The solver braked at 5.29 m/s^2 (`f_brake_max` / mass); braking was measured only up to 4.92 m/s, so drive and
+brake above that are extrapolated. "Original map" is the closest occupied cell of `Porto.pgm` itself, not of the
+cleaned map the verifier's walls come from. The new records carry `report` (which limit each solver node is at,
+the line's combined grip, top speed, hardest braking), written only for a vehicle with `planning.yaml`; the CLI
+prints it.
+
+**Window and step spike, 2026-12-25**, before the lines (the committed reference, a flat 6.0 m/s^2 brake, 1.5
+rad/s, no verifier; Porto, margin 0.40, estimates):
+
+| Step m | Window m | Lap after reprofile s | Raw a_y ratio | Combined grip after reprofile: max, lap share over 1 |
+|---|---|---|---|---|
+| 0.5 | 2.0 | 6.121 | 1.269 | 1.125, 11.8 % |
+| 0.25 | 2.0 | 6.072 | 1.282 | 1.125, 9.1 % |
+| 0.5 | 0.5 | 6.297 | 0.989 | 0.993, 0 % |
+
+**Known limit of the verifier:** it checks a_x and a_y each against its own limit, never the two together, so a
+line can ask for more than the tyre's friction circle and pass (the 2 m line, 1.180). `combined_grip` is
+reported, never judged; making it a gate is an owner decision.
+
 **Install spike, 2026-10-13**: see raceline/README "The install decision". **Bridge cap sweep,
 2026-10-20** (35,091 synthetic runs, R_in 4.0-6.4 m): first bridged corridor wider than truth + 0.04 m
 at chord 4.38 m, worst +0.066 m per side at 6.0 m; at the chosen 4.0 m none exceeds +0.034 m.
@@ -282,8 +315,9 @@ smoothed curve; nothing in the stack integrates it.
 - **Resume settings.** Resuming with `mu_init` 1e-2 threw away the near-optimal point; 1e-6 kept it.
   A large margin step (0.20 -> 0.15) can fail where a larger one (0.20 -> 0.10) converges.
 - **Fixing the GGV overshoot inside the solve.** A finer collocation step, a smaller margin or a
-  higher a_y table does not bring v^2|kappa| under the GGV (table above). Only re-profiling the speed
-  on the exported path did.
+  higher a_y table does not bring v^2|kappa| under the GGV (table above). Re-profiling the speed on the
+  exported path did. The solver's curvature window was not tried there; 0.5 m does it inside the solve on the
+  uncapped car (2026-12-25 spike table above).
 - **Fork of race_stack for the extractor.** Ruled out by the owner on 2026-10-13: upstream barely
   moves (one commit to the file on `ros2-jazzy` since 2024-05), the code is a rewrite rather than a
   patch, and a fork would not merge upstream changes into it anyway. Forks are only for patches to
@@ -372,11 +406,11 @@ smoothed curve; nothing in the stack integrates it.
 
 ## Open questions
 
-- **Why is the exported min-time path more curved than the solver's states?** Candidates: the 0.5 m
-  node grid with spline interpolation, and the default |omega_z| <= pi/2 box bound every Porto corner
-  sits on. At 4.5 m/s or more that bound may be what limits the fast car. A planned vehicle
-  (`planning.yaml`) sets its own through `omega_z_max`; whether to change it for the others is the
-  owner's call. `--reprofile-speed` hides the symptom, not the cause.
+- **Why is the exported min-time path more curved than the solver's states?** Answered 2026-12-25: the
+  solver's curvature window. TUM's 2 m preview and review smooth a corner (0.72 1/m seen where the exported line
+  has 1.08), so the solver plans too fast there; a 0.5 m window removes the excess on Porto and the 0.5 m node
+  step does not cause it. Which window later lines use is the owner's call, and so is whether the capped cars
+  change their yaw-rate bound from pi/2.
 - **Regenerate the Spielberg min-time records with `--reprofile-speed`?** They pass the verifier
   without it; the change is a reviewed diff of committed lines and RACELINE-1395 hashes (owner).
 - **Why does one min-time optimum take 817 iterations in one container and 1715 in another?** Gotcha
