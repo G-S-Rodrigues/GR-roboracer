@@ -249,16 +249,23 @@ def write_tum_inputs(
     return out_dir
 
 
-def _reference_from_line(name: str, xy: np.ndarray, track: Track) -> Track:
+def _reference_from_line(
+    name: str, xy: np.ndarray, track: Track, walls=None
+) -> Track:
     """A line as the next reference: a track whose centerline it is.
 
     Its widths are measured to the same walls rebuilt as ``xy +- w n`` (how
     TUM reads widths, so the rebuilt walls are the conservative ones; folds
     are not cut from them), raw, not the cleaned ground-truth walls.
+
+    ``walls``, a ``(left, right)`` polyline pair, is measured to instead: a
+    drawn map's own walls, which the offset form folds inside tight corners.
+    Not the default: it moves the committed Porto line 0.43 m and the verifier
+    then rejects it (GR-roboracer#117, part 2).
     """
     from raceline.verify import offsets  # verify imports this module
 
-    left, right = offsets(track)
+    left, right = offsets(track) if walls is None else walls
     xy = np.asarray(xy)
     return Track(
         name,
@@ -435,13 +442,15 @@ def _tum_mincurv_iqp(
     *,
     live_view: Path | None = None,
     live_stage: str | None = None,
+    walls: tuple | None = None,
 ) -> Raceline:
     """ForzaETH-style repeated IQP: each pass's line is the next centerline.
 
     Pass 1 optimizes the input track. Between passes the previous line becomes
     the reference, with its widths measured to the same walls rebuilt as
     ``xy +- w n`` (how TUM reads widths, so the rebuilt walls are the
-    conservative ones; folds are not cut from them).
+    conservative ones; folds are not cut from them), or to ``walls``
+    (``(left, right)`` polylines) when given.
 
     With ``live_view`` (a JSONL path) each pass writes ``bounds``,
     ``reference`` and ``pass_end`` around the child's ``iter`` records. Each
@@ -484,7 +493,7 @@ def _tum_mincurv_iqp(
                 _live_event(live_view, stage, "stage_end", verdict="done")
             if k + 1 < passes:
                 reference = _reference_from_line(
-                    f"{track.name}-pass{k + 1}", traj[:, 1:3], track
+                    f"{track.name}-pass{k + 1}", traj[:, 1:3], track, walls
                 )
     if live_stage is not None:
         _live_event(live_view, live_stage, "stage_end", verdict="done")
@@ -500,6 +509,7 @@ def mintime_chain(
     reference_csv: Path | None = None,
     reference_out: Path | None = None,
     live_view: Path | None = None,
+    walls: tuple | None = None,
 ) -> tuple[Raceline, dict]:
     """Map -> min-curv reference -> min-time seeded from it (R-SEED).
 
@@ -514,6 +524,8 @@ def mintime_chain(
     With ``live_view`` the min-curv stages write the stage ``mintime_seed``
     and the solve the stage ``mintime`` (``stage_end`` carries the solver's
     status); a solve that stops writes ``stopped`` and re-raises.
+
+    ``walls`` as in ``_reference_from_line``, for both references.
     """
     if reference_csv is None:
         if reference_out is None:
@@ -526,12 +538,15 @@ def mintime_chain(
             timeout,
             live_view=live_view,
             live_stage="mintime_seed",
+            walls=walls,
         )
         write_raceline_csv(line, reference_out)
         reference_csv = Path(reference_out)
     reference_csv = Path(reference_csv)
     seed = load_raceline_csv(reference_csv)
-    reference = _reference_from_line(f"{track.name}-reference", seed.xy, track)
+    reference = _reference_from_line(
+        f"{track.name}-reference", seed.xy, track, walls
+    )
     options = {
         "mu_init": MINTIME_MU_INIT,
         "max_iter": MINTIME_MAX_ITER,

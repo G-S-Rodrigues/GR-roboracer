@@ -828,3 +828,62 @@ def test_raceline_1645_a_stopped_solve_writes_stopped_and_reraises(
     if isinstance(error, optimize.MintimeFailed):
         assert records[-1]["status"] == "Maximum_Iterations_Exceeded"
         assert records[-1]["iterations"] == 3036
+
+
+# ---- walls="drawn": widths measured to the map's own walls ------------------
+
+
+def _oval_walls(w_left, w_right):
+    """``(left, right)`` polylines at constant widths about the oval."""
+    n = len(test_smoke._oval())
+    return verify.offsets(
+        dataclasses.replace(
+            _oval_track(),
+            w_left=np.full(n, w_left),
+            w_right=np.full(n, w_right),
+        )
+    )
+
+
+def test_raceline_1825_reference_widths_are_measured_to_the_given_walls(
+    monkeypatch, tmp_path
+):
+    """RACELINE-1825: ``walls`` replaces the offset form, which folds where a
+    width passes the radius; without it nothing changes."""
+    # the track's inner offset folds: its left width is past the radius
+    radius = test_smoke.R_OVAL
+    folded = dataclasses.replace(
+        _oval_track(),
+        w_left=np.full(len(test_smoke._oval()), 2 * radius - 0.1),
+    )
+    walls = _oval_walls(radius - 0.5, test_smoke.W_RIGHT)
+    xy = test_smoke._oval()
+
+    default = optimize._reference_from_line("x", xy, folded)
+    given = optimize._reference_from_line("x", xy, folded, walls=walls)
+
+    assert default.w_left.min() < 0.2  # smaller where the offset folds
+    assert np.allclose(given.w_left, radius - 0.5, atol=1e-2)
+    assert np.allclose(given.w_right, test_smoke.W_RIGHT, atol=1e-2)
+
+    # the chain hands them to the between-pass and the min-time reference
+    walls = _oval_walls(0.5, 0.4)
+    _, out, mincurv, mintime, _, _ = _chain(monkeypatch, tmp_path, walls=walls)
+    pass_one = test_smoke._oval() + [SHIFT, 0.0]
+    seed = np.loadtxt(out, delimiter=";")[:, 1:3]
+    for got, line in ((mincurv[1], pass_one), (mintime[0], seed)):
+        want = optimize._reference_from_line(
+            "x", line, _oval_track(), walls=walls
+        )
+        assert np.allclose(got["track"][:, 2], want.w_right, atol=1e-8)
+        assert np.allclose(got["track"][:, 3], want.w_left, atol=1e-8)
+    # pass one still optimizes the input track
+    assert np.allclose(mincurv[0]["track"][:, 3], test_smoke.W_LEFT)
+
+    # without the keyword, the offset form as before
+    _, out, mincurv, mintime, _, _ = _chain(monkeypatch, tmp_path)
+    seed = np.loadtxt(out, delimiter=";")[:, 1:3]
+    for got, line in ((mincurv[1], pass_one), (mintime[0], seed)):
+        want = optimize._reference_from_line("x", line, _oval_track())
+        assert np.allclose(got["track"][:, 2], want.w_right, atol=1e-8)
+        assert np.allclose(got["track"][:, 3], want.w_left, atol=1e-8)
