@@ -4,12 +4,7 @@
 # (BRINGUP-1100). Bump the version string in roboracer_metrics/roboracer_recording
 # below whenever a value here changes.
 #
-# ONE CAR, TWO NAMES. autodrive_roboracer_uncapped.yaml and
-# autodrive_roboracer_uncapped_window050.yaml differ only in the version string,
-# and their folders are byte-equal (RACELINE-1695): change both together. A
-# vehicle version finds one committed line, so two Porto lines need two
-# versions. The `window050` name marks a line solved with a 0.5 m curvature
-# window, the other the tool's default 2 m; neither name says which is better.
+# Which line this file drives: docs/configuration.md.
 #
 # Drive this file only with `speed_source:=trajectory`: the default curvature
 # schedule may ask for up to 23 m/s on a straight.
