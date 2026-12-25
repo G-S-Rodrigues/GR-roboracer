@@ -37,7 +37,7 @@ wheels = [
 [[package]]
 name = "global-racetrajectory-optimization"
 version = "0.0.1"
-source = { git = "https://github.com/G-S-Rodrigues/GR-roboracer-global_racetrajectory_optimization?rev=9fee75320260bcc07fd625e985dbd7ccca7dcf24#9fee75320260bcc07fd625e985dbd7ccca7dcf24" }
+source = { git = "https://github.com/G-S-Rodrigues/GR-roboracer-global_racetrajectory_optimization?rev=9f20ef71334dcf7740b985664e488a9bb355e88c#9f20ef71334dcf7740b985664e488a9bb355e88c" }
 
 [[package]]
 name = "joblib"
@@ -249,7 +249,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "casadi", specifier = "==3.5.1" },
-    { name = "global-racetrajectory-optimization", git = "https://github.com/G-S-Rodrigues/GR-roboracer-global_racetrajectory_optimization?rev=9fee75320260bcc07fd625e985dbd7ccca7dcf24" },
+    { name = "global-racetrajectory-optimization", git = "https://github.com/G-S-Rodrigues/GR-roboracer-global_racetrajectory_optimization?rev=9f20ef71334dcf7740b985664e488a9bb355e88c" },
     { name = "matplotlib", specifier = "==3.3.1" },
     { name = "numpy", specifier = "==1.18.1" },
     { name = "scikit-learn", specifier = "==0.23.1" },
