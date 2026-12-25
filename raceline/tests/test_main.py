@@ -953,10 +953,13 @@ EXTRACT_INPUT = runner._input_map
 
 @pytest.mark.parametrize("rel", sorted(test_verify.COMMITTED_RACELINES))
 def test_raceline_1670_the_solver_gets_what_the_record_says(rel, monkeypatch):
-    """RACELINE-1670: run a committed record's own command with TUM replaced
-    by a stand-in. The record and the solver build their ini at two call
-    sites, so only the real call shows that they still agree."""
-    record = runner.DEFAULT_OUT / rel / "raceline.yaml"
+    _check_solver_input(monkeypatch, runner.DEFAULT_OUT / rel / "raceline.yaml")
+
+
+def _check_solver_input(monkeypatch, record: Path):
+    """RACELINE-1670: run a record's own command with TUM replaced by a
+    stand-in. The record and the solver build their ini at two call sites, so
+    only the real call shows that they still agree."""
     doc = yaml.safe_load(record.read_text())
     params = doc["parameters"]
     mintime = doc["optimizer"] == "tum_mintime"
@@ -1016,7 +1019,9 @@ def test_raceline_1670_the_solver_gets_what_the_record_says(rel, monkeypatch):
     options = dict(params["solver_options"])
     del options["exact_arc_length"]  # run_tum_mintime adds it itself
     assert solve["options"] == options
-    assert solve["keywords"] == {}
+    # a planned vehicle keeps the solver's export for its report
+    planned = "planning_sha256" in doc["vehicle"]
+    assert list(solve["keywords"]) == (["export_dir"] if planned else [])
 
 
 # -- what is recorded only when it applies (RACELINE-1690) -------------------
@@ -1237,3 +1242,14 @@ def test_raceline_1690_limits_md_states_what_the_line_assumes(
         assert table[row] == f"{force / mass:.2f}"
     assert table["line top speed (m/s)"] == "3.00"
     assert "m/s^2 at" in table["line's hardest braking"]
+
+
+def test_raceline_1670_a_planned_record_adds_only_the_export_dir(
+    monkeypatch, tmp_path
+):
+    """No committed record is planned yet, so one is made here."""
+    vehicle = _planned_vehicle_file(tmp_path)
+    code, folder, _ = _mintime_run(monkeypatch, tmp_path, vehicle=vehicle)
+    assert code == 0
+
+    _check_solver_input(monkeypatch, folder / "raceline.yaml")
