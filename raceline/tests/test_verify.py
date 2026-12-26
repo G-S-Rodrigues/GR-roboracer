@@ -562,9 +562,17 @@ COMMITTED_RACELINES = {
     "Spielberg/racelines/tum_mintime/gym-model-std-const-v1",
     "Porto/racelines/tum_mintime/autodrive-nominal-fast-const-gymfit-v1",
     "Porto/racelines/tum_mintime/"
-    "autodrive-identified-full-const-window050cm-v1",
+    "autodrive-identified-full-const-window050cm-v2",
     "Porto/racelines/tum_mintime/"
-    "autodrive-identified-full-const-window200cm-v1",
+    "autodrive-identified-full-const-window200cm-v2",
+    "SRL_2025_CDC_TF/racelines/tum_mintime/"
+    "autodrive-identified-full-const-window050cm-v2",
+    "SRL_2025_ICRA/racelines/tum_mintime/"
+    "autodrive-identified-full-const-window050cm-v2",
+    "SRL_2026_ICRA/racelines/tum_mintime/"
+    "autodrive-identified-full-const-window050cm-v2",
+    "SRL_2026_IROS/racelines/tum_mintime/"
+    "autodrive-identified-full-const-window050cm-v2",
 }
 # The ground-truth tip records each track's offset walls produce, pinned as
 # measured (xy, observed): a property of the track, so the vacuity guard is
