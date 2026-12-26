@@ -7,10 +7,13 @@ each test calls: a missing file then fails the test, not the collection.
 from __future__ import annotations
 
 import importlib.util
+import math
 import sys
 import tomllib
 from pathlib import Path
 from types import ModuleType
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOLS = REPO_ROOT / "tools"
@@ -1448,3 +1451,156 @@ def test_check_2690_ggv_bin_rule_and_chosen_field(tmp_path) -> None:
     assert "closed" in peak["ggv"]["rule"] and "max" in peak["ggv"]["rule"]
     assert "post-cliff" in sliding["ggv"]["rule"]
     assert "open-loop" in sliding["ggv"]["rule"]
+
+
+# -- held grip and loss of grip from the closed loop (CHECK-3250 to 3270) ----
+
+
+def _grip_file(path: Path, frames: list[dict]) -> None:
+    """A made-up corner sweep with one kept rung: one frame per dict (`t`,
+    `ay`, `vx`, `wz`, `steer`), every channel on the same stamp."""
+    import gzip
+    import json
+
+    rung = {"rung": 1, "status": "kept", "t0": 0.0, "t1": 1e6}
+    lines: list[dict] = [{"meta": {"rungs": [rung]}}]
+    for frame in frames:
+        t = 100.0 + frame["t"]
+        lines += [
+            {
+                "stream": "imu",
+                "t": t,
+                "ax": 0.0,
+                "ay": frame["ay"],
+                "wz": frame["wz"],
+            },
+            {"stream": "enc", "t": t, "left": 0.0, "right": 0.0},
+            {"stream": "truth", "t": t, "vx": frame["vx"], "vy": 0.0},
+            {"stream": "track", "t": t, "s": 0.0, "d": 0.0},
+            {
+                "stream": "counters",
+                "t": t,
+                "lap_time": 1.0 + frame["t"],
+                "collisions": 0,
+            },
+            {"stream": "drive", "t": t, "steer": frame["steer"]},
+        ]
+    with gzip.open(path, "wt", encoding="utf-8") as handle:
+        for line in lines:
+            handle.write(json.dumps(line) + "\n")
+
+
+def _corner(count: int, **changes) -> list[dict]:
+    """`count` frames 10 ms apart of one steady corner at 7 m/s^2, with no
+    loss; `changes` maps a field to a function of the frame index."""
+    steer, vx = 0.1, 4.0
+    wz = vx * math.tan(steer) / 0.338802
+    frames = []
+    for i in range(count):
+        frame = {"t": i * 0.01, "ay": 7.0, "vx": vx, "wz": wz, "steer": steer}
+        frame.update({name: f(i) for name, f in changes.items()})
+        frames.append(frame)
+    return frames
+
+
+def _grip(tmp_path, frames, hold=0.2) -> dict:
+    path = tmp_path / "grip.jsonl.gz"
+    _grip_file(path, frames)
+    return _tool().closed_loop_grip(path, SOURCE, IDENTIFIED, hold)
+
+
+def test_check_3250_held_value_is_a_mean_over_the_hold_time(tmp_path) -> None:
+    """CHECK-3250: 9.0 m/s^2 for 0.1 s inside 7.0 is not a held 9.0 over
+    0.2 s; a frame gap over 50 ms and a speed under 1.5 m/s each break the
+    window."""
+
+    def burst(i):
+        return 9.0 if 50 <= i < 60 else 7.0
+
+    (piece,) = _grip(tmp_path, _corner(120, ay=burst))["pieces"]
+    assert 7.7 < piece["held"] < 8.2, piece
+
+    # two frames of 9.0 a long gap apart are no window at all
+    def gap(i):
+        return i * 0.01 + (0.06 if i >= 55 else 0.0)
+
+    def both_sides(i):
+        return 9.0 if 40 <= i < 70 else 7.0
+
+    (piece,) = _grip(tmp_path, _corner(120, ay=both_sides, t=gap))["pieces"]
+    assert piece["held"] < 8.9, piece
+
+    def slow(i):
+        return 1.4 if i == 55 else 4.0
+
+    def its_wz(i):
+        return slow(i) * math.tan(0.1) / 0.338802
+
+    frames = _corner(120, ay=both_sides, vx=slow, wz=its_wz)
+    (piece,) = _grip(tmp_path, frames)["pieces"]
+    assert piece["held"] < 8.9, piece
+
+
+def test_check_3260_a_loss_is_a_yaw_rate_short_of_the_steering(
+    tmp_path,
+) -> None:
+    """CHECK-3260: steering that grows while the yaw rate stays is one loss at
+    its first frame, still open when the recording ends; a 0.05 s dip is
+    none."""
+
+    def wind_on(i):
+        return 0.1 if i < 80 else 0.1 + 0.003 * (i - 79) + 0.1
+
+    losses = _grip(tmp_path, _corner(130, steer=wind_on))["losses"]
+    assert len(losses) == 1, losses
+    # the slew reaches the dip within 0.03 s of the command; lap time 1.0 + t
+    assert 1.79 < losses[0]["lap_time"] < 1.84, losses
+
+    wz = _corner(1)[0]["wz"]
+
+    def dip(i):
+        return 0.4 * wz if 80 <= i < 85 else wz
+
+    assert _grip(tmp_path, _corner(130, wz=dip))["losses"] == []
+
+
+def test_check_3270_the_committed_sweep_gives_the_measured_grip() -> None:
+    """CHECK-3270: what the committed corner sweep holds, against hold time,
+    and where the front tyre lets go. These are recorded data against the
+    tool, not a bound on how the car drives."""
+    tool = _tool()
+
+    def grip(hold):
+        return tool.closed_loop_grip(SWEEP_RECORDING, SOURCE, IDENTIFIED, hold)
+
+    def held(result, rung):
+        return [p["held"] for p in result["pieces"] if p["rung"] == rung]
+
+    base = grip(0.2)
+    assert held(base, 8) == pytest.approx([8.50, 8.61], abs=0.05)
+    nine = held(base, 9)
+    assert len(nine) == 4, nine
+    # before the loss, after the respawn, per lap
+    assert nine == pytest.approx([8.32, 9.35, 8.82, 9.35], abs=0.05)
+
+    losses = base["losses"]
+    assert [loss["rung"] for loss in losses] == [9, 9]
+    assert [loss["lap_time"] for loss in losses] == pytest.approx(
+        [2.49, 2.16], abs=0.05
+    )
+    assert [loss["combined"] for loss in losses] == pytest.approx(
+        [8.75, 8.38], abs=0.1
+    )
+    assert [loss["combined_before"] for loss in losses] == pytest.approx(
+        [8.9, 9.1], abs=0.1
+    )
+
+    for hold, row in (
+        (0.1, [8.65, 8.71]),
+        (0.3, [8.35, 8.41]),
+        (0.5, [7.97, 7.99]),
+    ):
+        assert held(grip(hold), 8) == pytest.approx(row, abs=0.05), hold
+
+    tight = grip(0.5)["by_radius"][(1.1, 1.5)]
+    assert tight["combined"] == pytest.approx(7.60, abs=0.05)

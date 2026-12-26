@@ -38,6 +38,7 @@ import dataclasses
 import gzip
 import hashlib
 import importlib.util
+import itertools
 import json
 import math
 import os
@@ -1550,6 +1551,202 @@ def closed_loop_from_sweep(
         "bins": bins,
         "recording_sha256": recording_sha256,
     }
+
+
+# --- held grip and loss of grip from the closed loop --------------------------
+MAX_FRAME_GAP = 0.05  # s: a longer gap breaks a window
+MIN_GRIP_SPEED = 1.5  # m/s: below it neither grip nor a loss is read
+LOSS_YAW_RATIO = 0.67  # yaw rate over the steering's kinematic yaw rate
+LOSS_DWELL = 0.1  # s under the ratio before it is a loss (0.6 to 0.8 agree)
+LOSS_MIN_STEER = 0.05  # rad: under it the ratio is noise
+# The loss test fires after the tyre's peak, so the grip just before is kept:
+# the mean over the last LOSS_WINDOW, and the best one in LOSS_LOOKBACK.
+LOSS_WINDOW = 0.1
+LOSS_LOOKBACK = 0.3
+# Shorter than this is the sliver a lap reset leaves beside a rung, not a lap.
+MIN_STRETCH = 1.0
+# Corner radius bins, m, from the sweep's tightest to its widest corner.
+GRIP_RADII = ((1.1, 1.5), (1.5, 2.0), (2.0, 2.5), (2.5, 3.2), (3.2, 4.5))
+
+
+@dataclass(frozen=True)
+class _GripFrame:
+    t: float  # the sim's clock, s
+    vx: float
+    wz: float
+    steer: float  # the command, slewed at the actuator's rate, rad
+    ay: float
+    tyre_ax: float  # IMU a_x less the sim's linear drag, which no tyre carries
+
+
+def _grip_stretches(
+    path: Path, drag: float
+) -> list[tuple[dict, list[_GripFrame]]]:
+    """The sweep's frames as (rung, frames): one stretch per segment and rung.
+    A frame without truth or IMU, or with a repeated lap time, is dropped."""
+    rungs = sweep_rungs(path)
+    out: list[tuple[dict, list[_GripFrame]]] = []
+    for seg in segments(parse_sweep(path).samples):
+        steer, last_t, stretch = None, None, None
+        for s in seg:
+            if math.isnan(s.vx) or math.isnan(s.ay):
+                continue
+            if last_t is not None and s.lap_time <= last_t + 1e-4:
+                continue
+            command = 0.0 if math.isnan(s.steering) else s.steering
+            if steer is None:
+                steer = command
+            else:
+                step = STEER_SLEW * (s.lap_time - last_t)
+                steer += max(-step, min(step, command - steer))
+            last_t = s.lap_time
+            info = next(
+                (r for r in rungs if r["t0"] <= s.wall <= r["t1"]), None
+            )
+            if info is None:
+                continue
+            if stretch is None or stretch[0] is not info:
+                stretch = (info, [])
+                out.append(stretch)
+            stretch[1].append(
+                _GripFrame(
+                    s.lap_time, s.vx, s.wz, steer, s.ay, s.ax + drag * s.vx
+                )
+            )
+    return [(r, f) for r, f in out if f[-1].t - f[0].t >= MIN_STRETCH]
+
+
+def _loss_at(frames: list[_GripFrame], wheelbase: float) -> int | None:
+    """The first frame of the first run of LOSS_DWELL or more in which the
+    car yaws short of its steering; a run still open when the frames end
+    counts, because the collision is what ends it."""
+    runs: list[tuple[int, int]] = []
+    start = None
+    for i, f in enumerate(frames):
+        short = (
+            f.vx > MIN_GRIP_SPEED
+            and abs(f.steer) > LOSS_MIN_STEER
+            and f.steer * f.wz > 0.0
+            and abs(f.wz) * wheelbase
+            < LOSS_YAW_RATIO * f.vx * abs(math.tan(f.steer))
+        )
+        if short and start is None:
+            start = i
+        elif not short and start is not None:
+            runs.append((start, i - 1))
+            start = None
+    if start is not None:
+        runs.append((start, len(frames) - 1))
+    for first, last in runs:
+        if frames[last].t - frames[first].t >= LOSS_DWELL - 1e-9:
+            return first
+    return None
+
+
+def _time_mean(frames: list[_GripFrame], name: str) -> float:
+    total = sum(
+        (getattr(a, name) + getattr(b, name)) * (b.t - a.t) / 2.0
+        for a, b in itertools.pairwise(frames)
+    )
+    return total / (frames[-1].t - frames[0].t)
+
+
+def _grip_windows(frames: list[_GripFrame], hold: float):
+    """(mean |a_y|, combined, mean speed, mean radius, frames) of every
+    unbroken window of `hold` seconds."""
+    times = [f.t for f in frames]
+    for i in range(len(frames)):
+        j = bisect.bisect_left(times, times[i] + hold - 1e-9)
+        if j >= len(frames):
+            return
+        window = frames[i : j + 1]
+        if any(f.vx < MIN_GRIP_SPEED for f in window) or any(
+            b.t - a.t > MAX_FRAME_GAP + 1e-9
+            for a, b in itertools.pairwise(window)
+        ):
+            continue
+        ay = abs(_time_mean(window, "ay"))
+        yield (
+            ay,
+            math.hypot(ay, _time_mean(window, "tyre_ax")),
+            statistics.fmean(f.vx for f in window),
+            statistics.fmean(f.vx / max(abs(f.wz), 1e-3) for f in window),
+            window,
+        )
+
+
+def _combined(frames: list[_GripFrame], end: float) -> float:
+    """hypot of the mean a_y and tyre a_x of the frames in the LOSS_WINDOW up
+    to `end`: a mean of frames, so a dropped frame does not empty it."""
+    last = [f for f in frames if end - LOSS_WINDOW - 1e-9 <= f.t <= end]
+    return math.hypot(
+        statistics.fmean(f.ay for f in last),
+        statistics.fmean(f.tyre_ax for f in last),
+    )
+
+
+def _loss(rung: dict, frames: list[_GripFrame], at: int) -> dict:
+    t = frames[at].t
+    last = [f for f in frames[: at + 1] if f.t >= t - LOSS_WINDOW - 1e-9]
+    after = [abs(f.ay) for f in frames[at:] if f.t >= t + 0.05]
+    # every window of LOSS_WINDOW lying inside the LOSS_LOOKBACK
+    first_end = t - LOSS_LOOKBACK + LOSS_WINDOW - 1e-9
+    ends = [f.t for f in frames[: at + 1] if f.t >= first_end]
+    return {
+        "rung": rung["rung"],
+        "lap_time": t,
+        "combined": _combined(frames, t),
+        "combined_before": max(_combined(frames, end) for end in ends),
+        "speed": statistics.fmean(f.vx for f in last),
+        "radius": statistics.fmean(f.vx / max(abs(f.wz), 1e-3) for f in last),
+        "sliding_ay": statistics.median(after) if after else None,
+    }
+
+
+def closed_loop_grip(
+    path: Path, source: Path, identified: Path, hold: float = 0.2
+) -> dict:
+    """What the corner sweep held for `hold` seconds, and where it lost the
+    front tyre, the collision rung included.
+
+    `pieces`: per segment and rung, in order, the highest mean |a_y| over
+    `hold` before any loss (None where no window fits), with the combined
+    value, speed and radius of that window. `losses`: see `_loss`.
+    `by_radius`: the best a_y, and the best combined, of the rungs that did
+    not end in a collision, per corner radius bin."""
+    import yaml
+
+    drag = yaml.safe_load(source.read_text())["values"]["linear_drag"]["value"]
+    measured = yaml.safe_load(identified.read_text())["measurements"]
+    wheelbase = measured["yaw_response"]["effective_wheelbase"]["value"]
+    pieces, losses = [], []
+    by_radius = {r: {"ay": None, "combined": None} for r in GRIP_RADII}
+    for rung, frames in _grip_stretches(path, drag):
+        at = _loss_at(frames, wheelbase)
+        windows = list(
+            _grip_windows(frames if at is None else frames[:at], hold)
+        )
+        best = max(windows, key=lambda w: w[0], default=None)
+        pieces.append(
+            {
+                "rung": rung["rung"],
+                "lap_time": frames[0].t,
+                "held": best[0] if best else None,
+                "combined": best[1] if best else None,
+                "speed": best[2] if best else None,
+                "radius": best[3] if best else None,
+            }
+        )
+        if at is not None:
+            losses.append(_loss(rung, frames, at))
+        if rung["status"] != "kept":
+            continue
+        for ay, combined, _, radius, _ in windows:
+            for (low, high), cell in by_radius.items():
+                if low <= radius < high:
+                    cell["ay"] = max(cell["ay"] or 0.0, ay)
+                    cell["combined"] = max(cell["combined"] or 0.0, combined)
+    return {"pieces": pieces, "losses": losses, "by_radius": by_radius}
 
 
 def _recorder():
