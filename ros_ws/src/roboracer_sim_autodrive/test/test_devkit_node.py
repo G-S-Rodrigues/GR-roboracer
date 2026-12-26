@@ -271,10 +271,10 @@ def test_simad_2200_b_started_after_the_stream_gets_whole_frames(
     stream", not a guard against mixed frames (SIMAD-1420/1430 hold that).
     B joins a stand-in that is already publishing (no `--wait-subscribers`,
     as docs/running.md starts the devkit first). B still emits, every
-    `/scan` stamp is a devkit lidar stamp, and from the first received scan
-    on each `/ground_truth/odom` shares its stamp and its writer's sequence
-    number with a `/scan`. The observer is matched to the lidar topic before
-    B starts, so every B stamp is one it saw."""
+    `/scan` stamp is a devkit lidar stamp, and each `/ground_truth/odom`
+    whose writer's sequence number is at least the first received scan's
+    shares its stamp and that number with a `/scan`. The observer is matched
+    to the lidar topic before B starts, so every B stamp is one it saw."""
     scans, lidar_stamps = [], set()
     scan_seq, truth_seq = {}, {}  # stamp -> the writer's sequence number
 
@@ -322,10 +322,13 @@ def test_simad_2200_b_started_after_the_stream_gets_whole_frames(
     assert len(scans) >= 40
     assert all(_lidar_or_clamped(stamp_ns(m), lidar_stamps) for m in scans)
     # B sends a frame's /scan first and its truth ~0.1 ms later, so a match
-    # between the two delivers a truth whose scan was sent to nobody. From the
-    # first scan on every truth has one, and equal sequence numbers show that
-    # B had sent as many scans as truths before it, seen or not.
-    shared = {s: n for s, n in truth_seq.items() if s >= min(scan_seq)}
+    # between the two delivers a truth whose scan was sent to nobody, numbered
+    # below the first received scan. Every truth from that number on has a
+    # scan, and equal sequence numbers show that B had sent as many scans as
+    # truths before it, seen or not. Cut by number, not by stamp: a wrongly
+    # early stamp must not drop a truth from the check.
+    first = min(scan_seq.values())
+    shared = {s: n for s, n in truth_seq.items() if n >= first}
     assert shared
     assert shared.items() <= scan_seq.items()
     assert "resyncing" not in blog.read_text(errors="replace")
