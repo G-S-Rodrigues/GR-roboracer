@@ -110,8 +110,7 @@ The files differ only in the version string:
 | `autodrive_roboracer_uncapped.yaml` | `autodrive-identified-full-const-window200cm-v2` | 2 m | 6.925 s | 6.962 s |
 
 Both are planned at 7.2 m/s^2 with braking and cornering sharing the grip. The lap estimates come from the vehicle model; the
-driven laps are from the AutoDRIVE simulator with Pure Pursuit and ground-truth pose, 9 valid drives each. There the 2 m line slid
-in 2 of 36 passes of the tightest corner, once into the wall, and the 0.5 m line never did. The solver braked at 5.29 m/s^2. Against the original `Porto.pgm`, not the cleaned map the
+driven laps are from the AutoDRIVE simulator with Pure Pursuit and ground-truth pose, 9 valid drives each. Over two sets of valid drives the 2 m line slid in 7 of 52 passes of the corner at s 8-11 (2 of 36, then 5 of 16) and the 0.5 m line in none of 48. Why the two sets differ is not known. The lap times in the table are the first set's. The solver braked at 5.29 m/s^2. Against the original `Porto.pgm`, not the cleaned map the
 verifier's walls come from, the lines come within 0.404 m (0.5 m window) and 0.408 m (2 m) of an occupied cell. Each line's
 `limits.md` has the rest. To drive one:
 

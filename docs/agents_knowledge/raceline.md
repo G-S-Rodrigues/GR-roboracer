@@ -249,7 +249,7 @@ version: speed 23.0 m/s, drive and brake from the identified laws (`limits_slidi
 steering slew 3.2 rad/s, yaw-rate bound 12 rad/s. Two Porto minimum-time lines then, made at 9.81 and since removed, one per solver curvature
 window (`--curvature-window`, owner: "Generate both", to be compared on the simulator later):
 
-| Limit set | Window | Lap estimate (never driven) | Combined grip max, lap share over 1 | Top speed | Original map |
+| Limit set | Window | Lap estimate | Combined grip max, lap share over 1 | Top speed | Original map |
 |---|---|---|---|---|---|
 | `autodrive-identified-full-const-window050cm-v1` | 0.5 m | 6.296 s | 0.993, 0 % | 7.75 m/s | 0.417 m |
 | `autodrive-identified-full-const-window200cm-v1` | 2 m | 6.123 s | 1.180, 11.8 % | 7.74 m/s | 0.418 m |
@@ -267,7 +267,7 @@ tracks, two windows), each made twice and byte-identical, every one passed the v
 asks the tyres for at most 7.164 m/s^2 at a step's start. The old definition, `hypot(a_x, a_y)` over 7.2,
 still reads up to 1.12 where the car brakes, because drag does part of the braking. Porto driven
 (AutoDRIVE, Pure Pursuit, ground-truth pose, 9 valid drives and 27 flying laps each): 0.5 m 7.068 s and
-never let go; 2 m 6.962 s without a slide, but slid in 2 of 36 passes of s 8-11, once into the wall. The two 9.81 lines hit the wall every lap. The league lines are undriven.
+never let go; 2 m 6.962 s without a slide, and these lap times are that first set's. Over two sets of valid drives the 2 m line slid in 7 of 52 passes of the corner at s 8-11 (2 of 36, then 5 of 16) and the 0.5 m line in none of 48. Why the two sets differ is not known. The two 9.81 lines hit the wall every lap. The league lines are undriven.
 
 **Why the league tracks gave no line, 2026-12-25.** One of six past finals gave a line; four causes:
 

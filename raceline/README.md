@@ -466,7 +466,7 @@ done
   | SRL_2026_IROS | 0.5 m | 10.545 s | 0.40 m | yes | 0.57 m | 10.1 % | no, held out of controller runs |
 
   Nothing near 7.2 m/s^2 has been shown below 1.3 m radius; each line's `limits.md` states its share.
-  Porto was driven on the AutoDRIVE simulator with Pure Pursuit and ground-truth pose. The solver brakes
+  Porto was driven on the AutoDRIVE simulator with Pure Pursuit and ground-truth pose. Over two sets of valid drives the 2 m line slid in 7 of 52 passes of the corner at s 8-11 (2 of 36, then 5 of 16) and the 0.5 m line in none of 48. Why the two sets differ is not known. The lap times and the table's Driven column are the first set's (9 drives, 27 flying laps per line). The solver brakes
   at 5.29 m/s^2; drive and brake above 4.92 m/s are extrapolated.
 - *Plots.* The CLI writes diagnostic plots (overview, curvature, usage,
   clearance and speed, and what binds each node: wall bound, tyre or speed
