@@ -125,6 +125,11 @@ MapCommand map_command(const VehicleState &state,
     command.speed = roboracer_controller_baseline::PurePursuit::compute(
                         state, trajectory, pursuit)
                         .speed;
+    // The supervisor's clamp passes NaN on, so none leaves here.
+    if (!std::isfinite(command.steering_angle) ||
+        !std::isfinite(command.speed)) {
+        throw std::invalid_argument("command is not finite");
+    }
     return command;
 }
 

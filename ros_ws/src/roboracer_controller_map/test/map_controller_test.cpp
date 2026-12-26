@@ -246,5 +246,147 @@ TEST(MapControllerTest, Cmap1070LooksTheAngleUpInTheTyreModel) {
               0.002);
 }
 
+// The path and the pose turned by `heading` about the origin and moved, with
+// the path starting 37 vertices further on: the car is not at vertex 0.
+struct Placed {
+    VehicleState state;
+    std::vector<PathPoint> path;
+};
+
+Placed place(const VehicleState &state, std::vector<PathPoint> path,
+             double heading) {
+    const double c = std::cos(heading);
+    const double s = std::sin(heading);
+    const auto move = [c, s](double &x, double &y) {
+        const double turned_x = c * x - s * y + 3.0;
+        y = s * x + c * y - 2.0;
+        x = turned_x;
+    };
+    std::rotate(path.begin(), path.begin() + 37, path.end());
+    for (auto &point : path) {
+        move(point.x, point.y);
+    }
+    VehicleState moved = state;
+    move(moved.x, moved.y);
+    moved.yaw += heading;
+    return {moved, path};
+}
+
+TEST(MapControllerTest, Cmap1015SteersTheSameAtAnyHeading) {
+    for (const double heading : {M_PI / 2, M_PI, -M_PI / 2, 0.7}) {
+        for (const double turn : {1.0, -1.0}) {
+            const Placed at = place(on_circle(3.0), circle(2.0, turn), heading);
+            EXPECT_NEAR(
+                map_command(at.state, at.path, committed_car(), params())
+                    .steering_angle,
+                turn * 0.1678, 0.002)
+                << heading << " " << turn;
+        }
+    }
+}
+
+TEST(MapControllerTest, Cmap1022CutsARightTurnForTheLineWhereTheCarIs) {
+    const Placed at = place(on_circle(4.0), circle(1.2, -1.0, -4.0), M_PI / 2);
+    const MapCommand command =
+        map_command(at.state, at.path, committed_car(), params());
+    EXPECT_NEAR(command.accel_limit, 7.396, 0.002);
+    EXPECT_NEAR(command.steering_angle, -0.1554, 0.002);
+}
+
+TEST(MapControllerTest, Cmap1022CutsForTheLinesAccelerationToo) {
+    const MapCommand command = map_command(
+        on_circle(4.0), circle(1.2, 1.0, 3.0), committed_car(), params());
+    EXPECT_NEAR(command.accel_limit, 6.813, 0.002);
+    EXPECT_NEAR(command.steering_angle, 0.1433, 0.002);
+}
+
+TEST(MapControllerTest, Cmap1022TakesTheLinesAccelerationAtTheCentre) {
+    auto path = circle(1.2, 1.0);
+    const VehicleState state = on_circle(4.0);
+    for (auto &point : path) {
+        // within 6 cm of the centre of gravity; the rear axle is 16 cm back
+        if (std::hypot(point.x - state.x, point.y - state.y) < 0.06) {
+            point.a = -4.0;
+        }
+    }
+    EXPECT_NEAR(map_command(state, path, committed_car(), params()).accel_limit,
+                7.396, 0.002);
+}
+
+// A straight line along x from 0 to 10 m, and the pose whose rear axle is at
+// (rear_x, offset), heading along it.
+std::vector<PathPoint> straight(double v = 3.0) {
+    std::vector<PathPoint> path;
+    for (int i = 0; i <= 200; ++i) {
+        path.push_back({0.05 * i, 0.0, v, 0.0});
+    }
+    return path;
+}
+
+VehicleState beside(double rear_x, double offset, double speed) {
+    return {rear_x + committed_car().cg_to_rear, offset, 0.0, speed};
+}
+
+// The uncut angle to (target_x, 0) from the rear axle of a pose along x.
+double pursuit_angle(const VehicleState &pose, double target_x) {
+    const double offset = pose.y;
+    const double dx = target_x - (pose.x - committed_car().cg_to_rear);
+    const double curvature = -2.0 * offset / (dx * dx + offset * offset);
+    return std::atan(committed_car().effective_wheelbase * curvature);
+}
+
+TEST(MapControllerTest, Cmap1080AimsWithTheLookaheadItIsGiven) {
+    MapParams p = params();
+    p.closed_trajectory = false;
+    const struct {
+        double distance, gain, speed, ahead;
+    } cases[] = {
+        {1.0, 0.0, 2.0, 1.0}, {2.0, 0.0, 2.0, 2.0}, {1.0, 0.75, 4.0, 3.0}};
+    for (const auto &c : cases) {
+        p.lookahead_distance = c.distance;
+        p.lookahead_gain = c.gain;
+        const MapCommand command = map_command(beside(2.0, 0.2, c.speed),
+                                               straight(), committed_car(), p);
+        EXPECT_NEAR(command.target_x, 2.0 + c.ahead, 1e-6) << c.ahead;
+        EXPECT_NEAR(command.target_y, 0.0, 1e-9) << c.ahead;
+        EXPECT_NEAR(command.steering_angle,
+                    pursuit_angle(beside(2.0, 0.2, c.speed), 2.0 + c.ahead),
+                    1e-6)
+            << c.ahead;
+    }
+}
+
+TEST(MapControllerTest, Cmap1080StopsAtTheEndOfAnOpenLine) {
+    MapParams p = params();
+    p.closed_trajectory = false;
+    const MapCommand command =
+        map_command(beside(9.5, 0.1, 2.0), straight(), committed_car(), p);
+    EXPECT_NEAR(command.target_x, 10.0, 1e-6);
+    EXPECT_NEAR(command.steering_angle,
+                pursuit_angle(beside(9.5, 0.1, 2.0), 10.0), 1e-6);
+}
+
+TEST(MapControllerTest, Cmap1080GoesRoundAClosedLine) {
+    // half a metre past the end is half a metre back along the closing side
+    const MapCommand command = map_command(beside(9.5, 0.1, 2.0), straight(),
+                                           committed_car(), params());
+    EXPECT_NEAR(command.target_x, 9.5, 1e-6);
+}
+
+TEST(MapControllerTest, Cmap1080FloorsTheSpeedAtTheMinimumItIsGiven) {
+    MapParams p = params();
+    p.minimum_speed = 1.5;
+    EXPECT_DOUBLE_EQ(
+        map_command(beside(2.0, 0.0, 2.0), straight(0.2), committed_car(), p)
+            .speed,
+        1.5);
+}
+
+// Finite inputs whose command is not: the supervisor's clamp passes NaN on.
+TEST(MapControllerTest, Cmap1060RefusesACommandThatIsNotFinite) {
+    expect_refusal(refusal(beside(2.0, 0.0, 1e160), straight(), params()),
+                   "command");
+}
+
 }  // namespace
 }  // namespace roboracer_controller_map

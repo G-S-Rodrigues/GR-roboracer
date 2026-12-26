@@ -47,6 +47,9 @@ class MapNode : public rclcpp::Node {
                     for (const auto &point : message->points) {
                         path_.push_back({point.x, point.y, point.v, point.a});
                     }
+                    if (path_.empty()) {
+                        RCLCPP_ERROR(get_logger(), "empty trajectory");
+                    }
                 });
     }
 

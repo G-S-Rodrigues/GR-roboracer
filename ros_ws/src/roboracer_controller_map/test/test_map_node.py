@@ -1,9 +1,9 @@
 """CMAP-2010: the MAP node's wiring, through real topics.
 
-The gtest (CMAP-1010..1070) covers the core; this covers the node around it:
+The gtest (CMAP-1010..1080) covers the core; this covers the node around it:
 the tyre file and the parameters reach the core, the line's `v` and `a` cross
 `/trajectory`, the drive carries the odometry's stamp, and a refused input
-gives no command.
+gives no command, and an empty line is logged.
 
 Every node here is renamed and every topic remapped to a `/test_cmap2010/`
 name (repo-gotchas #39).
@@ -199,6 +199,12 @@ class TestMapNode(unittest.TestCase):
         self.odometries["circle"].publish(_odometry(CG_TO_REAR, 3.0))
         self._spin(SILENCE_SECONDS)
         self.assertEqual(len(self.drives.get("circle", [])), 1)
+
+    def test_cmap_2010d_an_empty_trajectory_is_logged(self, proc_output):
+        self.trajectories["circle"].publish(Trajectory())
+        proc_output.assertWaitFor(
+            "empty trajectory", timeout=TIMEOUT_SECONDS, stream="stderr"
+        )
 
 
 @launch_testing.post_shutdown_test()

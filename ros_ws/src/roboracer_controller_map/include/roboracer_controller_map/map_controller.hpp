@@ -44,7 +44,7 @@ struct MapCommand {
 void validate_parameters(const MapParams &params);
 
 // Throws std::invalid_argument naming the input on a non-finite pose or path
-// value, an empty path or a bad parameter.
+// value, an empty path, a bad parameter or a command that is not finite.
 MapCommand map_command(const VehicleState &state,
                        const std::vector<PathPoint> &path,
                        const TyreModel &model, const MapParams &params);
