@@ -708,6 +708,98 @@ def test_raceline_1560_table_min_takes_the_interior_knots():
     )
 
 
+# -- the speed re-profile that shares the grip (RACELINE-1855) ---------------
+
+DRAG = 0.273
+ROOT = Path(__file__).resolve().parents[2]
+PORTO_FAST_LINE = (
+    ROOT / "third_party/GR-roboracer-data/tracks/Porto/racelines/tum_mintime"
+    "/autodrive-nominal-fast-const-gymfit-v1/raceline.csv"
+)
+
+
+def _league_vehicle(ay=7.2, ay_end=7.2):
+    """The planned league tables, built here: a_y, and a_x with the drag
+    mixed in, as the identified tables have it."""
+    v = np.arange(24.0)
+    return dataclasses.replace(
+        load_vehicle(FAST),
+        ggv=np.column_stack([v, 5.4 + DRAG * v, np.linspace(ay, ay_end, 24)]),
+        ax_max_machines=np.column_stack([v, np.maximum(0.0, 5.38 - DRAG * v)]),
+    )
+
+
+def _cut_circle(corner, at=50):
+    """5 m/s, 0.25 1/m on ``corner``, and one point at 4.5 m/s."""
+    base = test_verify._circle(5.0, v=5.0)
+    k = np.zeros(len(base.v))
+    k[[c % len(k) for c in corner]] = 0.25
+    return _dropped(dataclasses.replace(base, kappa=k), at, 4.5)
+
+
+def _share_cases():
+    return {
+        "both": _cut_circle(range(40, 61)),
+        "brake": _cut_circle(range(40, 50)),
+        "drive": _cut_circle(range(50, 61)),
+        "wrap": _cut_circle(range(-10, 11), at=0),
+        "coast": _closed_a(test_verify._circle(5.0, v=7.0)),
+    }
+
+
+def _tyre_share(line, vehicle, drag=DRAG):
+    """The tyres' demand, drag taken out of ``a``, over 0.995 x a_y(v)."""
+    ay = np.interp(line.v, vehicle.ggv[:, 0], vehicle.ggv[:, 2])
+    demand = np.hypot(line.v**2 * line.kappa, line.a + drag * line.v)
+    return demand / (optimize.REPROFILE_LIMIT_SCALE * ay)
+
+
+@pytest.mark.parametrize("name", ["both", "brake", "drive", "wrap", "coast"])
+@pytest.mark.parametrize("ay_end", [7.2, 5.0], ids=["flat", "falling"])
+def test_raceline_1855_the_shared_grip_is_never_exceeded(name, ay_end):
+    vehicle = _league_vehicle(7.2, ay_end)
+    line = _share_cases()[name]
+    off = optimize.reprofile_speed(line, vehicle)
+    assert _tyre_share(off, vehicle).max() > 1.005  # the fault
+
+    on = optimize.reprofile_speed(line, vehicle, linear_drag=DRAG)
+
+    _check(line, on, vehicle)
+    assert (on.v <= off.v + 1e-12).all()
+    assert _tyre_share(on, vehicle).max() <= 1 + 1e-9
+    assert _tyre_share(on, vehicle).max() >= 1 - 1e-6  # no tighter than needed
+    again = optimize.reprofile_speed(on, vehicle, linear_drag=DRAG)
+    assert np.abs(again.v - on.v).max() < 1e-9
+
+
+def test_raceline_1855_a_heavy_drag_needs_more_forward_rounds():
+    """At drag 1.0 the steady circle needs a third working round."""
+    vehicle = _league_vehicle()
+    line = _share_cases()["coast"]
+
+    on = optimize.reprofile_speed(line, vehicle, linear_drag=1.0)
+
+    _check(line, on, vehicle)
+    assert _tyre_share(on, vehicle, 1.0).max() <= 1 + 1e-9
+
+
+def test_raceline_1855_without_drag_the_whole_acceleration_is_shared():
+    vehicle = _league_vehicle()
+    on = optimize.reprofile_speed(
+        _share_cases()["both"], vehicle, linear_drag=0.0
+    )
+    assert _tyre_share(on, vehicle, 0.0).max() == pytest.approx(1.0, abs=1e-9)
+
+
+def test_raceline_1855_without_the_option_the_line_is_the_committed_one():
+    line = optimize.load_raceline_csv(PORTO_FAST_LINE)
+    vehicle = load_vehicle(FAST)
+    off = optimize.reprofile_speed(line, vehicle)
+    assert np.abs(off.v - line.v).max() < 1e-8
+    on = optimize.reprofile_speed(line, vehicle, linear_drag=0.0)
+    assert np.abs(on.v - line.v).max() > 0.1
+
+
 def _live_fake(base, seen, error=None):
     """``base`` (a run_tum / run_tum_mintime fake) that also takes the live
     view's keywords and records them; raises ``error`` when given."""
@@ -828,6 +920,132 @@ def test_raceline_1645_a_stopped_solve_writes_stopped_and_reraises(
     if isinstance(error, optimize.MintimeFailed):
         assert records[-1]["status"] == "Maximum_Iterations_Exceeded"
         assert records[-1]["iterations"] == 3036
+
+
+# ---- walls="drawn": widths measured to the map's own walls ------------------
+
+
+def _oval_walls(w_left, w_right):
+    """``(left, right)`` polylines at constant widths about the oval."""
+    n = len(test_smoke._oval())
+    return verify.offsets(
+        dataclasses.replace(
+            _oval_track(),
+            w_left=np.full(n, w_left),
+            w_right=np.full(n, w_right),
+        )
+    )
+
+
+def test_raceline_1825_reference_widths_are_measured_to_the_given_walls(
+    monkeypatch, tmp_path
+):
+    """RACELINE-1825: ``walls`` replaces the offset form, which folds where a
+    width passes the radius; without it nothing changes."""
+    # the track's inner offset folds: its left width is past the radius
+    radius = test_smoke.R_OVAL
+    folded = dataclasses.replace(
+        _oval_track(),
+        w_left=np.full(len(test_smoke._oval()), 2 * radius - 0.1),
+    )
+    walls = _oval_walls(radius - 0.5, test_smoke.W_RIGHT)
+    xy = test_smoke._oval()
+
+    default = optimize._reference_from_line("x", xy, folded)
+    given = optimize._reference_from_line("x", xy, folded, walls=walls)
+
+    assert default.w_left.min() < 0.2  # smaller where the offset folds
+    assert np.allclose(given.w_left, radius - 0.5, atol=1e-2)
+    assert np.allclose(given.w_right, test_smoke.W_RIGHT, atol=1e-2)
+
+    # the chain hands them to the between-pass and the min-time reference
+    walls = _oval_walls(0.5, 0.4)
+    _, out, mincurv, mintime, _, _ = _chain(monkeypatch, tmp_path, walls=walls)
+    pass_one = test_smoke._oval() + [SHIFT, 0.0]
+    seed = np.loadtxt(out, delimiter=";")[:, 1:3]
+    for got, line in ((mincurv[1], pass_one), (mintime[0], seed)):
+        want = optimize._reference_from_line(
+            "x", line, _oval_track(), walls=walls
+        )
+        assert np.allclose(got["track"][:, 2], want.w_right, atol=1e-8)
+        assert np.allclose(got["track"][:, 3], want.w_left, atol=1e-8)
+    # pass one still optimizes the input track
+    assert np.allclose(mincurv[0]["track"][:, 3], test_smoke.W_LEFT)
+
+    # without the keyword, the offset form as before
+    _, out, mincurv, mintime, _, _ = _chain(monkeypatch, tmp_path)
+    seed = np.loadtxt(out, delimiter=";")[:, 1:3]
+    for got, line in ((mincurv[1], pass_one), (mintime[0], seed)):
+        want = optimize._reference_from_line("x", line, _oval_track())
+        assert np.allclose(got["track"][:, 2], want.w_right, atol=1e-8)
+        assert np.allclose(got["track"][:, 3], want.w_left, atol=1e-8)
+
+
+def test_raceline_1830_margin_follows_the_narrowest_width():
+    """RACELINE-1830: the largest 0.05 m step the corridor has room for."""
+    vehicle = dataclasses.replace(
+        load_vehicle(VEHICLES / "f1tenth_default.yaml"), half_width=0.135
+    )
+    for width, margin in (
+        (1.50, 0.40),
+        (1.10, 0.40),
+        (1.095, 0.35),  # 5 mm short of 0.40: the 1 cm over counts
+        (1.065, 0.35),
+        (1.00, 0.35),
+        (0.70, 0.20),
+    ):
+        got = optimize.margin_for_width(vehicle, width)
+        assert got == pytest.approx(margin, abs=1e-12), width
+    with pytest.raises(ValueError, match="0.600"):
+        optimize.margin_for_width(vehicle, 0.60)
+
+
+# ---- the repair pass ---------------------------------------------------------
+
+
+def _oval_line():
+    xy = test_smoke._oval()
+    n = len(xy)
+    return optimize.Raceline(
+        np.arange(n) * 1.0,
+        xy[:, 0],
+        xy[:, 1],
+        np.zeros(n),
+        np.full(n, 0.1),
+        np.full(n, 3.0),
+        np.zeros(n),
+    )
+
+
+@pytest.mark.parametrize(
+    ("left", "right"), [(0.2, 1.0), (1.0, 0.2)], ids=["left", "right"]
+)
+def test_raceline_1835_repair_hands_the_solver_a_narrow_band(
+    monkeypatch, left, right
+):
+    """RACELINE-1835: each side is the wall where it is near and the band
+    where it is not; one ``mincurv_iqp`` run about the line."""
+    calls = []
+    monkeypatch.setattr(optimize, "run_tum", _fabricated_tum(calls, SHIFT))
+    vehicle = load_vehicle(VEHICLES / "f1tenth_gym_limits.yaml")
+    line = _oval_line()
+
+    got = optimize.repair_line(
+        line, vehicle, 0.20, _oval_walls(left, right), 55.0
+    )
+
+    assert len(calls) == 1
+    safety = vehicle.safety_width(0.20) + 0.04
+    band = safety / 2 + 0.10
+    assert 0.2 < band < 1.0  # one wall is nearer than the band, one further
+    assert calls[0]["type"] == "mincurv_iqp"
+    assert calls[0]["safety_width"] == pytest.approx(safety)
+    track = calls[0]["track"]
+    assert np.allclose(track[:, :2], line.xy, atol=1e-8)
+    assert np.allclose(track[:, 2], min(right, band), atol=1e-2)
+    assert np.allclose(track[:, 3], min(left, band), atol=1e-2)
+    assert len(got.s) == len(line.s)  # the closing row is dropped
+    assert np.allclose(got.x, line.x + SHIFT)
 
 
 # -- the planned yaw-rate bound in the min-time ini (RACELINE-1680) ----------

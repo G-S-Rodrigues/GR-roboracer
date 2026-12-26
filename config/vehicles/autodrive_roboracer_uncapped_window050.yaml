@@ -67,10 +67,10 @@ roboracer_metrics:
     track_path: config/tracks/analytic_circle.yaml
     scenario_id: baseline
     track_version: analytic_circle-v1
-    vehicle_parameter_version: autodrive-roboracer-uncapped-window050-v1
+    vehicle_parameter_version: autodrive-roboracer-uncapped-window050-v2
 
 roboracer_recording:
   ros__parameters:
     scenario_id: baseline
     track_version: analytic_circle-v1
-    vehicle_parameter_version: autodrive-roboracer-uncapped-window050-v1
+    vehicle_parameter_version: autodrive-roboracer-uncapped-window050-v2

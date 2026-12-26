@@ -1758,9 +1758,9 @@ def closed_loop_grip(
 # both uncapped cars. Call 10 is PROVISIONAL (2026-12-26, not answered, the
 # owner may still overturn it). The line's is at or below the combined value
 # both laps showed for 0.5 s in every radius band from 1.3 m up (the highest
-# shown, not a limit). Below 1.3 m nothing near it has been shown, and the
-# committed lines go down to 0.90 and 0.96 m. peak x factor is the live limit,
-# 7.95.
+# shown, not a limit). Below 1.3 m nothing near it has been shown; each
+# committed line's limits.md says how far below it goes. peak x factor is the
+# live limit, 7.95.
 GRIP_SUSTAINED = 7.2
 GRIP_SAFETY_FACTOR = 0.85
 GRAVITY = 9.81
@@ -1984,8 +1984,8 @@ def write_tyres(
                 unit="m/s^2",
                 note="at or below the combined value both laps showed for "
                 "0.5 s in every radius band from 1.3 m up (the highest shown, "
-                "not a limit); below 1.3 m nothing near it has been shown, "
-                "and the committed lines go down to 0.90 and 0.96 m",
+                "not a limit); below 1.3 m nothing near it has been shown; "
+                "each committed line's limits.md gives its smallest radius",
             ),
             "peak": _value(
                 round(second["held"], 2),

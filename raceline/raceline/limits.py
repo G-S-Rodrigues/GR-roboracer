@@ -45,15 +45,33 @@ def _extra_rows(record: dict) -> list[tuple[str, str]]:
         rows.append(("planning.yaml sha256", f"`{veh['planning_sha256']}`"))
     if "curvature_window" in params:
         rows.append(("curvature window (m)", f"{params['curvature_window']}"))
+    reprofile = params.get("speed_reprofile", {})
+    if "shared_grip" in reprofile:
+        drag = reprofile["shared_grip"]["linear_drag"]
+        shared = (
+            f"hypot(a_y, a_x + {drag:g} v) at most "
+            f"{reprofile['limit_scale']:g} x ay"
+        )
+        rows.append(("speed reprofile shares the grip", shared))
+    repair = params.get("repair", {})
+    repaired = repair.get("applied", False)
+    if repaired:
+        how = (
+            f"yes: one min-curvature run in a {repair['band']:g} m band, the "
+            "min-time line having been rejected"
+        )
+        rows.append(("repaired", how))
     report = record.get("report")
     if report is None:
         return rows
     mass = float(_ini_number(ini, "mass"))
     grip = report["combined_grip"]
     braking = report["hardest_braking"]
+    # the shares are read from the solve, which a repair comes after
+    nodes = "share of solver nodes" + (", before the repair" * repaired)
     rows += [
         ("lap estimate (s)", f"{report['lap_estimate_s']:.3f}"),
-        ("active limits (share of solver nodes)", shares(report)),
+        (f"active limits ({nodes})", shares(report)),
         (
             "combined grip",
             f"max {grip['max']:.3f}, {100 * grip['share_over']:.1f} % of the "
