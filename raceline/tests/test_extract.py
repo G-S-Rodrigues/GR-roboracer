@@ -901,3 +901,77 @@ def test_raceline_1510_the_extractor_reads_the_mola_grid_unchanged():
     assert observed_mask(grid, left).any() and observed_mask(grid, right).any()
     ratio = _polyline_length(track.xy) / _polyline_length(committed.xy)
     assert 1.0 - MOLA_LENGTH_RTOL <= ratio <= 1.0 + MOLA_LENGTH_RTOL, ratio
+
+
+# ---- walls="drawn": maps made from a track model ----------------------------
+
+
+def _bound_distance(grid, track, point, walls):
+    """Distance from ``point`` to the nearer extracted bound."""
+    from raceline.extract import resample_closed, track_bounds
+
+    bounds = track_bounds(grid, track.xy, walls=walls)
+    pts = np.vstack([resample_closed(b, 0.01) for b in bounds])
+    return float(np.hypot(*(pts - point).T).min())
+
+
+def test_raceline_1810_drawn_keeps_thin_tips_and_small_infields():
+    """RACELINE-1810: ``drawn`` cleans nothing, so a drawn wall stays."""
+    from raceline.extract import Pose2D
+
+    n = int(round(14.0 / RES))
+    c = (np.arange(n) + 0.5) * RES - 7.0
+    x, y = np.meshgrid(c, c)
+
+    # a 0.15 m thick, 0.40 m long fin on the inner wall
+    fin = _annulus().data.copy()
+    fin[(x > 3.9) & (x < 4.4) & (np.abs(y) < 0.075)] = 100
+    fin, tip = _grid(fin), np.array([4.4, 0.0])
+    track = _extract(fin, _ring_start(), walls="drawn")
+    assert _bound_distance(fin, track, tip, "drawn") <= 0.06
+    track = _extract(fin, _ring_start(), walls="observed")
+    assert _bound_distance(fin, track, tip, "observed") > 0.2
+
+    # an infield of 7.7 m^2, under MAX_PATCH_M2
+    small = _annulus(r_in=1.566, r_out=3.2, half=4.0).data
+    small = _grid(small, origin=(-4.0, -4.0))
+    start = Pose2D(0.0, -2.4, 0.0)
+    _extract(small, start, walls="drawn")
+    with pytest.raises(ValueError, match="no closed track loop"):
+        _extract(small, start, walls="observed")
+
+    # a free-standing 0.2 x 1.5 m barrier in the corridor stops the extraction
+    bar = _annulus().data.copy()
+    bar[(x > 4.9) & (x < 5.1) & (np.abs(y) < 0.75)] = 100
+    with pytest.raises(ValueError, match="expected exactly 2 track bounds"):
+        _extract(_grid(bar), _ring_start(), walls="drawn")
+
+
+def _l_corridor(half=8.0, radius=0.5):
+    """An L-shaped infield (corners of ``radius``) in a corridor that widens
+    from 1.5 m at x = -3 to 3.0 m at x = 3."""
+    from scipy.ndimage import distance_transform_edt
+
+    n = int(round(2 * half / RES))
+    c = (np.arange(n) + 0.5) * RES - half
+    x, y = np.meshgrid(c, c)
+    infield = np.zeros((n, n), dtype=bool)
+    for x0, x1, y0, y1 in ((-4.0, 4.0, -2.0, -0.5), (-4.0, -1.0, -2.0, 3.0)):
+        dx = np.maximum(np.maximum(x0 + radius - x, x - (x1 - radius)), 0)
+        dy = np.maximum(np.maximum(y0 + radius - y, y - (y1 - radius)), 0)
+        infield |= np.hypot(dx, dy) <= radius
+    width = 1.5 + 1.5 * np.clip((x + 3.0) / 6.0, 0.0, 1.0)
+    data = np.full((n, n), 100, dtype=np.int8)
+    data[(distance_transform_edt(~infield) * RES <= width) & ~infield] = 0
+    return _grid(data, origin=(-half, -half))
+
+
+def test_raceline_1820_drawn_centerline_gives_walls_track_walls_accepts():
+    """RACELINE-1820: one half-width per lap bends the line until its offset
+    walls fold; a local one does not."""
+    from raceline.extract import Pose2D
+    from raceline.verify import track_walls
+
+    track = _extract(_l_corridor(), Pose2D(0.0, -2.75, 0.0), walls="drawn")
+    track_walls(track, "input")
+    assert min(track.w_left.min(), track.w_right.min()) >= 0.5

@@ -1,5 +1,5 @@
 """Tier 1: the committed racelines' layout (RACELINE-1600..1603, 1620,
-1700).
+1700, 1870).
 
 Reads the data repo (``third_party/GR-roboracer-data``): every optimizer folder
 under ``racelines/`` holds one folder per limit set, and the set names one
@@ -10,8 +10,10 @@ import re
 from pathlib import Path
 
 import pytest
+import raceline.__main__ as runner
 import yaml
 from raceline.layout import LIMIT_SET_RE
+from raceline.optimize import load_raceline_csv
 from raceline.vehicle import load_vehicle
 
 from raceline import limits
@@ -19,6 +21,7 @@ from raceline import limits
 REPO = Path(__file__).resolve().parents[2]
 TRACKS = REPO / "third_party" / "GR-roboracer-data" / "tracks"
 OPTIMIZERS = ("tum_mincurv_iqp", "tum_mintime")
+BASE_CAR = REPO / "config" / "vehicles" / "autodrive_roboracer"
 
 
 def _sets() -> list[Path]:
@@ -143,3 +146,32 @@ def test_raceline_1700_a_planned_line_is_held_by_its_tyres_not_by_a_cap():
     for name, values in planning.items():
         assert len(values) == 1, name
     assert reported, "no committed line carries a report"
+
+
+def test_raceline_1870_the_uncapped_cars_lines_share_the_grip():
+    """RACELINE-1870: every line of an uncapped AutoDRIVE car was re-profiled
+    with the shared grip at the car's own linear drag, and there is one. Any
+    other line of the same car that shares it uses the same drag."""
+    source = yaml.safe_load((BASE_CAR / "source.yaml").read_text())
+    drag = source["values"]["linear_drag"]["value"]
+    uncapped = 0
+    for folder in _sets():
+        doc = _record(folder)
+        car = Path(doc["vehicle"]["path"]).stem
+        if not car.startswith("autodrive_roboracer"):
+            continue
+        reprofile = doc["parameters"].get("speed_reprofile", {})
+        if car.startswith("autodrive_roboracer_uncapped"):
+            uncapped += 1
+        elif "shared_grip" not in reprofile:
+            continue
+        assert reprofile["shared_grip"]["linear_drag"] == drag, folder
+        if car.startswith("autodrive_roboracer_uncapped"):
+            # the record only says so: judge the line's own speeds
+            tyres = REPO / "config" / "vehicles" / car / "tyres.yaml"
+            grip = yaml.safe_load(tyres.read_text())["grip"]["sustained"]
+            line = load_raceline_csv(folder / "raceline.csv")
+            demand = runner._tyre_demand(line, drag)
+            limit = 0.995 * grip["value"] + 1e-6
+            assert demand <= limit, f"{folder}: {demand:.3f} > {limit:.3f}"
+    assert uncapped, "no committed line of an uncapped car"

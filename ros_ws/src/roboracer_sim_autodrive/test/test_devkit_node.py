@@ -272,14 +272,24 @@ def test_simad_2200_b_started_after_the_stream_gets_whole_frames(
     B joins a stand-in that is already publishing (no `--wait-subscribers`,
     as docs/running.md starts the devkit first). B still emits, every
     `/scan` stamp is a devkit lidar stamp, and each `/ground_truth/odom`
-    shares its stamp with a `/scan`. The observer is matched to the lidar
-    topic before B starts, so every B stamp is one it saw."""
-    scans, truth, lidar_stamps = [], [], set()
+    whose writer's sequence number is at least the first received scan's
+    shares its stamp and that number with a `/scan`. The observer is matched
+    to the lidar topic before B starts, so every B stamp is one it saw."""
+    scans, lidar_stamps = [], set()
+    scan_seq, truth_seq = {}, {}  # stamp -> the writer's sequence number
+
+    def on_scan(message, info):
+        scans.append(message)
+        scan_seq[stamp_ns(message)] = info["publication_sequence_number"]
+
+    def on_truth(message, info):
+        truth_seq[stamp_ns(message)] = info["publication_sequence_number"]
+
     observer.stack.create_subscription(
-        LaserScan, dl.topic("/scan"), scans.append, SENSOR
+        LaserScan, dl.topic("/scan"), on_scan, SENSOR
     )
     observer.stack.create_subscription(
-        Odometry, dl.topic("/ground_truth/odom"), truth.append, STATE
+        Odometry, dl.topic("/ground_truth/odom"), on_truth, STATE
     )
     lidar_sub = observer.devkit.create_subscription(
         LaserScan,
@@ -311,7 +321,16 @@ def test_simad_2200_b_started_after_the_stream_gets_whole_frames(
         observer.devkit.destroy_subscription(lidar_sub)
     assert len(scans) >= 40
     assert all(_lidar_or_clamped(stamp_ns(m), lidar_stamps) for m in scans)
-    assert {stamp_ns(m) for m in truth} <= {stamp_ns(m) for m in scans}
+    # B sends a frame's /scan first and its truth ~0.1 ms later, so a match
+    # between the two delivers a truth whose scan was sent to nobody, numbered
+    # below the first received scan. Every truth from that number on has a
+    # scan, and equal sequence numbers show that B had sent as many scans as
+    # truths before it, seen or not. Cut by number, not by stamp: a wrongly
+    # early stamp must not drop a truth from the check.
+    first = min(scan_seq.values())
+    shared = {s: n for s, n in truth_seq.items() if n >= first}
+    assert shared
+    assert shared.items() <= scan_seq.items()
     assert "resyncing" not in blog.read_text(errors="replace")
 
 

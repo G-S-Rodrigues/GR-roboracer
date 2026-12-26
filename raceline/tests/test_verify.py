@@ -562,9 +562,17 @@ COMMITTED_RACELINES = {
     "Spielberg/racelines/tum_mintime/gym-model-std-const-v1",
     "Porto/racelines/tum_mintime/autodrive-nominal-fast-const-gymfit-v1",
     "Porto/racelines/tum_mintime/"
-    "autodrive-identified-full-const-window050cm-v1",
+    "autodrive-identified-full-const-window050cm-v2",
     "Porto/racelines/tum_mintime/"
-    "autodrive-identified-full-const-window200cm-v1",
+    "autodrive-identified-full-const-window200cm-v2",
+    "SRL_2025_CDC_TF/racelines/tum_mintime/"
+    "autodrive-identified-full-const-window050cm-v2",
+    "SRL_2025_ICRA/racelines/tum_mintime/"
+    "autodrive-identified-full-const-window050cm-v2",
+    "SRL_2026_ICRA/racelines/tum_mintime/"
+    "autodrive-identified-full-const-window050cm-v2",
+    "SRL_2026_IROS/racelines/tum_mintime/"
+    "autodrive-identified-full-const-window050cm-v2",
 }
 # The ground-truth tip records each track's offset walls produce, pinned as
 # measured (xy, observed): a property of the track, so the vacuity guard is
@@ -577,6 +585,24 @@ EXPECTED_TIPS = {
         ((-7.473, 0.731), True),
         ((3.238, 0.248), True),
     ],
+    "srl_2025_cdc_tf": [((4.909, 4.513), True)],
+    "srl_2025_icra": [((1.554, 6.868), True)],
+    "srl_2026_icra": [
+        ((6.480, 4.986), True),
+        ((19.815, 5.740), True),
+        ((9.842, 3.140), True),
+    ],
+    "srl_2026_iros": [((20.900, 4.976), True), ((2.191, 4.952), True)],
+}
+# The walls mode each track's lines are solved and verified with. Indexed,
+# never defaulted: an unlisted track fails.
+EXPECTED_WALLS = {
+    "spielberg": "observed",
+    "porto": "observed",
+    "srl_2025_cdc_tf": "drawn",
+    "srl_2025_icra": "drawn",
+    "srl_2026_icra": "drawn",
+    "srl_2026_iros": "drawn",
 }
 RECORDED_TOL = 1e-6
 
@@ -597,7 +623,7 @@ def _same(recorded, now, where):
 
 
 def test_raceline_1395_every_committed_raceline_is_current_and_verifies():
-    """RACELINE-1395: the committed lines are exactly the expected seven; each
+    """RACELINE-1395: the committed lines are exactly the expected ones; each
     yaml's hashes match the files it was made from (a redrawn map, a changed
     vehicle or a new ground-truth track turns this red and forces a reviewed
     regeneration; the one exception is a re-pin, hashes rewritten in place,
@@ -673,7 +699,7 @@ def test_raceline_1395_every_committed_raceline_is_current_and_verifies():
         cells = verify.observed_cells(load_map(gym_yaml), gm["path"])
 
         params = doc["parameters"]
-        assert params["walls"] == "observed"
+        assert params["walls"] == EXPECTED_WALLS[name]
         args = SimpleNamespace(
             map=src_yaml,
             start_pose=params["start_pose"],

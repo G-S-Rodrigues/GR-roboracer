@@ -79,7 +79,7 @@ grip:
     unit: m/s^2
     note: at or below the combined value both laps showed for 0.5 s in every radius
       band from 1.3 m up (the highest shown, not a limit); below 1.3 m nothing near
-      it has been shown, and the committed lines go down to 0.90 and 0.96 m
+      it has been shown; each committed line's limits.md gives its smallest radius
   peak:
     value: 9.35
     label: measured

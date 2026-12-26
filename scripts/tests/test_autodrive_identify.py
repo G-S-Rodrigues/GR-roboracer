@@ -1703,7 +1703,8 @@ def test_check_3290_chosen_grip_stays_inside_what_was_measured() -> None:
                 assert line <= combined, (line, band, combined)
         note = yaml.safe_load(path.read_text())["grip"]["sustained"]["note"]
         assert "both laps" in note and "from 1.3 m up" in note, note
-        assert "0.90" in note and "0.96" in note, note
+        assert "below 1.3 m nothing near it has been shown" in note, note
+        assert "limits.md" in note, note
 
 
 def test_check_3280_tyres_values_and_their_notes_agree() -> None:
