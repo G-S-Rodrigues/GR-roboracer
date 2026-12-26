@@ -45,6 +45,14 @@ def _extra_rows(record: dict) -> list[tuple[str, str]]:
         rows.append(("planning.yaml sha256", f"`{veh['planning_sha256']}`"))
     if "curvature_window" in params:
         rows.append(("curvature window (m)", f"{params['curvature_window']}"))
+    reprofile = params.get("speed_reprofile", {})
+    if "shared_grip" in reprofile:
+        drag = reprofile["shared_grip"]["linear_drag"]
+        shared = (
+            f"hypot(a_y, a_x + {drag:g} v) at most "
+            f"{reprofile['limit_scale']:g} x ay"
+        )
+        rows.append(("speed reprofile shares the grip", shared))
     repair = params.get("repair", {})
     repaired = repair.get("applied", False)
     if repaired:

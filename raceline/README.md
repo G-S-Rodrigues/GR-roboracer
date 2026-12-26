@@ -395,6 +395,15 @@ done
   the cause is the solver's 2 m curvature window (below). The flag is recorded in `command`
   and `parameters.speed_reprofile`. The Porto fast line uses it; the Spielberg
   lines do not.
+  `--share-grip DRAG` (opt-in, with `--reprofile-speed` only) also makes
+  braking or accelerating share the grip with cornering: at the start of every
+  step `hypot(v^2 |kappa|, a + DRAG v)` is at most 0.995 x the GGV a_y. `DRAG`
+  is the car's linear drag in 1/s (0 for none; `linear_drag` in the car's
+  `source.yaml`), finite and at least 0; it has no default. It only lowers
+  speeds. Recorded as `parameters.speed_reprofile.shared_grip.linear_drag` and
+  in `command`; without it the record is as before. stderr gets a `grip shared`
+  line with the tyre demand before and after, computed with the typed `DRAG`,
+  so it does not show a mistyped one.
   The flag also works with `tum_mincurv_iqp`. There it repairs a speed jump at
   the lap closure: tph 0.78's closed speed solver keeps the copy of its
   backward (braking) pass that never braked for the start, so a line whose end
@@ -421,7 +430,9 @@ done
   report: lap estimate, the share of solver nodes at each limit (grip, drive,
   braking, steering, speed cap, yaw rate) and the line's combined grip
   (`hypot(a_x, a_y)` over the a_y limit). It is reported, never judged: the
-  verifier checks a_x and a_y separately.
+  verifier checks a_x and a_y separately. `--share-grip` (above) limits it when
+  the speeds are re-profiled, with the drag taken out of `a_x`; this report
+  leaves the drag in, so it can still read over 1.
 - *The uncapped AutoDRIVE car* (`autodrive_roboracer_uncapped.yaml` and
   `_uncapped_window050.yaml`, equal but for the version) has two Porto
   minimum-time lines: window 0.5 m, limit set

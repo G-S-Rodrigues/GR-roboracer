@@ -59,6 +59,8 @@ SLAM map -> (1) extract track -> (2) min-curvature path -> (3) speed profile -> 
   lines do not. With `tum_mincurv_iqp` the same flag repairs tph 0.78's speed jump at the lap closure
   (its closed solver keeps the unpropagated copy of the backward pass; fast car on the manual MOLA
   Porto map: 3.95 -> 3.52 m/s over 0.1 m, rejected at a_x 3.99 x). The tph fix itself is open.
+  `--share-grip DRAG` (opt-in, off by default, recorded) keeps `hypot(v^2 |kappa|, a + DRAG v)`
+  within 0.995 x a_y, read at the start of each step; the verifier still does not check combined grip.
 - **Vehicles.** `raceline/raceline/vehicle.py` reads limits from the same file the supervisor reads
   (no second copy). Vehicles: `f1tenth_default` (3.0 m/s, gate laps), `f1tenth_gym_limits` (the gym's
   own `Param` caps, 20 m/s, owner 2026-10-14), `autodrive_roboracer`, `autodrive_roboracer_fast` and the uncapped

@@ -392,6 +392,7 @@ def reprofile_speed(
     vehicle: VehicleLimits,
     *,
     limit_scale: float = REPROFILE_LIMIT_SCALE,
+    linear_drag: float | None = None,
 ) -> Raceline:
     """The line's speed re-profiled on its own path; geometry untouched.
 
@@ -400,6 +401,11 @@ def reprofile_speed(
     closed loop (a_x from the GGV, and the machines table when accelerating,
     all x ``limit_scale``), the limits read as ``verify._limit_ratios`` reads
     them. Never faster than the input; ``a`` is the closed forward difference.
+
+    With ``linear_drag`` (1/s; 0 for a car without drag) the two also share the
+    grip: ``hypot(v^2 |kappa|, a + linear_drag v)``, what the tyres give once
+    the drag is out of ``a``, stays within ``limit_scale`` x a_y. It only
+    tightens the limits above. Slower always fits, so every line has a speed.
     """
     xy = line.xy
     n = len(xy)
@@ -417,6 +423,17 @@ def reprofile_speed(
     )
     k_abs = np.abs(line.kappa)
     v = line.v.astype(float).copy()
+    shared = linear_drag is not None
+
+    def tyre_ax(i: int, speed: float) -> float:
+        """What ``v^2 |kappa|`` leaves of the scaled a_y at ``speed``."""
+        ay = limit_scale * float(np.interp(speed, ggv_v, ggv_ay))
+        return np.sqrt(max(0.0, ay**2 - (speed**2 * k_abs[i]) ** 2))
+
+    def brakes_too_hard(i: int, speed: float) -> bool:
+        decel = (speed**2 - v[(i + 1) % n] ** 2) / (2.0 * ds[i])
+        return decel > tyre_ax(i, speed) + linear_drag * speed
+
     for i in range(n):
         if k_abs[i] > 0.0:
             ay = _table_min(ggv_v, ggv_ay, 0.0, v[i])
@@ -427,14 +444,29 @@ def reprofile_speed(
         j = (i + 1) % n
         ax = limit_scale * _table_min(ggv_v, ggv_ax, v[j], v[i])
         v[i] = min(v[i], np.sqrt(v[j] ** 2 + 2.0 * ds[i] * ax))
-    for t in range(n):  # accelerating, forward from the slowest point
-        i = (start + t) % n
-        j = (i + 1) % n
-        ax = limit_scale * min(
-            float(np.interp(v[i], ggv_v, ggv_ax)),
-            float(np.interp(v[i], mach_v, mach_ax)),
-        )
-        v[j] = min(v[j], np.sqrt(v[i] ** 2 + 2.0 * ds[i] * ax))
+        if shared and brakes_too_hard(i, v[i]):
+            low, high = min(v[i], v[j]), v[i]
+            for _ in range(60):
+                middle = (low + high) / 2.0
+                if brakes_too_hard(i, middle):
+                    high = middle
+                else:
+                    low = middle
+            v[i] = low
+    settled = False
+    while not settled:
+        before = v.copy()
+        for t in range(n):  # accelerating, forward from the slowest point
+            i = (start + t) % n
+            j = (i + 1) % n
+            ax = limit_scale * min(
+                float(np.interp(v[i], ggv_v, ggv_ax)),
+                float(np.interp(v[i], mach_v, mach_ax)),
+            )
+            if shared:
+                ax = min(ax, tyre_ax(i, v[i]) - linear_drag * v[i])
+            v[j] = min(v[j], np.sqrt(max(0.0, v[i] ** 2 + 2.0 * ds[i] * ax)))
+        settled = not shared or np.array_equal(v, before)
     a = (np.roll(v, -1) ** 2 - v**2) / (2.0 * ds)
     return replace(line, v=v, a=a)
 

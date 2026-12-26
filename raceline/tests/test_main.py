@@ -842,6 +842,79 @@ def test_raceline_1612_both_out_dir_forms_are_dropped_when_default(
     assert "--out-dir=/elsewhere" in other
 
 
+# -- the shared grip through the CLI (RACELINE-1860/1865) --------------------
+
+SHARED = ("--reprofile-speed", "--share-grip", "0.273")
+
+
+def test_raceline_1860_the_shared_grip_is_applied_recorded_and_reported(
+    monkeypatch, tmp_path, capsys
+):
+    calls, verified = _wrap_reprofile(monkeypatch)
+    _, doc, _, _ = _run_mintime(monkeypatch, tmp_path, tmp_path / "a", *SHARED)
+
+    assert doc["parameters"]["speed_reprofile"] == {
+        "limit_scale": 0.995,
+        "shared_grip": {"linear_drag": 0.273},
+    }
+    assert "--share-grip 0.273" in doc["command"]
+    out = calls[0][1]
+    assert verified[-1] is out
+    most = np.hypot(out.v**2 * out.kappa, out.a + 0.273 * out.v).max()
+    assert f"-> {most:.3f} m/s^2" in capsys.readouterr().err
+    row = (
+        "| speed reprofile shares the grip | "
+        "hypot(a_y, a_x + 0.273 v) at most 0.995 x ay |"
+    )
+    vehicle = load_vehicle(Path(DEFAULT))
+    assert row in limits.render(doc, vehicle)
+    del doc["parameters"]["speed_reprofile"]["shared_grip"]
+    assert "shares the grip" not in limits.render(doc, vehicle)
+
+
+def test_raceline_1860_the_printed_demand_takes_the_drag_out_of_a():
+    base = test_verify._circle(5.0, v=5.0)
+    line = dataclasses.replace(base, kappa=np.zeros(len(base.v)))
+    for a, demand in ((-6.365, 5.0), (2.0, 3.365)):
+        judged = dataclasses.replace(line, a=np.full(len(line.v), a))
+        assert runner._tyre_demand(judged, 0.273) == pytest.approx(demand)
+
+
+def test_raceline_1860_a_repaired_line_shares_the_grip_too(
+    monkeypatch, tmp_path
+):
+    seen, real = [], runner.reprofile_speed
+
+    def spy(*args, **kwargs):
+        seen.append(kwargs)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(runner, "reprofile_speed", spy)
+    _repaired_run(monkeypatch, tmp_path, 99.0, *SHARED)
+
+    assert seen == [{"linear_drag": 0.273}] * 2
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ("--share-grip", "0.273"),
+        ("--reprofile-speed", "--share-grip", "-0.1"),
+        ("--reprofile-speed", "--share-grip", "nan"),
+        ("--reprofile-speed", "--share-grip", "inf"),
+    ],
+    ids=["alone", "negative", "nan", "inf"],
+)
+def test_raceline_1865_a_shared_grip_that_cannot_apply_is_refused(
+    monkeypatch, tmp_path, extra
+):
+    with pytest.raises(SystemExit) as stopped:
+        _run_mintime(monkeypatch, tmp_path, tmp_path / "a", *extra)
+
+    assert "--share-grip" in str(stopped.value)
+    assert not (tmp_path / "a").exists()
+
+
 # -- the live view (RACELINE-1650, 1655) -------------------------------------
 
 

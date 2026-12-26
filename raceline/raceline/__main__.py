@@ -287,6 +287,14 @@ def _parser() -> argparse.ArgumentParser:
         "(optimize.reprofile_speed); for tum_mincurv_iqp it also removes "
         "tph's speed jump at the lap closure",
     )
+    p.add_argument(
+        "--share-grip",
+        type=float,
+        metavar="DRAG",
+        help="with --reprofile-speed: braking or accelerating and cornering "
+        "share the GGV a_y (optimize.reprofile_speed). DRAG is the car's "
+        "linear drag in 1/s, 0 for none; recorded when given",
+    )
     p.add_argument("--no-plots", action="store_true")
     p.add_argument(
         "--live-view",
@@ -386,12 +394,20 @@ def _mintime_parameters(args, vehicle, reference_csv: Path) -> dict:
     }
 
 
-def _reprofiled(raw: Raceline, vehicle: VehicleLimits) -> Raceline:
+def _tyre_demand(line: Raceline, linear_drag: float) -> float:
+    """The most ``optimize.reprofile_speed``'s shared demand asks, m/s^2."""
+    ax = line.a + linear_drag * line.v
+    return float(np.hypot(line.v**2 * line.kappa, ax).max())
+
+
+def _reprofiled(args, raw: Raceline, vehicle: VehicleLimits) -> Raceline:
     """``reprofile_speed`` on the solved line, with its summary on stderr.
     For min-curvature it also removes tph 0.78's speed jump at the lap
     closure (its closed solver keeps the unpropagated copy of the backward
     pass: Porto, the fast car, 3.95 -> 3.52 m/s over 0.1 m)."""
-    line = reprofile_speed(raw, vehicle)
+    drag = args.share_grip
+    shared = {} if drag is None else {"linear_drag": drag}
+    line = reprofile_speed(raw, vehicle, **shared)
     raw_r = verify._limit_ratios(raw, vehicle)
     print(
         f"speed reprofile: lap estimate {_lap_time(raw):.3f} -> "
@@ -401,6 +417,13 @@ def _reprofiled(raw: Raceline, vehicle: VehicleLimits) -> Raceline:
         f"{raw_r['ax_ratio'].max():.4f}",
         file=sys.stderr,
     )
+    if shared:
+        print(
+            f"grip shared (drag {drag:g} 1/s): tyre demand max "
+            f"{_tyre_demand(raw, drag):.3f} -> {_tyre_demand(line, drag):.3f} "
+            "m/s^2",
+            file=sys.stderr,
+        )
     return line
 
 
@@ -482,6 +505,10 @@ def _provenance(
         }
     if args.reprofile_speed:
         params["speed_reprofile"] = {"limit_scale": REPROFILE_LIMIT_SCALE}
+        if args.share_grip is not None:
+            params["speed_reprofile"]["shared_grip"] = {
+                "linear_drag": args.share_grip
+            }
     if mintime is not None:
         vehicle_doc["dynamics_sha256"] = _sha256(vehicle.dynamics_path)
         vehicle_doc["tyres_sha256"] = _sha256(
@@ -539,6 +566,13 @@ def main(argv: list[str] | None = None) -> int:
             "--curvature-window goes with --optimizer tum_mintime and must "
             f"be finite and > 0, got {args.curvature_window} with "
             f"{args.optimizer}"
+        )
+    if args.share_grip is not None and not (
+        args.reprofile_speed and 0 <= args.share_grip < math.inf
+    ):
+        sys.exit(
+            "--share-grip goes with --reprofile-speed and must be finite and "
+            f">= 0, got {args.share_grip}"
         )
     if args.repair and not (mintime and args.map and args.walls == "drawn"):
         sys.exit(
@@ -716,7 +750,7 @@ def _solve(args, vehicle, track, walls, scratch: Path):
     if solver is not None:
         solved = {"reference": reference_csv, "solver": solver}
     if args.reprofile_speed:
-        line = _reprofiled(line, vehicle)
+        line = _reprofiled(args, line, vehicle)
     print(
         f"stage {args.optimizer}: {time.monotonic() - started:.1f} s",
         file=sys.stderr,
@@ -737,7 +771,7 @@ def _finished(args, vehicle, line, solved, export_dir):
     """A repaired line through what a solved one goes through after its
     solve. The report's limit shares stay the min-time solver's."""
     if args.reprofile_speed:
-        line = _reprofiled(line, vehicle)
+        line = _reprofiled(args, line, vehicle)
     if export_dir is not None:
         solved = _with_report(args, vehicle, line, solved, export_dir)
     return line, solved

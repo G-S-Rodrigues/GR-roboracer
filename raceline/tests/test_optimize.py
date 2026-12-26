@@ -708,6 +708,98 @@ def test_raceline_1560_table_min_takes_the_interior_knots():
     )
 
 
+# -- the speed re-profile that shares the grip (RACELINE-1855) ---------------
+
+DRAG = 0.273
+ROOT = Path(__file__).resolve().parents[2]
+PORTO_FAST_LINE = (
+    ROOT / "third_party/GR-roboracer-data/tracks/Porto/racelines/tum_mintime"
+    "/autodrive-nominal-fast-const-gymfit-v1/raceline.csv"
+)
+
+
+def _league_vehicle(ay=7.2, ay_end=7.2):
+    """The planned league tables, built here: a_y, and a_x with the drag
+    mixed in, as the identified tables have it."""
+    v = np.arange(24.0)
+    return dataclasses.replace(
+        load_vehicle(FAST),
+        ggv=np.column_stack([v, 5.4 + DRAG * v, np.linspace(ay, ay_end, 24)]),
+        ax_max_machines=np.column_stack([v, np.maximum(0.0, 5.38 - DRAG * v)]),
+    )
+
+
+def _cut_circle(corner, at=50):
+    """5 m/s, 0.25 1/m on ``corner``, and one point at 4.5 m/s."""
+    base = test_verify._circle(5.0, v=5.0)
+    k = np.zeros(len(base.v))
+    k[[c % len(k) for c in corner]] = 0.25
+    return _dropped(dataclasses.replace(base, kappa=k), at, 4.5)
+
+
+def _share_cases():
+    return {
+        "both": _cut_circle(range(40, 61)),
+        "brake": _cut_circle(range(40, 50)),
+        "drive": _cut_circle(range(50, 61)),
+        "wrap": _cut_circle(range(-10, 11), at=0),
+        "coast": _closed_a(test_verify._circle(5.0, v=7.0)),
+    }
+
+
+def _tyre_share(line, vehicle, drag=DRAG):
+    """The tyres' demand, drag taken out of ``a``, over 0.995 x a_y(v)."""
+    ay = np.interp(line.v, vehicle.ggv[:, 0], vehicle.ggv[:, 2])
+    demand = np.hypot(line.v**2 * line.kappa, line.a + drag * line.v)
+    return demand / (optimize.REPROFILE_LIMIT_SCALE * ay)
+
+
+@pytest.mark.parametrize("name", ["both", "brake", "drive", "wrap", "coast"])
+@pytest.mark.parametrize("ay_end", [7.2, 5.0], ids=["flat", "falling"])
+def test_raceline_1855_the_shared_grip_is_never_exceeded(name, ay_end):
+    vehicle = _league_vehicle(7.2, ay_end)
+    line = _share_cases()[name]
+    off = optimize.reprofile_speed(line, vehicle)
+    assert _tyre_share(off, vehicle).max() > 1.005  # the fault
+
+    on = optimize.reprofile_speed(line, vehicle, linear_drag=DRAG)
+
+    _check(line, on, vehicle)
+    assert (on.v <= off.v + 1e-12).all()
+    assert _tyre_share(on, vehicle).max() <= 1 + 1e-9
+    assert _tyre_share(on, vehicle).max() >= 1 - 1e-6  # no tighter than needed
+    again = optimize.reprofile_speed(on, vehicle, linear_drag=DRAG)
+    assert np.abs(again.v - on.v).max() < 1e-9
+
+
+def test_raceline_1855_a_heavy_drag_needs_more_forward_rounds():
+    """At drag 1.0 the steady circle needs a third working round."""
+    vehicle = _league_vehicle()
+    line = _share_cases()["coast"]
+
+    on = optimize.reprofile_speed(line, vehicle, linear_drag=1.0)
+
+    _check(line, on, vehicle)
+    assert _tyre_share(on, vehicle, 1.0).max() <= 1 + 1e-9
+
+
+def test_raceline_1855_without_drag_the_whole_acceleration_is_shared():
+    vehicle = _league_vehicle()
+    on = optimize.reprofile_speed(
+        _share_cases()["both"], vehicle, linear_drag=0.0
+    )
+    assert _tyre_share(on, vehicle, 0.0).max() == pytest.approx(1.0, abs=1e-9)
+
+
+def test_raceline_1855_without_the_option_the_line_is_the_committed_one():
+    line = optimize.load_raceline_csv(PORTO_FAST_LINE)
+    vehicle = load_vehicle(FAST)
+    off = optimize.reprofile_speed(line, vehicle)
+    assert np.abs(off.v - line.v).max() < 1e-8
+    on = optimize.reprofile_speed(line, vehicle, linear_drag=0.0)
+    assert np.abs(on.v - line.v).max() > 0.1
+
+
 def _live_fake(base, seen, error=None):
     """``base`` (a run_tum / run_tum_mintime fake) that also takes the live
     view's keywords and records them; raises ``error`` when given."""
