@@ -146,6 +146,7 @@ def run_tum_mintime(
     timeout: float | None = None,
     live_view: Path | None = None,
     live_stage: str = "mintime",
+    export_dir: Path | None = None,
 ):
     """Solve minimum time seeded from ``seed_csv``; return ``(traj, status)``.
 
@@ -153,7 +154,8 @@ def run_tum_mintime(
     ``solver_status.json``. ``options`` holds the fork's ``MintimeOptions``
     fields (``mu_init``, ``max_iter``, ``max_wall_time_s``) and ``threads``,
     which sets the BLAS thread counts of the child; ``exact_arc_length`` is
-    always on (Q11). The export directory is a temp dir, never the package's.
+    always on (Q11). The fork's export goes to ``export_dir``, else to a temp
+    dir, never the package's.
     ``timeout`` is in seconds, as for ``run_tum``. A solve that stops short of
     an optimum raises ``MintimeFailed``; any other failure ``RuntimeError``.
     With ``live_view`` the child appends one record per IPOPT iteration there
@@ -175,7 +177,7 @@ def run_tum_mintime(
     if live_view is not None:
         env = {**(env or {}), **_live_env(live_view, live_stage)}
     with tempfile.TemporaryDirectory() as tmp:
-        export_dir = Path(tmp) / "export"
+        export_dir = Path(export_dir or Path(tmp) / "export")
         out_csv = Path(tmp) / "traj.csv"
         returncode, stdout, stderr = _tum_env_call(
             "run_tum_mintime.py",

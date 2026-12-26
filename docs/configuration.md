@@ -76,7 +76,36 @@ steering rate 1.5 rad/s) and its own tables in `config/vehicles/autodrive_robora
 not measurements, and its GGV is a modelling bound (friction 1.0, from the prefab). It runs on `simulator:=autodrive` only; the
 gym refuses it. A committed minimum-time Porto line exists for it, `third_party/GR-roboracer-data/tracks/Porto/racelines/tum_mintime/autodrive-nominal-fast-const-gymfit-v1/raceline.csv`.
 
-Both AutoDRIVE files set the supervisor's `stale_input_timeout_ms` to 200 ms, against the gym's 100 ms, because the
+`config/vehicles/autodrive_roboracer_uncapped.yaml` and `autodrive_roboracer_uncapped_window050.yaml` are the same car with
+no hand-set speed cap: speed 23.0 m/s (a planning bound the lines do not reach, not a measured top speed), acceleration
+11.7 m/s^2, steering rate 3.2 rad/s (the identified slew). Their tables are the identified laws of
+`config/vehicles/autodrive_roboracer/limits_sliding.yaml`, drive 5.38 - 0.273 v and braking 5.4 + 0.273 v; braking was
+measured only up to 4.92 m/s, so above that both are extrapolated. a_y 9.81 is assumed (friction 1.0), not measured: the
+measured lateral peaks are 5.10 to 7.33 m/s^2 at radii 1.21 to 3.08 m, marked as lower bounds. Each folder also holds `planning.yaml`, the optional file that says what a line is planned for (`maximum_speed`, which both
+speed clamps must cover, and `maximum_yaw_rate`, here 12.0 rad/s). Drive either only with `speed_source:=trajectory`: the
+default `curvature_schedule` may ask for up to 23 m/s on a straight. Both run on `simulator:=autodrive` only.
+
+There are two files because a line is found by the vehicle's version, and there are two Porto minimum-time lines for this
+car, made with different solver curvature windows. The files differ only in the version string:
+
+| Vehicle file | Its Porto line (limit set) | Curvature window | Lap estimate | Combined grip, max and share of the lap over 1 |
+|---|---|---|---|---|
+| `autodrive_roboracer_uncapped_window050.yaml` | `autodrive-identified-full-const-window050cm-v1` | 0.5 m | 6.296 s | 0.993, 0 % |
+| `autodrive_roboracer_uncapped.yaml` | `autodrive-identified-full-const-window200cm-v1` | 2 m | 6.123 s | 1.180, 11.8 % |
+
+The lap times are estimates from the vehicle model; neither line has been driven. The 2 m line asks for more combined
+grip than the tyre model has, up to 18 % more, because the verifier checks a_x and a_y separately. The solver braked at
+5.29 m/s^2. Against the original `Porto.pgm`, not the cleaned map the verifier's walls come from, the lines come within
+0.417 m (0.5 m window) and 0.418 m (2 m) of an occupied cell. Each line's `limits.md` has the rest. To drive one:
+
+```sh
+ros2 launch roboracer_bringup roboracer-qualifying.launch.py simulator:=autodrive \
+  vehicle:=config/vehicles/autodrive_roboracer_uncapped_window050.yaml scenario:=config/scenarios/porto.yaml \
+  planner:=optimized_raceline raceline_optimizer:=tum_mintime speed_source:=trajectory laps:=2
+# the 2 m line: vehicle:=config/vehicles/autodrive_roboracer_uncapped.yaml
+```
+
+All four AutoDRIVE files set the supervisor's `stale_input_timeout_ms` to 200 ms, against the gym's 100 ms, because the
 AutoDRIVE sim runs on wall time and its frames have arrived 127-169 ms apart on a busy host (the headless container peaked at 169 ms at load 3.45);
 a gap longer than 200 ms still stops the car (owner ruling 2026-11-11). On the Windows GUI route the supervisor latched twice
 on apparent 204 and 246 ms gaps that coincide with periodic dev clock steps (under investigation, open topic
@@ -131,7 +160,7 @@ launch first. Its arguments:
 The server's vehicle values are in `config/vehicles/autodrive_roboracer/server.yaml`, one comment per
 value, and where AutoDRIVE's world sits in the Porto map is in `config/autodrive/porto_frame.yaml`
 (rotation 90 degrees, translation (-2.84, 1.17) m, measured from a live 12-lap run's lidar). The simulator has no time scaling and no held start, so `time_scale` other than 1 and
-`start_held:=true` are errors; so are any vehicle but `autodrive_roboracer` or `autodrive_roboracer_fast` and any scenario but
+`start_held:=true` are errors; so are any vehicle but the four [AutoDRIVE files](#the-autodrive-vehicle) and any scenario but
 `porto`, the only track the build has active. Every node then runs on wall time (`use_sim_time`
 false), because AutoDRIVE publishes no clock. `seed` is accepted; a reset returns to the start pose.
 
@@ -222,7 +251,7 @@ There are two ways to drive:
 | `map` | empty | Localization only. `slam_toolbox`: the base path (no extension) of a pose graph serialized by a mapping run of this launch; required, and both `<base>.posegraph` and `<base>.data` must exist. `mola`: a `.mm` file (empty = the committed Porto map); a `<same stem>.yaml` beside it gives `map -> mola_map`, otherwise it is the identity. |
 | `slam_toolbox_config` | empty | slam_toolbox's parameter file. Empty = `config/localization/slam_toolbox_online_1080.yaml` for mapping, `config/localization/slam_toolbox_localization_1080.yaml` for localization. |
 | `simplemap_output` | `log/maps/mola_manual.simplemap` | MOLA mapping only: where MOLA writes the `.simplemap` on Ctrl+C. Its folder is created. |
-| `vehicle` | `config/vehicles/autodrive_roboracer.yaml` | `autodrive_roboracer.yaml` or `autodrive_roboracer_fast.yaml`; any other file is refused. |
+| `vehicle` | `config/vehicles/autodrive_roboracer.yaml` | `autodrive_roboracer.yaml`, `autodrive_roboracer_fast.yaml`, `autodrive_roboracer_uncapped.yaml` or `autodrive_roboracer_uncapped_window050.yaml`; any other file is refused. |
 | `port` | `4567` | The port the AutoDRIVE server listens on. |
 | `visualization` | `rviz` | `rviz` opens RViz on `slam.rviz` (the map, the scan, the car, slam_toolbox's graph and MOLA's local map); `foxglove` starts `foxglove_bridge` on `ws://localhost:8767` for the Foxglove app; `none` opens nothing. |
 | `drive` | `window` | `window`: nothing publishes `/drive`; drive from the AutoDRIVE window in Manual mode. `teleop`: publish `/drive` from `/key_vel` at limited rates, with the simulator in Autonomous mode and `roboracer_bringup_keyboard` in a second shell. |
@@ -262,9 +291,9 @@ stay open after the optimizer ends, so the final line stays on screen until Ctrl
 schema_version: 1  # Available: 1
 workflow: mapping  # Available: mapping, racing
 scenario: config/scenarios/spielberg_survey.yaml  # Available: config/scenarios/spielberg_survey.yaml (exact sensors)
-vehicle: config/vehicles/f1tenth_default.yaml  # Available: config/vehicles/f1tenth_default.yaml, config/vehicles/f1tenth_gym_limits.yaml. Runs on `simulator: autodrive` only: config/vehicles/autodrive_roboracer.yaml (the AutoDRIVE car), config/vehicles/autodrive_roboracer_fast.yaml (the same car with the fast tyre set); the gym refuses both. The RViz model follows the vehicle (`urdf/descriptions.yaml`); autodrive_roboracer draws the AutoDRIVE RoboRacer
+vehicle: config/vehicles/f1tenth_default.yaml  # Available: config/vehicles/f1tenth_default.yaml, config/vehicles/f1tenth_gym_limits.yaml. Runs on `simulator: autodrive` only: config/vehicles/autodrive_roboracer.yaml (the AutoDRIVE car), config/vehicles/autodrive_roboracer_fast.yaml (the same car with the fast tyre set), config/vehicles/autodrive_roboracer_uncapped.yaml and autodrive_roboracer_uncapped_window050.yaml (no hand-set speed cap); the gym refuses all four. The RViz model follows the vehicle (`urdf/descriptions.yaml`); autodrive_roboracer draws the AutoDRIVE RoboRacer
 stack:
-  simulator: f1tenth_gym_jax  # Available: f1tenth_gym_jax, autodrive (in development; scenario porto and vehicle autodrive_roboracer or autodrive_roboracer_fast only)
+  simulator: f1tenth_gym_jax  # Available: f1tenth_gym_jax, autodrive (in development; scenario porto and the four AutoDRIVE vehicle files only)
   pose_source: ground_truth  # Available: ground_truth (the survey drives on exact pose)
   mapper: slam_toolbox  # Available: slam_toolbox (survey mapper, never owns map -> odom)
   planner: track_centerline  # Available: track_centerline
@@ -301,9 +330,9 @@ is a reviewed diff. The example writes to `log/maps/Spielberg` so following it i
 schema_version: 1  # Available: 1
 workflow: racing  # Available: mapping, racing
 scenario: config/scenarios/spielberg.yaml  # Available: config/scenarios/spielberg.yaml, config/scenarios/spielberg_1080.yaml (the same track with a 1080-beam, 270 degree lidar), config/scenarios/contract_test.yaml (no localization). Runs on `simulator: autodrive` only: config/scenarios/porto.yaml (the AutoDRIVE practice track; the gym has no map for it)
-vehicle: config/vehicles/f1tenth_default.yaml  # Available: config/vehicles/f1tenth_default.yaml, config/vehicles/f1tenth_gym_limits.yaml. Runs on `simulator: autodrive` only: config/vehicles/autodrive_roboracer.yaml (the AutoDRIVE car), config/vehicles/autodrive_roboracer_fast.yaml (the same car with the fast tyre set); the gym refuses both. The RViz model follows the vehicle (`urdf/descriptions.yaml`); autodrive_roboracer draws the AutoDRIVE RoboRacer
+vehicle: config/vehicles/f1tenth_default.yaml  # Available: config/vehicles/f1tenth_default.yaml, config/vehicles/f1tenth_gym_limits.yaml. Runs on `simulator: autodrive` only: config/vehicles/autodrive_roboracer.yaml (the AutoDRIVE car), config/vehicles/autodrive_roboracer_fast.yaml (the same car with the fast tyre set), config/vehicles/autodrive_roboracer_uncapped.yaml and autodrive_roboracer_uncapped_window050.yaml (no hand-set speed cap); the gym refuses all four. The RViz model follows the vehicle (`urdf/descriptions.yaml`); autodrive_roboracer draws the AutoDRIVE RoboRacer
 stack:
-  simulator: f1tenth_gym_jax  # Available: f1tenth_gym_jax, autodrive (in development; scenario porto and vehicle autodrive_roboracer or autodrive_roboracer_fast only)
+  simulator: f1tenth_gym_jax  # Available: f1tenth_gym_jax, autodrive (in development; scenario porto and the four AutoDRIVE vehicle files only)
   pose_source: amcl  # Available: ground_truth, slam_toolbox, amcl, mola
   planner: track_centerline  # Available: track_centerline, optimized_raceline
   raceline_optimizer: tum_mincurv_iqp  # Available: tum_mincurv_iqp (default), tum_mintime (used by optimized_raceline)

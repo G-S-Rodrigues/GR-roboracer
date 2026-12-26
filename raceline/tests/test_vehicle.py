@@ -526,3 +526,227 @@ def test_raceline_1410_an_unknown_tyre_set_names_the_known_sets():
         load_tyres(limits, "nope")
     with pytest.raises(ValueError, match="nope"):
         load_tyres(limits, "nope")
+
+
+# -- planning limits, <stem>/planning.yaml (RACELINE-1675) --------------------
+
+
+def _planned_vehicle(tmp_path, planning, controller=20.0, supervisor=20.0):
+    """The gym-limits copy with a planning sidecar and these clamps; the
+    tables reach 20 m/s."""
+
+    def edit(document):
+        _controller("maximum_speed", controller)(document)
+        _supervisor("maximum_speed", supervisor)(document)
+
+    path = _copy_vehicle(tmp_path, edit)
+    if planning is not None:
+        (tmp_path / "vehicle" / "planning.yaml").write_text(planning)
+    return path
+
+
+PLANNING = "maximum_speed: 15.0\nmaximum_yaw_rate: 12.0\n"
+
+
+def test_raceline_1675_planning_limits_set_the_planned_speed_and_yaw(tmp_path):
+    from raceline.vehicle import load_vehicle
+
+    vehicle = load_vehicle(_planned_vehicle(tmp_path, PLANNING))
+
+    assert vehicle.v_max == 15.0
+    assert vehicle.yaw_rate_max == 12.0
+    assert vehicle.planning_path == tmp_path / "vehicle" / "planning.yaml"
+
+
+def test_raceline_1675_without_a_sidecar_nothing_is_planned(tmp_path):
+    from raceline.vehicle import load_vehicle
+
+    vehicle = load_vehicle(_planned_vehicle(tmp_path, None))
+
+    assert vehicle.v_max == 20.0
+    assert vehicle.yaw_rate_max is None
+    assert vehicle.planning_path is None
+
+
+@pytest.mark.parametrize("clamp", ["controller", "supervisor"])
+def test_raceline_1675_a_clamp_below_the_plan_is_refused(tmp_path, clamp):
+    from raceline.vehicle import load_vehicle
+
+    path = _planned_vehicle(tmp_path, PLANNING, **{clamp: 14.0})
+
+    with pytest.raises(
+        ValueError, match=f"{clamp} maximum_speed 14.*planning.*15"
+    ):
+        load_vehicle(path)
+
+
+def test_raceline_1675_clamps_at_or_above_the_plan_may_differ(tmp_path):
+    from raceline.vehicle import load_vehicle
+
+    path = _planned_vehicle(tmp_path, PLANNING, controller=16.0, supervisor=18)
+
+    assert load_vehicle(path).v_max == 15.0
+
+
+def test_raceline_1675_the_tables_must_cover_the_planned_speed(tmp_path):
+    from raceline.vehicle import load_vehicle
+
+    path = _planned_vehicle(tmp_path, PLANNING)
+    (tmp_path / "vehicle" / "ax_max_machines.csv").write_text(
+        "0, 1.0\n14, 1.0\n"
+    )
+
+    with pytest.raises(ValueError, match="does not cover maximum_speed 15"):
+        load_vehicle(path)
+
+
+@pytest.mark.parametrize(
+    "planning,key",
+    [
+        ("maximum_speed: 15.0\n", "maximum_yaw_rate"),
+        ("maximum_yaw_rate: 12.0\n", "maximum_speed"),
+        (PLANNING + "maximum_jerk: 1.0\n", "maximum_jerk"),
+        ("maximum_speed: 0.0\nmaximum_yaw_rate: 12.0\n", "maximum_speed"),
+        ("maximum_speed: 15.0\nmaximum_yaw_rate: -1\n", "maximum_yaw_rate"),
+    ],
+)
+def test_raceline_1675_a_bad_sidecar_names_the_key(tmp_path, planning, key):
+    from raceline.vehicle import load_vehicle
+
+    path = _planned_vehicle(tmp_path, planning)
+
+    with pytest.raises(ValueError, match=f"planning.yaml.*{key}"):
+        load_vehicle(path)
+
+
+@pytest.mark.parametrize("key", ["maximum_speed", "maximum_yaw_rate"])
+@pytest.mark.parametrize(
+    "value", [".inf", "-.inf", ".nan", "true", "fast", "'12'", "[12]", "null"]
+)
+def test_raceline_1675_only_a_finite_positive_number_is_a_limit(
+    tmp_path, key, value
+):
+    from raceline.vehicle import load_vehicle
+
+    good = {"maximum_speed": "15.0", "maximum_yaw_rate": "12.0", key: value}
+    path = _planned_vehicle(
+        tmp_path, "".join(f"{k}: {v}\n" for k, v in good.items())
+    )
+
+    with pytest.raises(ValueError, match=f"planning.yaml.*{key}"):
+        load_vehicle(path)
+
+
+# -- the uncapped AutoDRIVE car, one vehicle file per line (RACELINE-1695) ----
+
+UNCAPPED = "autodrive_roboracer_uncapped"
+UNCAPPED_050 = "autodrive_roboracer_uncapped_window050"
+UNCAPPED_VERSIONS = {
+    UNCAPPED: "autodrive-roboracer-uncapped-v1",
+    UNCAPPED_050: "autodrive-roboracer-uncapped-window050-v1",
+}
+AUTODRIVE = VEHICLES / "autodrive_roboracer"
+
+
+def _document(stem):
+    return yaml.safe_load((VEHICLES / f"{stem}.yaml").read_text())
+
+
+def _set_version(document, version):
+    for section in ("roboracer_metrics", "roboracer_recording"):
+        document[section]["ros__parameters"]["vehicle_parameter_version"] = (
+            version
+        )
+
+
+def test_raceline_1695_the_uncapped_file_is_the_base_car_but_listed_values():
+    base = _document("autodrive_roboracer")
+    _controller("maximum_speed", 23.0)(base)
+    _supervisor("maximum_speed", 23.0)(base)
+    _supervisor("maximum_acceleration", 11.7)(base)
+    _supervisor("maximum_steering_rate", 3.2)(base)
+    _set_version(base, UNCAPPED_VERSIONS[UNCAPPED])
+
+    assert _document(UNCAPPED) == base
+
+
+def test_raceline_1695_the_two_files_are_one_car_under_two_versions():
+    other = _document(UNCAPPED)
+    _set_version(other, UNCAPPED_VERSIONS[UNCAPPED_050])
+
+    assert _document(UNCAPPED_050) == other
+    folders = [VEHICLES / stem for stem in UNCAPPED_VERSIONS]
+    names = [sorted(p.name for p in folder.iterdir()) for folder in folders]
+    assert (
+        names[0]
+        == names[1]
+        == [
+            "ax_max_machines.csv",
+            "ggv.csv",
+            "planning.yaml",
+            "tum_mintime.yaml",
+            "tum_mintime_tyres_gym_fit.yaml",
+        ]
+    )
+    for name in names[0]:
+        assert (folders[0] / name).read_bytes() == (
+            folders[1] / name
+        ).read_bytes(), name
+
+
+def test_raceline_1695_the_uncapped_tables_are_the_identified_laws():
+    laws = yaml.safe_load((AUTODRIVE / "limits_sliding.yaml").read_text())
+    drive, brake = laws["drive_ax"], laws["braking_ax"]
+    speeds = [float(v) for v in range(24)]
+    ggv = _table_rows(VEHICLES / UNCAPPED / "ggv.csv")
+    machines = _table_rows(VEHICLES / UNCAPPED / "ax_max_machines.csv")
+
+    assert [row[0] for row in ggv] == speeds
+    assert [row[0] for row in machines] == speeds
+    for v, ax, ay in ggv:
+        want = brake["intercept"] + brake["slope"] * v
+        assert ax == pytest.approx(want, abs=1e-6), v
+        assert ay == 9.81, v
+    for v, ax in machines:
+        want = max(0.0, drive["intercept"] + drive["slope"] * v)
+        assert ax == pytest.approx(want, abs=1e-6), v
+
+
+def test_raceline_1695_the_solver_gets_the_identified_steering_slew():
+    identified = yaml.safe_load((AUTODRIVE / "identified.yaml").read_text())
+    slew = identified["measurements"]["steering"]["slew"]["value"]
+    sup = _document(UNCAPPED)["roboracer_safety_supervisor"]["ros__parameters"]
+    base = yaml.safe_load((AUTODRIVE / "tum_mintime.yaml").read_text())
+    uncapped = yaml.safe_load(
+        (VEHICLES / UNCAPPED / "tum_mintime.yaml").read_text()
+    )
+
+    assert sup["maximum_steering_rate"] == slew
+    assert uncapped["t_delta"] == pytest.approx(
+        sup["maximum_steering_angle"] / slew, abs=1e-9
+    )
+    assert uncapped == {**base, "t_delta": uncapped["t_delta"]}
+    tyres = "tum_mintime_tyres_gym_fit.yaml"
+    assert (VEHICLES / UNCAPPED / tyres).read_bytes() == (
+        AUTODRIVE / tyres
+    ).read_bytes()
+
+
+def test_raceline_1695_the_uncapped_files_are_planned_to_23_mps():
+    from raceline.vehicle import load_vehicle
+
+    for stem, version in UNCAPPED_VERSIONS.items():
+        vehicle = load_vehicle(VEHICLES / f"{stem}.yaml")
+        assert vehicle.version == version
+        assert (vehicle.v_max, vehicle.yaw_rate_max) == (23.0, 12.0)
+
+
+def test_raceline_1695_tum_accepts_the_uncapped_tables(tmp_path):
+    from raceline.tum import run_tum, write_tum_track
+
+    inputs = _tum_inputs(tmp_path, VEHICLES / UNCAPPED)
+    track = write_tum_track(_oval(), W_RIGHT, W_LEFT, tmp_path / "oval.csv")
+    traj = run_tum(track, inputs, "mincurv_iqp", 0.3, timeout=120)
+
+    assert traj.ndim == 2 and traj.shape[1] == 7
+    assert np.isfinite(traj).all()

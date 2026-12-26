@@ -31,7 +31,12 @@ AUTODRIVE_BRIDGES = ("ours", "official")
 # gym and points at `simulator:=autodrive`. BRINGUP-1650 keeps this equal to
 # the contract test's NOT_GYM_CAST.
 GYM_INCOMPATIBLE_VEHICLES = frozenset(
-    {"autodrive_roboracer", "autodrive_roboracer_fast"}
+    {
+        "autodrive_roboracer",
+        "autodrive_roboracer_fast",
+        "autodrive_roboracer_uncapped",
+        "autodrive_roboracer_uncapped_window050",
+    }
 )
 
 

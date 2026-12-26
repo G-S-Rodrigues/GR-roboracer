@@ -28,13 +28,14 @@ Two projects live here:
   the exchange is CSV files. The minimum-curvature code is unmodified; the
   pin is now the owner's fork
   (`G-S-Rodrigues/GR-roboracer-global_racetrajectory_optimization`) at full
-  SHA `9fee75320260bcc07fd625e985dbd7ccca7dcf24` (was `8bedf4c`, part 8F), whose minimum-curvature path
+  SHA `9f20ef71334dcf7740b985664e488a9bb355e88c` (was `9fee753`), whose minimum-curvature path
   is byte-identical to upstream's b1b38ec (proved in the fork, TUMFORK-4010).
   What the fork adds, all minimum-time only: a solve seeded from a
   minimum-curvature line and its speed (`seed_line`, `mu_init` 1e-3, so a cold
   start's stall on Spielberg is avoided), exact arc-length for the closure,
-  and a periodic speed interpolation so the last row does not jump back to the
-  first.
+  a periodic speed interpolation so the last row does not jump back to the
+  first, and a yaw-rate bound read from the ini's `omega_z_max` (pi/2 without
+  it).
 
 ## The install decision (spike, 2026-10-13)
 
@@ -379,7 +380,7 @@ done
   `tum_mintime_tyres_gym_fit.yaml`: a stand-in copied from the F1TENTH gym fit,
   not identified from AutoDRIVE (its provenance and AutoDRIVE's WheelCollider
   friction curves are in `reference.yaml`), so `--optimizer tum_mintime` runs
-  on it; no minimum-time line is committed for it. `autodrive_roboracer_fast` (higher caps, its own tables) has one for Porto. Its min-curv ini
+  on it; no minimum-time line is committed for it. `autodrive_roboracer_fast` (higher caps, its own tables) has one for Porto, and the uncapped car has two (below). Its min-curv ini
   records mass 3.47 and length 0.50 (inert there, as the comment above
   `tum_ini` says).
   The solver's outcome is the yaml's top-level `solver:` (status, iterations,
@@ -391,7 +392,7 @@ done
   The exported path is more curved than the solver's own states (Porto cw, fast
   car, margin 0.40: kappa -0.663 against the model's -0.357 at s 26.5 m), so the
   solver's speed on it reached 1.052 x the GGV a_y and the verifier rejected it;
-  the cause of that gap is not pinned down. The flag is recorded in `command`
+  the cause is the solver's 2 m curvature window (below). The flag is recorded in `command`
   and `parameters.speed_reprofile`. The Porto fast line uses it; the Spielberg
   lines do not.
   The flag also works with `tum_mincurv_iqp`. There it repairs a speed jump at
@@ -407,6 +408,29 @@ done
   Spielberg: default vehicle 170 iterations, 42 s of solve, ~16 min for the
   command, TUM's lap estimate 111.88 s (measured in the sim: 112.12 s, SIM-3120);
   gym-limits 1518 iterations, 328 s of solve, ~20 min, estimate 32.37 s.
+- *Curvature window (`--curvature-window M`, `tum_mintime` only).* The solver's
+  curvature preview and review, 2 m by default, recorded as
+  `parameters.curvature_window` when given. At 2 m the solver sees a smoothed
+  corner (0.72 1/m where the exported line has 1.08, in the 2026-12-25 spike)
+  and plans too fast there.
+- *Planning limits (`config/vehicles/<stem>/planning.yaml`, optional).*
+  `maximum_speed` (both speed clamps must be at or above it) and
+  `maximum_yaw_rate`, the solver's `omega_z_max`. Without the file a line is
+  planned to the supervisor's `maximum_speed` and a pi/2 rad/s yaw rate. With it
+  the record also carries `planning_sha256` and `report`, and the CLI prints the
+  report: lap estimate, the share of solver nodes at each limit (grip, drive,
+  braking, steering, speed cap, yaw rate) and the line's combined grip
+  (`hypot(a_x, a_y)` over the a_y limit). It is reported, never judged: the
+  verifier checks a_x and a_y separately.
+- *The uncapped AutoDRIVE car* (`autodrive_roboracer_uncapped.yaml` and
+  `_uncapped_window050.yaml`, equal but for the version) has two Porto
+  minimum-time lines: window 0.5 m, limit set
+  `autodrive-identified-full-const-window050cm-v1`, lap estimate 6.296 s,
+  combined grip 0.993; window 2 m,
+  `autodrive-identified-full-const-window200cm-v1`, 6.123 s, 1.180 and over 1 on
+  11.8 % of the lap. Estimates, never driven. The solver braked at 5.29 m/s^2;
+  drive and brake above 4.92 m/s are extrapolated. The lines come within 0.417 m
+  and 0.418 m of an occupied cell of the original `Porto.pgm`.
 - *Plots.* The CLI writes diagnostic plots (overview, curvature, usage,
   clearance and speed, and what binds each node: wall bound, tyre or speed
   cap) on success and when the verifier rejects, to `log/raceline/<track>/

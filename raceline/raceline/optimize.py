@@ -135,6 +135,7 @@ def tum_mintime_ini(
     margin: float,
     tyre_set: str = MINTIME_TYRE_SET,
     extra: float = MINTIME_WIDTH_EXTRA,
+    curv_window: float = MINTIME_CURV_WINDOW,
 ) -> str:
     """The text of TUM's ``racecar_f110.ini`` for the fork's minimum-time run.
 
@@ -156,8 +157,8 @@ def tum_mintime_ini(
     ini = ini.replace(old, f'"stepsize_reg": {MINTIME_STEP_REG}')
     curv = json.dumps(
         {
-            "d_preview_curv": MINTIME_CURV_WINDOW,
-            "d_review_curv": MINTIME_CURV_WINDOW,
+            "d_preview_curv": curv_window,
+            "d_review_curv": curv_window,
             "d_preview_head": 1.0,
             "d_review_head": 1.0,
         }
@@ -224,6 +225,9 @@ def tum_mintime_ini(
         },
         "pwr_params_mintime": {"pwr_behavior": False},
     }
+    # Only when planned, so an unplanned vehicle's ini keeps its bytes.
+    if vehicle.yaw_rate_max is not None:
+        sections["vehicle_params_mintime"]["omega_z_max"] = vehicle.yaw_rate_max
     for key, value in sections.items():
         ini += f"{key}={json.dumps(value)}\n"
     return ini
@@ -500,6 +504,8 @@ def mintime_chain(
     reference_csv: Path | None = None,
     reference_out: Path | None = None,
     live_view: Path | None = None,
+    curv_window: float = MINTIME_CURV_WINDOW,
+    export_dir: Path | None = None,
 ) -> tuple[Raceline, dict]:
     """Map -> min-curv reference -> min-time seeded from it (R-SEED).
 
@@ -510,6 +516,9 @@ def mintime_chain(
     iterations on the same optimum), so a run from the committed file and an
     end-to-end run make the same computation. Returns the line and the
     solver's status.
+
+    ``curv_window`` is the solver's curvature preview and review, m; with
+    ``export_dir`` the fork's export of the solve is written there.
 
     With ``live_view`` the min-curv stages write the stage ``mintime_seed``
     and the solve the stage ``mintime`` (``stage_end`` carries the solver's
@@ -539,9 +548,8 @@ def mintime_chain(
         "threads": MINTIME_THREADS,
     }
     with tempfile.TemporaryDirectory() as tmp:
-        inputs = write_tum_inputs(
-            vehicle, Path(tmp) / "inputs", tum_mintime_ini(vehicle, margin)
-        )
+        ini = tum_mintime_ini(vehicle, margin, curv_window=curv_window)
+        inputs = write_tum_inputs(vehicle, Path(tmp) / "inputs", ini)
         csv_path = write_tum_track(
             reference.xy,
             reference.w_right,
@@ -558,6 +566,7 @@ def mintime_chain(
             if live_view is None
             else {"live_view": live_view, "live_stage": stage}
         )
+        export = {} if export_dir is None else {"export_dir": export_dir}
         traj, status = _live_child(
             live_view,
             stage,
@@ -569,6 +578,7 @@ def mintime_chain(
                 options,
                 timeout,
                 **live,
+                **export,
             ),
         )
         _live_event(live_view, stage, "pass_end", **{"pass": 1})

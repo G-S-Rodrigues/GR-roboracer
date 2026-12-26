@@ -1,9 +1,11 @@
 """Tier 1: the seam to the fork's minimum-time solver, with a fake env."""
 
+import functools
 import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from raceline import tum
 
@@ -118,6 +120,44 @@ def test_raceline_1430_exports_into_a_temp_dir_never_the_package(
     export = Path(fake.calls[0][1][4])
     assert tum._TUM_ENV not in export.parents
     assert not export.exists()  # cleaned up: a temp dir, not a kept one
+
+
+class _StatusThenFail(FakeEnv):
+    """A solve that leaves its status in the export before it gives up."""
+
+    def __call__(self, script, args, timeout, env=None):
+        result = super().__call__(script, args, timeout, env)
+        folder = Path(args[4]) / "mintime"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "solver_status.json").write_text(json.dumps(STATUS))
+        return result
+
+
+@pytest.mark.parametrize("fail", [None, NOT_CONVERGED])
+def test_raceline_1430_a_given_export_dir_is_passed_on_and_kept(
+    monkeypatch, tmp_path, fail
+):
+    fake = _StatusThenFail(tmp_path, fail=fail)
+    monkeypatch.setattr(tum, "_tum_env_call", fake)
+    kept = tmp_path / "kept"
+    solve = functools.partial(
+        tum.run_tum_mintime,
+        tmp_path / "t.csv",
+        tmp_path / "inputs",
+        1.1,
+        tmp_path / "seed.csv",
+        dict(OPTIONS),
+        export_dir=kept,
+    )
+
+    if fail:
+        with pytest.raises(tum.MintimeFailed):
+            solve()
+    else:
+        assert solve()[1] == STATUS
+
+    assert fake.calls[0][1][4] == str(kept)
+    assert (kept / "mintime" / "solver_status.json").is_file()
 
 
 def test_raceline_1430_not_converged_raises_naming_status_and_iterations(
