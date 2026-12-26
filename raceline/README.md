@@ -440,19 +440,20 @@ done
   committed line.
 - *Pictures of a line (`raceline.draw`).* `raceline.diagnose` answers "is this line feasible, and
   what binds it"; `raceline.draw` shows what the lap looks like. One line (its folder or its
-  `raceline.csv`) gives one PNG with four panels: planned speed on the map, braking and speeding up
-  on the map, speed along the lap, tyre grip along the lap. The map, vehicle and drag are the ones
-  the line's `raceline.yaml` names; the closest wall is `limits.md`'s "Closest approach". Several
-  lines of one track are drawn together, and `--driven [N=]CSV` (rows of `time,x,y`; `N` is the
-  line the car followed) adds driven positions on an enlarged corner.
+  `raceline.csv`) gives one PNG with four panels: planned speed on the map, slowing down and speeding
+  up on the map, speed along the lap, tyre grip along the lap. The map, vehicle and drag are the ones
+  the line's `raceline.yaml` names; the closest wall is `limits.md`'s "Closest approach", from the
+  car's centre line. Several lines of one track are drawn together, and `--driven [N=]CSV` (rows of
+  `time,x,y`; `N` is the line the car followed) adds driven positions on an enlarged corner.
 
   ```bash
   docker exec gr-roboracer-dev bash -lc 'cd /ws && env -u PYTHONPATH uv run --project raceline \
-    --locked python -m raceline.draw third_party/GR-roboracer-data/tracks/<Map>/racelines/<optimizer>/<limit set>'
+    --locked python -m raceline.draw third_party/GR-roboracer-data/tracks/<Map>/racelines/<optimizer>/<limit set> \
+    --out .scratch-out/<Map>.png'
   ```
 
-  The PNG goes to `log/raceline/<track>/draw/` (`--out`). `--tight-radius` (default 1.3 m),
-  `--title`, `--label`, `--zoom-at`, `--max-speed` and `--root` are in `--help`.
+  Without `--out` the PNG goes to `log/raceline/<track>/draw/`, which in the container is a volume
+  the host does not see. `--title`, `--label` and `--zoom-at` are in `--help`.
 - *Live view (`--live-view PATH`).* Appends every optimizer iteration to a JSONL file, copied to
   `live_view.jsonl` beside the plots once the verifier has ruled (a solver failure leaves it only at
   PATH; `--no-plots` skips the copy). It does not change the line (RACELINE-1660: the CSVs are
