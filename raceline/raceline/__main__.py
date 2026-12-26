@@ -1,8 +1,16 @@
 """``python -m raceline``: optimize a raceline, verify it, write it.
 
-Exit codes: 0 written, 2 rejected by the verifier (nothing written), 3 the
-input was refused, by the extractor or by ``--margin auto`` finding no room
-(nothing written, TUM never run).
+Exit codes; nothing is written unless the code is 0:
+
+0  written
+2  no line passed: the verifier rejected it or, with ``--margin auto`` or
+   ``--repair``, the solver failed (also argparse's code for a bad argument)
+3  the input was refused, by the extractor, by ``--margin auto`` finding no
+   room, or ``--ground-truth-map`` without ground-truth walls (TUM never run)
+4  a solve ran out of time (``--timeout``, or the solver's own limit)
+
+Any other code is an error: options that do not go together, or a solver
+failure without ``--margin auto`` or ``--repair``.
 """
 
 from __future__ import annotations
@@ -65,6 +73,7 @@ from raceline.optimize import (
     write_raceline_csv,
 )
 from raceline.track import load_track
+from raceline.tum import MintimeFailed
 from raceline.vehicle import VehicleLimits, load_tyres, load_vehicle
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -92,6 +101,7 @@ CODE_FILES = (
 # runner shape the min-time inputs as much as the wrapper does.
 MINTIME_CODE_FILES = CODE_FILES
 DEFAULT_PLOTS = PACKAGE.parent / "log" / "raceline"
+EXIT_OUT_OF_TIME = 4
 
 
 def _sha256(path: Path) -> str:
@@ -180,6 +190,15 @@ def _margins(vehicle: VehicleLimits, width: float) -> list[float]:
     start = margin_for_width(vehicle, width)
     steps = round((start - MARGIN_FLOOR_M) / MARGIN_STEP_M)
     return [round(start - k * MARGIN_STEP_M, 6) for k in range(steps + 1)]
+
+
+def _out_of_time(err: Exception) -> bool:
+    """``--timeout``, or IPOPT's wall or CPU time limit. It says how busy the
+    machine was, nothing about the line, so it is never a rejected attempt."""
+    return isinstance(err, subprocess.TimeoutExpired) or (
+        isinstance(err, MintimeFailed)
+        and str(err.status).endswith("Time_Exceeded")
+    )
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -618,6 +637,13 @@ def main(argv: list[str] | None = None) -> int:
                     )
                     code = judge(line, solved)
             except (RuntimeError, subprocess.TimeoutExpired) as err:
+                if _out_of_time(err):
+                    print(
+                        f"out of time at margin {margin:.2f} m, nothing "
+                        f"written: {err}",
+                        file=sys.stderr,
+                    )
+                    return EXIT_OUT_OF_TIME
                 if not retrying:
                     raise
                 print(f"  solver failed: {err}", file=sys.stderr)

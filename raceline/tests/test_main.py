@@ -8,6 +8,7 @@ import hashlib
 import json
 import shlex
 import shutil
+import subprocess
 from pathlib import Path
 
 import cv2
@@ -1269,16 +1270,21 @@ def _drawn_args(tmp_path):
     return ["--map", str(ring), *pose, "--walls", "drawn"]
 
 
-def _attempts(monkeypatch, tmp_path, *extra, verdicts=(True,), broken=()):
+def _attempts(
+    monkeypatch, tmp_path, *extra, verdicts=(True,), broken=(), raises=None
+):
     """A drawn-map min-time run with the solver, repair and verdicts faked.
 
     ``verdicts`` says in turn whether each verified line passes (the last one
-    repeats); the solves numbered in ``broken`` do not converge. Returns (exit
-    code, record folder, what was called)."""
+    repeats); the solves numbered in ``broken`` do not converge, and
+    ``raises`` maps a solve's number (or ``"repair"``) to what it raises.
+    Returns (exit code, record folder, what was called)."""
     seen = {"solve": [], "repair": [], "verify": [], "chain_walls": []}
 
     def solve(track_csv, inputs_dir, safety_width, seed_csv, options, timeout):
         seen["solve"].append(safety_width)
+        if raises and len(seen["solve"]) - 1 in raises:
+            raise raises[len(seen["solve"]) - 1]
         if len(seen["solve"]) - 1 in broken:
             raise tum.MintimeFailed("Infeasible_Problem_Detected", 3)
         rows = _feasible_tum()(track_csv, inputs_dir, "mintime", safety_width)
@@ -1290,6 +1296,8 @@ def _attempts(monkeypatch, tmp_path, *extra, verdicts=(True,), broken=()):
 
     def repair(line, vehicle, margin, walls, timeout):
         seen["repair"].append((margin, walls))
+        if raises and "repair" in raises:
+            raise raises["repair"]
         return line
 
     real_verify = verify.verify
@@ -1529,3 +1537,50 @@ def test_raceline_1845_without_repair_the_record_has_no_such_key(
     doc = _record(folder)
     assert "repair" not in doc["parameters"]
     assert doc["command"].endswith("--margin 0.4")
+
+
+OUT_OF_TIME = {
+    "timeout": subprocess.TimeoutExpired("run_tum_mintime.py", 5.0),
+    "wall_time": tum.MintimeFailed("Maximum_WallTime_Exceeded", 900),
+    "cpu_time": tum.MintimeFailed("Maximum_CpuTime_Exceeded", 900),
+}
+
+
+@pytest.mark.parametrize("kind", sorted(OUT_OF_TIME))
+@pytest.mark.parametrize("extra", [("auto", "--repair"), ("0.4",)])
+def test_raceline_1840_a_time_limit_stops_the_run(
+    monkeypatch, tmp_path, capsys, kind, extra
+):
+    """A busy machine is not a rejected line: no step down, no repair."""
+    code, folder, seen = _attempts(
+        monkeypatch,
+        tmp_path,
+        "--margin",
+        *extra,
+        raises={0: OUT_OF_TIME[kind]},
+    )
+
+    assert code == runner.EXIT_OUT_OF_TIME
+    assert len(seen["solve"]) == 1 and seen["repair"] == []
+    assert not folder.exists()
+    err = capsys.readouterr().err
+    assert "out of time" in err and "nothing written" in err
+
+
+def test_raceline_1840_a_repair_out_of_time_stops_the_run(
+    monkeypatch, tmp_path, capsys
+):
+    code, folder, seen = _attempts(
+        monkeypatch,
+        tmp_path,
+        "--margin",
+        "auto",
+        "--repair",
+        verdicts=(False,),
+        raises={"repair": OUT_OF_TIME["timeout"]},
+    )
+
+    assert code == runner.EXIT_OUT_OF_TIME
+    assert len(seen["solve"]) == 1 and len(seen["repair"]) == 1
+    assert not folder.exists()
+    assert "out of time" in capsys.readouterr().err
