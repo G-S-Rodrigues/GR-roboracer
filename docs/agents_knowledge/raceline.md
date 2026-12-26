@@ -266,8 +266,8 @@ owner's window for them). The per-line table is in raceline/README "Racelines". 
 tracks, two windows), each made twice and byte-identical, every one passed the verifier, and every one
 asks the tyres for at most 7.164 m/s^2 at a step's start. The old definition, `hypot(a_x, a_y)` over 7.2,
 still reads up to 1.12 where the car brakes, because drag does part of the braking. Porto driven
-(AutoDRIVE, Pure Pursuit, ground-truth pose, 9 flying laps each): 0.5 m 7.066 s and never let go; 2 m
-6.975 s with one slide and no hit. The two 9.81 lines hit the wall every lap. The league lines are undriven.
+(AutoDRIVE, Pure Pursuit, ground-truth pose, 9 valid drives and 27 flying laps each): 0.5 m 7.068 s and
+never let go; 2 m 6.962 s without a slide, but slid in 2 of 36 passes of s 8-11, once into the wall. The two 9.81 lines hit the wall every lap. The league lines are undriven.
 
 **Why the league tracks gave no line, 2026-12-25.** One of six past finals gave a line; four causes:
 

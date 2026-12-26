@@ -104,14 +104,14 @@ There are two files because a line is found by the vehicle's version, and Porto 
 car, made with different solver curvature windows; the four sim-league tracks (`SRL_*`) have one, with the 0.5 m window.
 The files differ only in the version string:
 
-| Vehicle file | Its Porto line (limit set) | Curvature window | Lap estimate | Driven, mean of 9 flying laps |
+| Vehicle file | Its Porto line (limit set) | Curvature window | Lap estimate | Driven, mean of the laps without a slide |
 |---|---|---|---|---|
-| `autodrive_roboracer_uncapped_window050.yaml` | `autodrive-identified-full-const-window050cm-v2` | 0.5 m | 7.036 s | 7.066 s |
-| `autodrive_roboracer_uncapped.yaml` | `autodrive-identified-full-const-window200cm-v2` | 2 m | 6.925 s | 6.975 s |
+| `autodrive_roboracer_uncapped_window050.yaml` | `autodrive-identified-full-const-window050cm-v2` | 0.5 m | 7.036 s | 7.068 s |
+| `autodrive_roboracer_uncapped.yaml` | `autodrive-identified-full-const-window200cm-v2` | 2 m | 6.925 s | 6.962 s |
 
 Both are planned at 7.2 m/s^2 with braking and cornering sharing the grip. The lap estimates come from the vehicle model; the
-driven laps are from the AutoDRIVE simulator with Pure Pursuit and ground-truth pose, where the 2 m line slid once without a
-hit and the 0.5 m line never did. The solver braked at 5.29 m/s^2. Against the original `Porto.pgm`, not the cleaned map the
+driven laps are from the AutoDRIVE simulator with Pure Pursuit and ground-truth pose, 9 valid drives each. There the 2 m line slid
+in 2 of 36 passes of the tightest corner, once into the wall, and the 0.5 m line never did. The solver braked at 5.29 m/s^2. Against the original `Porto.pgm`, not the cleaned map the
 verifier's walls come from, the lines come within 0.404 m (0.5 m window) and 0.408 m (2 m) of an occupied cell. Each line's
 `limits.md` has the rest. To drive one:
 

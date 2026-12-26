@@ -458,8 +458,8 @@ done
 
   | Track | Window | Lap estimate | Margin | Repaired | Smallest radius | Share below 1.3 m | Driven |
   |---|---|---|---|---|---|---|---|
-  | Porto | 0.5 m | 7.036 s | 0.40 m | no | 0.96 m | 7.1 % | 7.066 s, 9 flying laps |
-  | Porto | 2 m | 6.925 s | 0.40 m | no | 0.86 m | 9.1 % | 6.975 s, 9 flying laps, one slide |
+  | Porto | 0.5 m | 7.036 s | 0.40 m | no | 0.96 m | 7.1 % | 7.068 s, 27 flying laps, no slide |
+  | Porto | 2 m | 6.925 s | 0.40 m | no | 0.86 m | 9.1 % | 6.962 s without a slide, 27 flying laps, 2 slides (one wall hit) |
   | SRL_2025_CDC_TF | 0.5 m | 9.263 s | 0.35 m | yes | 0.57 m | 6.6 % | no |
   | SRL_2025_ICRA | 0.5 m | 12.017 s | 0.35 m | yes | 0.72 m | 4.7 % | no |
   | SRL_2026_ICRA | 0.5 m | 11.679 s | 0.40 m | no | 0.68 m | 8.0 % | no |
