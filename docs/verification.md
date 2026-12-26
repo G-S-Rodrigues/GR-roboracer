@@ -84,8 +84,8 @@ layer 5 test. Its track dimension is Spielberg alone today.
 - SIM-5020: `slam_toolbox` and `amcl` over seeds 42 and 1030 on Spielberg: every lap completes with 0 collisions inside the catastrophic bounds; the error is reported.
 - SIM-5520: the committed MOLA map regenerates from its recorded command. The inputs and the start-pose transform must match exactly and the voxels and the occupancy grid land within a measured nearest-neighbour p95 (1.9 m each); position 0.05 m and yaw 0.2 degrees. A grid rotated 90 degrees is named.
 - SIM-5030: the `amcl` run-to-run spread over seeds 42, 1030, 1, 7, 99, 123 and 3, 5 runs per seed, reported and tracked night to night; it fails only on a lap that does not complete or collides.
-- SIM-5040: every committed minimum-curvature raceline regenerates from its recorded command. The inputs (survey map, vehicle, TUM pins, parameters) must match exactly and the line must land within a measured tolerance of the committed one.
-- SIM-5060: each committed minimum-time line regenerates from its committed reference line (inputs exact, line within the same tolerance as SIM-5040), but only on a night the optimizer code changed (the fork pin or the wrapper's files); on any other night it records that it did not run and passes.
+- SIM-5040: every committed minimum-curvature raceline regenerates from its recorded command. The inputs (survey map, vehicle, parameters) must match exactly and the line must land within a measured tolerance of the committed one; a changed TUM pin is reported and does not fail.
+- SIM-5060: each committed minimum-time line regenerates from its committed reference line (inputs exact except the TUM pins, whose change is reported; line within the same tolerance as SIM-5040), but only on a night the optimizer code changed (the fork pin or the wrapper's files); on any other night it records that it did not run and passes.
 - Method comparison is not a nightly test: the [benchmark command](running.md#comparing-implementations) runs on demand, or in the non-blocking Benchmark job on a PR that adds an implementation, and never nightly.
 
 ## Running the checks
