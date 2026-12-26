@@ -1,0 +1,2 @@
+maximum_speed: 23.0      # m/s
+maximum_yaw_rate: 12.0   # rad/s

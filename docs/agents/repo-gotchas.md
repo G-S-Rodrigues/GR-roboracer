@@ -572,7 +572,10 @@ Traps any task in this repository can hit. Each one cost real time at least once
     proves none of them. A byte change to optimizer code (`optimize.py`, `tum.py`, `tum_env/*`) is never
     covered: it regenerates. One owner exception (2026-12-20, issue 114): the live view changed those
     files without a regeneration, since RACELINE-1660 shows the line is byte-identical on the oval. The
-    test does not compare `code:`, so it stays green on such an edit; SIM-5040 reports the drift. #104's `racing_*` to `roboracer_*` is the first case. Separately, `python -m raceline --track
+    test does not compare `code:`, so it stays green on such an edit; SIM-5040 reports the drift. A second
+    exception (issue 117, a provisional call of 2026-12-25 the owner has not confirmed): the planning
+    limits and curvature window changed those files without a regeneration, on proof that all five
+    records' solver input, the oval line and the Porto fast line are byte-identical. #104's `racing_*` to `roboracer_*` is the first case. Separately, `python -m raceline --track
     config/tracks/<t>.yaml` writes `tracks/<t>/` with the track file's lower-case stem, but the launch
     looks the line up by map name (`Spielberg`): on Spielberg `planner:=optimized_raceline` silently
     keeps the pinned line, on Porto it raises `no committed raceline`. Generate a line meant for the

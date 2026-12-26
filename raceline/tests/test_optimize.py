@@ -954,3 +954,41 @@ def test_raceline_1835_repair_hands_the_solver_a_narrow_band(
     assert np.allclose(track[:, 3], min(left, band), atol=1e-2)
     assert len(got.s) == len(line.s)  # the closing row is dropped
     assert np.allclose(got.x, line.x + SHIFT)
+
+
+# -- the planned yaw-rate bound in the min-time ini (RACELINE-1680) ----------
+
+
+def _planned_gym_vehicle():
+    vehicle = load_vehicle(VEHICLES / "f1tenth_gym_limits.yaml")
+    return dataclasses.replace(vehicle, yaw_rate_max=12.0)
+
+
+def test_raceline_1680_a_planned_yaw_rate_reaches_the_mintime_ini():
+    ini = optimize.tum_mintime_ini(_planned_gym_vehicle(), 0.40)
+
+    line = next(
+        x for x in ini.splitlines() if x.startswith("vehicle_params_mintime=")
+    )
+    assert json.loads(line.split("=", 1)[1])["omega_z_max"] == 12.0
+
+
+def test_raceline_1680_an_unplanned_vehicle_has_no_yaw_key():
+    vehicle = load_vehicle(VEHICLES / "f1tenth_gym_limits.yaml")
+
+    assert "omega_z_max" not in optimize.tum_mintime_ini(vehicle, 0.40)
+
+
+# -- the curvature window in the min-time ini (RACELINE-1680) ----------------
+
+
+def test_raceline_1680_the_curvature_window_moves_only_its_two_keys():
+    vehicle = load_vehicle(VEHICLES / "f1tenth_gym_limits.yaml")
+    default = optimize.tum_mintime_ini(vehicle, 0.40)
+    old = '"d_preview_curv": 2.0, "d_review_curv": 2.0'
+    assert old in default
+
+    narrow = optimize.tum_mintime_ini(vehicle, 0.40, curv_window=0.5)
+
+    new = '"d_preview_curv": 0.5, "d_review_curv": 0.5'
+    assert narrow == default.replace(old, new)

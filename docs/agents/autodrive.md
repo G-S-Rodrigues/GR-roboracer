@@ -148,7 +148,7 @@ Three places hold its tests, by what each needs:
 - Porto runs **clockwise** (the sim's lap counter increments 12 times with the regenerated `config/tracks/porto.yaml`).
   The spawn lands within 0.05 m of the mapped start. Measured live, three runs: lap 13.73 s, stack and sim lap times within
   0.05 s, 0 collisions, qualification score 137.3 s, `/ground_truth/odom` max gap 54-80 ms (median 6 ms), no STALE_INPUT.
-- **Stale-input timeout and frame gaps (owner call #27).** Both AutoDRIVE vehicle files set the supervisor's
+- **Stale-input timeout and frame gaps (owner call #27).** All four AutoDRIVE vehicle files set the supervisor's
   `stale_input_timeout_ms` to 200 (the gym's stay 100). The sim runs on wall time and its frame gaps are delivery
   delays, not sim stalls; the car keeps moving on the last command through them. Measured max gaps: 97.6 ms for the
   sim alone at load 6.4 (395 s, none at 100 ms or more); 127 and 132 ms with the full stack plus MOLA (both latched at

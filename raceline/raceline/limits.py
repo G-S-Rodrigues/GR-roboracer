@@ -24,6 +24,59 @@ def _ini_number(ini: str, key: str) -> str:
     return found.group(1) if found else "n/a"
 
 
+def shares(report: dict) -> str:
+    """``report``'s active limits as one line of percentages."""
+    return ", ".join(
+        f"{name.replace('_', ' ')} {100 * share:.0f} %"
+        for name, share in report["active_limits"].items()
+    )
+
+
+def _extra_rows(record: dict) -> list[tuple[str, str]]:
+    """Rows for what only some records have, so older tables keep their text."""
+    params = record["parameters"]
+    ini = params.get("ini", "")
+    veh = record["vehicle"]
+    rows = []
+    if '"omega_z_max"' in ini:
+        bound = _ini_number(ini, "omega_z_max")
+        rows.append(("yaw-rate bound (rad/s)", bound))
+    if "planning_sha256" in veh:
+        rows.append(("planning.yaml sha256", f"`{veh['planning_sha256']}`"))
+    if "curvature_window" in params:
+        rows.append(("curvature window (m)", f"{params['curvature_window']}"))
+    report = record.get("report")
+    if report is None:
+        return rows
+    mass = float(_ini_number(ini, "mass"))
+    grip = report["combined_grip"]
+    braking = report["hardest_braking"]
+    rows += [
+        ("lap estimate (s)", f"{report['lap_estimate_s']:.3f}"),
+        ("active limits (share of solver nodes)", shares(report)),
+        (
+            "combined grip",
+            f"max {grip['max']:.3f}, {100 * grip['share_over']:.1f} % of the "
+            "lap over 1",
+        ),
+        (
+            "drive the solver was given (m/s^2)",
+            f"{float(_ini_number(ini, 'f_drive_max')) / mass:.2f}",
+        ),
+        (
+            "brake the solver was given (m/s^2)",
+            f"{float(_ini_number(ini, 'f_brake_max')) / mass:.2f}",
+        ),
+        ("line top speed (m/s)", f"{report['top_speed_mps']:.2f}"),
+        (
+            "line's hardest braking",
+            f"{braking['decel_mps2']:.2f} m/s^2 at "
+            f"{braking['speed_mps']:.2f} m/s",
+        ),
+    ]
+    return rows
+
+
 def render(record: dict, vehicle: VehicleLimits) -> str:
     """The marked table block (markers included) for ``record``."""
     params = record["parameters"]
@@ -47,6 +100,7 @@ def render(record: dict, vehicle: VehicleLimits) -> str:
         ("vehicle file", f"`{veh['path']}` sha256 `{veh['sha256']}`"),
         ("ggv.csv sha256", f"`{veh['ggv_sha256']}`"),
         ("ax_max_machines.csv sha256", f"`{veh['ax_max_machines_sha256']}`"),
+        *_extra_rows(record),
     ]
     lines = [BEGIN, "", "| Limit | Value |", "|---|---|"]
     lines += [f"| {k} | {v} |" for k, v in rows]

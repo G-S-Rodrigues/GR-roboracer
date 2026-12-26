@@ -90,6 +90,10 @@ roles:
           - config/vehicles/autodrive_roboracer/*
           - config/vehicles/autodrive_roboracer_fast.yaml
           - config/vehicles/autodrive_roboracer_fast/*
+          - config/vehicles/autodrive_roboracer_uncapped.yaml
+          - config/vehicles/autodrive_roboracer_uncapped/*
+          - config/vehicles/autodrive_roboracer_uncapped_window050.yaml
+          - config/vehicles/autodrive_roboracer_uncapped_window050/*
           - config/tracks/porto.yaml
           - config/tracks/srl_*.yaml
           - config/scenarios/porto.yaml

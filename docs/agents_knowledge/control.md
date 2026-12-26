@@ -59,6 +59,7 @@ Verified against `origin/main` 7c9ff4a on 2026-11-14.
 | `f1tenth_gym_limits.yaml` | 0.3302 | 1.0 | **20.0** | 9.51 | 0.4189 | 3.2 | 0.155 | 100 ms |
 | `autodrive_roboracer.yaml` | 0.324 | 1.0 | 3.0 | 2.0 | 0.5236 | 1.5 | 0.135 | 200 ms |
 | `autodrive_roboracer_fast.yaml` | 0.324 | 1.0 | 4.5 | 4.0 | 0.5236 | 1.5 | 0.135 | 200 ms |
+| `autodrive_roboracer_uncapped.yaml`, `_uncapped_window050.yaml` | 0.324 | 1.0 | 23.0 | 11.7 | 0.5236 | 3.2 | 0.135 | 200 ms |
 
 The fast file came with [PR #88](https://github.com/G-S-Rodrigues/GR-roboracer/pull/88). The 200 ms
 AutoDRIVE timeout came with [PR #99](https://github.com/G-S-Rodrigues/GR-roboracer/pull/99) (owner
@@ -119,8 +120,9 @@ in [competition.md](competition.md)). Under `use_sim_time` it also latches its f
   error, and `control_saturation_events`.
 - **`tracking_error` is |d| in the track centerline's Frenet frame** (from
   `/ground_truth/track_relative_state`). It is not the distance to the line being driven. On an
-  optimized line it mixes the line's offset from the centerline with tracking error. **Nothing
-  measures path or speed tracking against `/trajectory`.**
+  optimized line it mixes the line's offset from the centerline with tracking error.
+  `roboracer_evaluation.line_score` scores a recording against the driven line (path, heading and
+  speed): `scripts/benchmark.py score`, and the planning benchmark's report. No node publishes it.
 - `roboracer_recording` keeps `/ground_truth/odom`, `/drive`, the track-relative state and `/safety/status`,
   and the line is a committed CSV. A line-relative error can therefore be computed offline from a
   recording, with no ROS change.
@@ -249,6 +251,13 @@ Pure Pursuit (speed from the trajectory) → kinematic tracking MPC → dynamic 
 added, never replacing the last" ([ADR 0005](../adr/0005-algorithms-are-added-not-replaced.md)): a
 `controller:=` launch argument with Pure Pursuit as the default, and each new one as an `alternatives`
 entry, first `status: experimental`.
+
+**MPCC after MAP (owner, 2026-12-25, [#117](https://github.com/G-S-Rodrigues/GR-roboracer/issues/117)).** The next
+controller is MAP (tyre-aware pursuit) with a live speed layer, not the kinematic MPC above. MPCC is kept as
+the later improvement: it chooses its own path and speed inside the track and uses the raceline only as a
+guide. It starts from the tyre model MAP needs, so build that model apart from MAP's steering law. It also
+needs a solver this repo does not ship and an answer inside the 10 ms control period. Take it up when MAP
+follows the line well and lap time stops improving.
 
 ### High-speed controller for the fast car (owner, 2026-11-05; owner to spec)
 

@@ -1,0 +1,31 @@
+# v_mps,ax_max_mps2,ay_max_mps2
+# Uncapped AutoDRIVE car (autodrive_roboracer_uncapped*.yaml).
+# Source: config/vehicles/autodrive_roboracer/limits_sliding.yaml, both laws
+# labelled `inferred`: drive max(0, 5.38 - 0.273 v), braking 5.4 + 0.273 v.
+# Braking was measured only up to 4.92 m/s (6.04 m/s^2 there, where the law says
+# 6.74), so above that both are EXTRAPOLATED.
+# ay = 9.81 is mu * g with the prefab's mu = 1.0: a MODELLING BOUND, not measured.
+0.0,5.400000,9.810000
+1.0,5.673000,9.810000
+2.0,5.946000,9.810000
+3.0,6.219000,9.810000
+4.0,6.492000,9.810000
+5.0,6.765000,9.810000
+6.0,7.038000,9.810000
+7.0,7.311000,9.810000
+8.0,7.584000,9.810000
+9.0,7.857000,9.810000
+10.0,8.130000,9.810000
+11.0,8.403000,9.810000
+12.0,8.676000,9.810000
+13.0,8.949000,9.810000
+14.0,9.222000,9.810000
+15.0,9.495000,9.810000
+16.0,9.768000,9.810000
+17.0,10.041000,9.810000
+18.0,10.314000,9.810000
+19.0,10.587000,9.810000
+20.0,10.860000,9.810000
+21.0,11.133000,9.810000
+22.0,11.406000,9.810000
+23.0,11.679000,9.810000
