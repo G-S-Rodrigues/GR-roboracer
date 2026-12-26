@@ -4,13 +4,16 @@ Exit codes; nothing is written unless the code is 0:
 
 0  written
 2  no line passed: the verifier rejected it or, with ``--margin auto`` or
-   ``--repair``, the solver failed (also argparse's code for a bad argument)
+   ``--repair``, the solver said there is none (infeasible, not solvable)
+   (also argparse's code for a bad argument)
 3  the input was refused, by the extractor, by ``--margin auto`` finding no
    room, or ``--ground-truth-map`` without ground-truth walls (TUM never run)
-4  a solve ran out of time (``--timeout``, or the solver's own limit)
+4  a solve ended without a verdict: out of time (``--timeout``, or the
+   solver's own limit), killed, or any failure that is not the solver saying
+   there is no line
 
-Any other code is an error: options that do not go together, or a solver
-failure without ``--margin auto`` or ``--repair``.
+Any other code is an error: options that do not go together, or, without
+``--margin auto`` or ``--repair``, a solver that said there is no line.
 """
 
 from __future__ import annotations
@@ -73,7 +76,7 @@ from raceline.optimize import (
     write_raceline_csv,
 )
 from raceline.track import load_track
-from raceline.tum import MintimeFailed
+from raceline.tum import MintimeFailed, SolverInfeasible
 from raceline.vehicle import VehicleLimits, load_tyres, load_vehicle
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -101,7 +104,7 @@ CODE_FILES = (
 # runner shape the min-time inputs as much as the wrapper does.
 MINTIME_CODE_FILES = CODE_FILES
 DEFAULT_PLOTS = PACKAGE.parent / "log" / "raceline"
-EXIT_OUT_OF_TIME = 4
+EXIT_NO_VERDICT = 4
 
 
 def _sha256(path: Path) -> str:
@@ -193,11 +196,19 @@ def _margins(vehicle: VehicleLimits, width: float) -> list[float]:
 
 
 def _out_of_time(err: Exception) -> bool:
-    """``--timeout``, or IPOPT's wall or CPU time limit. It says how busy the
-    machine was, nothing about the line, so it is never a rejected attempt."""
+    """``--timeout``, or IPOPT's wall or CPU time limit."""
     return isinstance(err, subprocess.TimeoutExpired) or (
         isinstance(err, MintimeFailed)
         and str(err.status).endswith("Time_Exceeded")
+    )
+
+
+def _rejected(err: Exception) -> bool:
+    """The solver itself saying there is no line: the only solver failure that
+    counts as a rejected attempt. Anything else says nothing about the line."""
+    return isinstance(err, SolverInfeasible) or (
+        isinstance(err, MintimeFailed)
+        and err.status == "Infeasible_Problem_Detected"
     )
 
 
@@ -599,7 +610,7 @@ def main(argv: list[str] | None = None) -> int:
     walls = None
     if args.walls == "drawn":
         walls = (input_walls.left, input_walls.right)
-    # With neither option there is one attempt and a solver failure raises.
+    # With neither option there is one attempt and an infeasible one raises.
     retrying = auto or args.repair
 
     with tempfile.TemporaryDirectory() as scratch:
@@ -642,13 +653,14 @@ def main(argv: list[str] | None = None) -> int:
                     )
                     code = judge(line, solved)
             except (RuntimeError, subprocess.TimeoutExpired) as err:
-                if _out_of_time(err):
+                if not _rejected(err):
+                    out = _out_of_time(err)
                     print(
-                        f"out of time at margin {margin:.2f} m, nothing "
-                        f"written: {err}",
+                        f"{'out of time' if out else 'solver stopped'} at "
+                        f"margin {margin:.2f} m, nothing written: {err}",
                         file=sys.stderr,
                     )
-                    return EXIT_OUT_OF_TIME
+                    return EXIT_NO_VERDICT
                 if not retrying:
                     raise
                 print(f"  solver failed: {err}", file=sys.stderr)

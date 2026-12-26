@@ -9,6 +9,7 @@ import json
 import shlex
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import cv2
@@ -1279,19 +1280,42 @@ def _attempts(
     raises=None,
     repair_as=None,
     vehicle=None,
+    children=None,
 ):
     """A drawn-map min-time run with the solver, repair and verdicts faked.
 
     ``verdicts`` says in turn whether each verified line passes (the last one
     repeats); the solves numbered in ``broken`` do not converge, and
     ``raises`` maps a solve's number (or ``"repair"``) to what it raises.
-    Returns (exit code, record folder, what was called)."""
+    ``children`` maps the same keys to the Python a real child process runs
+    in the solver's place. Returns (exit code, record folder, what was
+    called)."""
     seen = {"solve": [], "repair": [], "verify": [], "chain_walls": []}
+
+    def child(code, run):
+        """``run``, a real solver call, with ``code`` as its child process."""
+
+        def call(script, args, timeout, env=None):
+            done = subprocess.run(
+                [sys.executable, "-c", code],
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            return done.returncode, done.stdout, done.stderr
+
+        with monkeypatch.context() as patch:
+            patch.setattr(tum, "_tum_env_call", call)
+            run()
 
     def solve(
         track_csv, inputs_dir, safety_width, seed_csv, options, timeout, **k
     ):
         seen["solve"].append(safety_width)
+        number = len(seen["solve"]) - 1
+        if children and number in children:
+            args = (track_csv, inputs_dir, safety_width, seed_csv, options)
+            child(children[number], lambda: tum.run_tum_mintime(*args))
         if "export_dir" in k:  # a planned vehicle's report reads it
             test_active_limits._Export(4).write(Path(k["export_dir"]))
         if raises and len(seen["solve"]) - 1 in raises:
@@ -1307,6 +1331,9 @@ def _attempts(
 
     def repair(line, vehicle, margin, walls, timeout):
         seen["repair"].append((margin, walls))
+        if children and "repair" in children:
+            args = ("track.csv", "inputs", "mincurv_iqp", 0.5)
+            child(children["repair"], lambda: tum.run_tum(*args))
         if raises and "repair" in raises:
             raise raises["repair"]
         return (
@@ -1577,7 +1604,7 @@ def test_raceline_1840_a_time_limit_stops_the_run(
         raises={0: OUT_OF_TIME[kind]},
     )
 
-    assert code == runner.EXIT_OUT_OF_TIME
+    assert code == runner.EXIT_NO_VERDICT
     assert len(seen["solve"]) == 1 and seen["repair"] == []
     assert not folder.exists()
     err = capsys.readouterr().err
@@ -1597,7 +1624,7 @@ def test_raceline_1840_a_repair_out_of_time_stops_the_run(
         raises={"repair": OUT_OF_TIME["timeout"]},
     )
 
-    assert code == runner.EXIT_OUT_OF_TIME
+    assert code == runner.EXIT_NO_VERDICT
     assert len(seen["solve"]) == 1 and len(seen["repair"]) == 1
     assert not folder.exists()
     assert "out of time" in capsys.readouterr().err
@@ -1721,3 +1748,99 @@ def test_raceline_1845_the_report_is_of_the_repaired_line(
 
     assert v.max() == pytest.approx(2.0)
     assert _record(folder)["report"]["top_speed_mps"] == pytest.approx(2.0)
+
+
+_DIES = "import os, signal; os.kill(os.getpid(), signal.SIGKILL)"
+
+
+def _fails(line, code=1):
+    """A child that ends with ``line`` last on stderr."""
+    return f"import sys; print({line!r}, file=sys.stderr); sys.exit({code})"
+
+
+def _not_converged(status, code=1):
+    report = json.dumps({"status": status, "iterations": 3})
+    return f"print('MINTIME_NOT_CONVERGED ' + {report!r}); exit({code})"
+
+
+NO_VERDICT = {
+    "killed": _DIES,
+    "killed_under_uv": "raise SystemExit(137)",  # what ``uv run`` makes of 9
+    "out_of_memory": _fails("MemoryError"),
+    "crash": _fails("KeyError: 'x'"),
+    "restoration": _not_converged("Restoration_Failed"),
+    "iterations": _not_converged("Maximum_Iterations_Exceeded"),
+    "infeasible_then_killed": _not_converged(
+        "Infeasible_Problem_Detected", 137
+    ),
+    "words_then_killed": _fails("RuntimeError: Problem not solvable, x", 137),
+    "words_not_last": _fails(
+        "ValueError: constraints are inconsistent, no solution\nMemoryError"
+    ),
+}
+REJECTIONS = {
+    "infeasible": _not_converged("Infeasible_Problem_Detected"),
+    "not_solvable": _fails(
+        "RuntimeError: Problem not solvable, track might be too small to run "
+        "with current safety distance!"
+    ),
+    "inconsistent": _fails(
+        "ValueError: constraints are inconsistent, no solution"
+    ),
+}
+
+
+@pytest.mark.parametrize("kind", sorted(NO_VERDICT))
+@pytest.mark.parametrize("extra", [("auto", "--repair"), ("0.4",)])
+def test_raceline_1840_a_solver_without_a_verdict_stops_the_run(
+    monkeypatch, tmp_path, capsys, kind, extra
+):
+    code, folder, seen = _attempts(
+        monkeypatch,
+        tmp_path,
+        "--margin",
+        *extra,
+        children={0: NO_VERDICT[kind]},
+    )
+
+    assert code == runner.EXIT_NO_VERDICT
+    assert len(seen["solve"]) == 1 and seen["repair"] == []
+    assert not folder.exists()
+    err = capsys.readouterr().err
+    assert "solver stopped at margin 0.40" in err and "nothing written" in err
+
+
+@pytest.mark.parametrize("kind", sorted(NO_VERDICT))
+def test_raceline_1840_a_repair_without_a_verdict_stops_the_run(
+    monkeypatch, tmp_path, kind
+):
+    code, folder, seen = _attempts(
+        monkeypatch,
+        tmp_path,
+        "--margin",
+        "auto",
+        "--repair",
+        verdicts=(False,),
+        children={"repair": NO_VERDICT[kind]},
+    )
+
+    assert code == runner.EXIT_NO_VERDICT
+    assert len(seen["solve"]) == 1 and len(seen["repair"]) == 1
+    assert not folder.exists()
+
+
+@pytest.mark.parametrize("kind", sorted(REJECTIONS))
+def test_raceline_1840_infeasible_steps_the_margin_down(
+    monkeypatch, tmp_path, kind
+):
+    code, folder, seen = _attempts(
+        monkeypatch,
+        tmp_path,
+        "--margin",
+        "auto",
+        children={0: REJECTIONS[kind]},
+    )
+
+    assert code == 0
+    assert len(seen["solve"]) == 2
+    assert _record(folder)["parameters"]["margin"] == 0.35

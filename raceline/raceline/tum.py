@@ -88,6 +88,28 @@ def _live_env(live_view, stage) -> dict[str, str]:
     return {"RACELINE_LIVE_VIEW": str(live_view), "RACELINE_LIVE_STAGE": stage}
 
 
+class SolverInfeasible(RuntimeError):
+    """The solver itself said there is no line: not solvable, or an
+    inconsistent QP."""
+
+
+# The last line of the child's traceback in those two cases (tph's
+# opt_min_curv, and the quadprog under it).
+_NO_LINE = (
+    "RuntimeError: Problem not solvable",
+    "ValueError: constraints are inconsistent, no solution",
+)
+
+
+def _failure(who: str, returncode: int, stderr: str) -> RuntimeError:
+    """A child's non-zero exit. Infeasible only when it ended as a Python
+    error does (1; a signal gives another code) on one of ``_NO_LINE``."""
+    last = stderr.strip().rpartition("\n")[2]
+    said = returncode == 1 and last.startswith(_NO_LINE)
+    kind = SolverInfeasible if said else RuntimeError
+    return kind(f"{who} exited {returncode}:\n{stderr}")
+
+
 def run_tum(
     track_csv: Path,
     inputs_dir: Path,
@@ -121,7 +143,7 @@ def run_tum(
             env,
         )
         if returncode != 0:
-            raise RuntimeError(f"TUM optimizer exited {returncode}:\n{stderr}")
+            raise _failure("TUM optimizer", returncode, stderr)
         return np.loadtxt(out_csv, delimiter=";", ndmin=2)
 
 
@@ -193,14 +215,13 @@ def run_tum_mintime(
             timeout,
             env,
         )
-        if returncode != 0:
+        if returncode == 1:
             for line in stdout.splitlines():
                 if line.startswith("MINTIME_NOT_CONVERGED "):
                     report = json.loads(line.split(" ", 1)[1])
                     raise MintimeFailed(report["status"], report["iterations"])
-            raise RuntimeError(
-                f"TUM minimum-time optimizer exited {returncode}:\n{stderr}"
-            )
+        if returncode != 0:
+            raise _failure("TUM minimum-time optimizer", returncode, stderr)
         status = json.loads(
             (export_dir / "mintime" / "solver_status.json").read_text()
         )
