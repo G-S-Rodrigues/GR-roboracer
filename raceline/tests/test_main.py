@@ -1599,3 +1599,29 @@ def test_raceline_1840_drawn_walls_are_refused_with_mincurv(
     message = str(stopped.value)
     assert "--walls drawn" in message and "tum_mincurv_iqp" in message
     assert calls == []
+
+
+def test_raceline_1845_limits_md_says_a_line_was_repaired(
+    monkeypatch, tmp_path
+):
+    vehicle = _planned_vehicle_file(tmp_path)
+    code, folder, _ = _mintime_run(monkeypatch, tmp_path, vehicle=vehicle)
+    assert code == 0
+    doc = _record(folder)
+    plain = limits.render(doc, load_vehicle(vehicle))
+    assert "repair" not in plain
+
+    def rendered(applied):
+        doc["parameters"]["repair"] = {"applied": applied, "band": 0.1}
+        return limits.render(doc, load_vehicle(vehicle))
+
+    assert rendered(False) == plain
+    repaired = rendered(True)
+    assert "| repaired |" in repaired
+    assert (
+        "active limits (share of solver nodes, before the repair)" in repaired
+    )
+    assert "active limits (share of solver nodes) " not in repaired
+    # a record without the solver's report says it too
+    del doc["report"]
+    assert "| repaired |" in limits.render(doc, load_vehicle(vehicle))
