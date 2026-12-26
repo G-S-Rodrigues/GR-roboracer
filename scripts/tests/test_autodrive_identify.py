@@ -1604,3 +1604,67 @@ def test_check_3270_the_committed_sweep_gives_the_measured_grip() -> None:
 
     tight = grip(0.5)["by_radius"][(1.1, 1.5)]
     assert tight["combined"] == pytest.approx(7.60, abs=0.05)
+
+
+TYRE_FILES = [
+    REPO_ROOT / "config" / "vehicles" / name / "tyres.yaml"
+    for name in (
+        "autodrive_roboracer_uncapped",
+        "autodrive_roboracer_uncapped_window050",
+    )
+]
+
+
+def test_check_3280_committed_tyres_files_rederive(tmp_path) -> None:
+    """CHECK-3280: both uncapped cars' `tyres.yaml` are exactly what `tyres`
+    writes from the committed corner sweep, `identified.yaml` and
+    `source.yaml` (CHECK-2670's pattern): no hand edit survives."""
+    out = tmp_path / "tyres.yaml"
+    code = _tool().main(
+        [
+            "tyres",
+            "--sweep",
+            str(SWEEP_RECORDING),
+            "--identified",
+            str(IDENTIFIED),
+            "--source",
+            str(SOURCE),
+            "--out",
+            str(out),
+        ]
+    )
+    assert code == 0
+    for committed in TYRE_FILES:
+        assert committed.is_file(), f"{committed} not committed"
+        assert out.read_text() == committed.read_text(), committed.parent.name
+
+
+def test_check_3290_chosen_grip_stays_inside_what_was_measured() -> None:
+    """CHECK-3290: the line's grip and the live limit in the committed
+    `tyres.yaml` are under the combined value at every recorded loss; the
+    line's is under what the best clean rung held, and in every radius bin
+    under what was held for 0.5 s, the live limit under what was held for
+    0.2 s. Committed data against committed data, not a bound on a drive."""
+    import yaml
+
+    tool = _tool()
+
+    def read(hold):
+        return tool.closed_loop_grip(SWEEP_RECORDING, SOURCE, IDENTIFIED, hold)
+
+    short, long = read(0.2), read(0.5)
+    clean = max(
+        p["held"] for p in short["pieces"] if p["rung"] != 9 and p["held"]
+    )
+    for path in TYRE_FILES:
+        grip = yaml.safe_load(path.read_text())["grip"]
+        line = grip["sustained"]["value"]
+        live = grip["peak"]["value"] * grip["safety_factor"]["value"]
+        for loss in short["losses"]:
+            assert line < loss["combined"], (line, loss)
+            assert live < loss["combined"], (live, loss)
+        assert line <= clean, (line, clean)
+        for radius, cell in long["by_radius"].items():
+            assert line <= cell["combined"], (line, radius, cell)
+        for radius, cell in short["by_radius"].items():
+            assert live <= cell["combined"], (live, radius, cell)

@@ -11,12 +11,13 @@
 # ///
 """Identify the AutoDRIVE RoboRacer's vehicle model from a scripted drive.
 
-Two subcommands:
+Subcommands:
 
     record   serve the sim exactly as tools/autodrive_record.py does, but
              answer with the identification drive (`identify_schedule`) and
              write the frames without the camera and the lidar.
     analyse  turn that recording into `identified.yaml`.
+    tyres    turn the corner sweep into `tyres.yaml` (grip and tyre curves).
 
 Run `record` first, then start the sim at it (the sim connects once and never
 retries, docs/agents/repo-gotchas.md 30):
@@ -1749,6 +1750,281 @@ def closed_loop_grip(
     return {"pieces": pieces, "losses": losses, "by_radius": by_radius}
 
 
+# --- tyres.yaml ---------------------------------------------------------------
+# The two chosen numbers, here and nowhere else: change one, rerun `tyres` for
+# both uncapped cars. Owner's call 10, PROVISIONAL (2026-12-26, unanswered, the
+# owner may still overturn it). The line's is at or below the combined value
+# held for 0.5 s at every radius measured (1.1 m and up), unproven at
+# 1.0-1.1 m; peak x factor is the live limit, 7.95.
+GRIP_SUSTAINED = 7.5
+GRIP_SAFETY_FACTOR = 0.85
+GRAVITY = 9.81
+# Holds the evidence is reported at; the tyre's values are read at PEAK_HOLD.
+EVIDENCE_HOLDS = (0.1, 0.2, 0.3, 0.5, 1.0)
+PEAK_HOLD = 0.2
+# The slip at the peak is searched on the rear (m: slip in rad).
+SLIP_SEARCH = (0.008, 0.040, 0.0005)
+SLIP_RANGE = (0.010, 0.033)
+# Quasi-steady frames for that fit: a boxcar of SLIP_SMOOTH seconds, then
+# steering and yaw acceleration slow, in a real corner, under light braking.
+SLIP_SMOOTH = 0.04
+SLIP_MAX_STEER_RATE = 0.3  # rad/s
+SLIP_MAX_YAW_ACCEL = 3.0  # rad/s^2
+SLIP_MIN_AY = 2.0
+SLIP_MAX_AX = 4.0
+
+
+def _smooth(times: list[float], values: list[float]) -> list[float]:
+    """The mean within SLIP_SMOOTH / 2 either side; nan under three frames."""
+    out = []
+    for t in times:
+        a = bisect.bisect_left(times, t - SLIP_SMOOTH / 2)
+        b = bisect.bisect_left(times, t + SLIP_SMOOTH / 2)
+        out.append(statistics.fmean(values[a:b]) if b - a >= 3 else math.nan)
+    return out
+
+
+def _gradient(values: list[float], t: list[float]) -> list[float]:
+    """numpy.gradient on an uneven clock: second order, one-sided at ends."""
+    n = len(values)
+    out = [math.nan] * n
+    for i in range(1, n - 1):
+        a, b = t[i] - t[i - 1], t[i + 1] - t[i]
+        out[i] = (
+            a * a * values[i + 1]
+            - b * b * values[i - 1]
+            + (b * b - a * a) * values[i]
+        ) / (a * b * (a + b))
+    if n > 1:
+        out[0] = (values[1] - values[0]) / (t[1] - t[0])
+        out[-1] = (values[-1] - values[-2]) / (t[-1] - t[-2])
+    return out
+
+
+def _rear_frames(
+    path: Path, drag: float, rear_lever: float
+) -> list[tuple[float, float]]:
+    """(rear slip angle, rad; combined tyre acceleration over g) of every
+    quasi-steady frame of the sweep, the collision rung included."""
+    out: list[tuple[float, float]] = []
+    for seg in segments(parse_sweep(path).samples):
+        frames: list[Sample] = []
+        for s in seg:
+            if math.isnan(s.vx) or math.isnan(s.ay):
+                continue
+            if frames and s.lap_time <= frames[-1].lap_time + 1e-4:
+                continue
+            frames.append(s)
+        if len(frames) < 10:
+            continue
+        times = [f.lap_time for f in frames]
+        steer = [0.0]
+        for i, f in enumerate(frames[1:], 1):
+            command = 0.0 if math.isnan(f.steering) else f.steering
+            step = STEER_SLEW * (times[i] - times[i - 1])
+            steer.append(steer[-1] + max(-step, min(step, command - steer[-1])))
+        vx, vy, wz, ax, ay = (
+            _smooth(times, [getattr(f, name) for f in frames])
+            for name in ("vx", "vy", "wz", "ax", "ay")
+        )
+        steer = _smooth(times, steer)
+        steer_rate = _gradient(steer, times)
+        yaw_accel = _gradient(wz, times)
+        for i in range(len(frames)):
+            if (
+                vx[i] > MIN_GRIP_SPEED
+                and abs(steer[i]) > LOSS_MIN_STEER
+                and abs(steer_rate[i]) < SLIP_MAX_STEER_RATE
+                and abs(yaw_accel[i]) < SLIP_MAX_YAW_ACCEL
+                and abs(ay[i]) > SLIP_MIN_AY
+                and abs(ax[i]) < SLIP_MAX_AX
+            ):
+                slip = math.atan((rear_lever * wz[i] - vy[i]) / vx[i])
+                grip = math.hypot(ay[i], ax[i] + drag * vx[i]) / GRAVITY
+                out.append((math.copysign(1.0, wz[i]) * slip, grip))
+    return out
+
+
+def _axle_curve(slip: float, peak: float, sliding: float, at: float) -> float:
+    """Pacejka with E = 0 through its peak at `at` and its sliding value."""
+    c = 2.0 - (2.0 / math.pi) * math.asin(sliding / peak)
+    b = math.tan(math.pi / (2.0 * c)) / at
+    return peak * math.sin(c * math.atan(b * max(slip, 0.0)))
+
+
+def _slip_at_peak(
+    frames: list[tuple[float, float]], peak: float, sliding: float
+) -> float:
+    low, high, step = SLIP_SEARCH
+    tried = [low + i * step for i in range(round((high - low) / step) + 1)]
+    return min(
+        tried,
+        key=lambda at: statistics.median(
+            abs(_axle_curve(slip, peak, sliding, at) - grip)
+            for slip, grip in frames
+        ),
+    )
+
+
+def _rounded(value, digits: int = 2):
+    return None if value is None else round(value, digits)
+
+
+def write_tyres(
+    out: Path, *, sweep: Path, identified: Path, source: Path
+) -> None:
+    """Write `tyres.yaml`: one car's tyres, the grip to plan and drive at, and
+    what the corner sweep measured behind them."""
+    import yaml
+
+    digest = hashlib.sha256(sweep.read_bytes()).hexdigest()
+    drag = yaml.safe_load(source.read_text())["values"]["linear_drag"]["value"]
+    measured = yaml.safe_load(identified.read_text())["measurements"]
+    wheelbase = measured["yaw_response"]["effective_wheelbase"]["value"]
+    lever = measured["reference_points"]["velocity_lever"]
+    by_hold = {
+        hold: closed_loop_grip(sweep, source, identified, hold)
+        for hold in EVIDENCE_HOLDS
+    }
+    at_peak = by_hold[PEAK_HOLD]
+    # the highest a_y two separate stretches both held, and its combined value
+    second = sorted(
+        (p for p in at_peak["pieces"] if p["held"] is not None),
+        key=lambda p: p["held"],
+    )[-2]
+    losses = at_peak["losses"]
+    friction = round(second["combined"] / GRAVITY, 2)
+    sliding = round(
+        statistics.fmean(x["sliding_ay"] for x in losses) / GRAVITY, 2
+    )
+    slip = round(
+        _slip_at_peak(_rear_frames(sweep, drag, lever), friction, sliding), 4
+    )
+    sha = {"recording_sha256": digest}
+
+    def axle(rear: bool) -> dict:
+        peak_note = (
+            "a lower bound: in a steady corner both axles carry a_y / g"
+            if rear
+            else "a lower bound: combined value held 0.2 s twice, over g"
+        )
+        return {
+            "friction_peak": _value(
+                friction, "measured", "corner sweep", note=peak_note, **sha
+            ),
+            "slip_at_peak": _value(
+                slip,
+                "inferred",
+                "fit of the rear's quasi-steady frames",
+                unit="rad",
+                range=list(SLIP_RANGE),
+                note="depends on the curve's shape; the build's own curve "
+                "peaks at slip 0.01, in a slip unit not known",
+            ),
+            "friction_sliding": (
+                _value(
+                    sliding,
+                    "assumed",
+                    "the front's",
+                    note="the rear never slid",
+                )
+                if rear
+                else _value(
+                    sliding,
+                    "measured",
+                    "corner sweep",
+                    note="median a_y after a loss, over g",
+                    **sha,
+                )
+            ),
+        }
+
+    doc = {
+        "edition": "2026-iros-practice",
+        "geometry": {
+            "effective_wheelbase": _value(
+                wheelbase, "measured", "identified.yaml", unit="m"
+            ),
+            "cg_to_rear": _value(
+                lever, "measured", "identified.yaml", unit="m"
+            ),
+        },
+        "linear_drag": _value(drag, "read", "source.yaml", unit="1/s"),
+        "front": axle(False),
+        "rear": axle(True),
+        "grip": {
+            "sustained": _value(
+                GRIP_SUSTAINED,
+                "chosen",
+                "call 10, provisional",
+                unit="m/s^2",
+                note="at or below the combined value held 0.5 s at every "
+                "radius measured (1.1 m and up); unproven at 1.0-1.1 m",
+            ),
+            "peak": _value(
+                round(second["held"], 2),
+                "measured",
+                "corner sweep",
+                unit="m/s^2",
+                note="the highest a_y held 0.2 s (twice): a lower bound, "
+                "not a tyre peak",
+                **sha,
+            ),
+            "safety_factor": _value(
+                GRIP_SAFETY_FACTOR,
+                "chosen",
+                "call 10, provisional",
+                note="of peak; the live limit",
+            ),
+        },
+        "evidence": {
+            **sha,
+            "held": [
+                {
+                    "rung": piece["rung"],
+                    "lap_time": _rounded(piece["lap_time"], 3),
+                    "ay_by_hold_s": {
+                        hold: _rounded(by_hold[hold]["pieces"][i]["held"])
+                        for hold in EVIDENCE_HOLDS
+                    },
+                }
+                for i, piece in enumerate(at_peak["pieces"])
+            ],
+            "losses": [
+                {name: _rounded(value, 3) for name, value in loss.items()}
+                for loss in losses
+            ],
+            "best_by_radius": [
+                {
+                    "radius_m": [low, high],
+                    "hold_s": hold,
+                    "ay": _rounded(cell["ay"]),
+                    "combined": _rounded(cell["combined"]),
+                }
+                for hold in (PEAK_HOLD, 0.5)
+                for (low, high), cell in by_hold[hold]["by_radius"].items()
+            ],
+        },
+    }
+    header = (
+        "# Written by tools/autodrive_identify.py tyres; never edit by hand\n"
+        "# (CHECK-3280 re-derives it from the committed corner sweep).\n"
+        "# Why the limits files' a_y (5.82, 7.33) and 8 differ:\n"
+        '# docs/agents_knowledge/simulation.md, "Grip on the AutoDRIVE car".\n'
+    )
+    out.write_text(header + yaml.safe_dump(doc, sort_keys=False))
+
+
+def cmd_tyres(args: argparse.Namespace) -> int:
+    write_tyres(
+        args.out,
+        sweep=args.sweep,
+        identified=args.identified,
+        source=args.source,
+    )
+    return 0
+
+
 def _recorder():
     """tools/autodrive_record.py, loaded by path (the two share a folder)."""
     path = Path(__file__).resolve().with_name("autodrive_record.py")
@@ -2052,6 +2328,10 @@ def build_parser() -> argparse.ArgumentParser:
     analyse_parser.add_argument("--out", type=Path)
     analyse_parser.add_argument("--out-dir", type=Path)
     analyse_parser.set_defaults(func=cmd_analyse)
+    tyres = sub.add_parser("tyres", help="write tyres.yaml from the sweep")
+    for flag in ("--sweep", "--identified", "--source", "--out"):
+        tyres.add_argument(flag, type=Path, required=True)
+    tyres.set_defaults(func=cmd_tyres)
     return parser
 
 
