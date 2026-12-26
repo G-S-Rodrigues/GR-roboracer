@@ -872,6 +872,75 @@ def test_raceline_1860_the_shared_grip_is_applied_recorded_and_reported(
     assert "shares the grip" not in limits.render(doc, vehicle)
 
 
+def test_raceline_1860_a_zero_drag_is_shared_and_recorded(
+    monkeypatch, tmp_path, capsys
+):
+    """0 is a car without drag, not the option off."""
+    seen, real = [], runner.reprofile_speed
+
+    def spy(*args, **kwargs):
+        seen.append(kwargs)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(runner, "reprofile_speed", spy)
+    _, doc, _, _ = _run_mintime(
+        monkeypatch,
+        tmp_path,
+        tmp_path / "a",
+        "--reprofile-speed",
+        "--share-grip",
+        "0",
+    )
+
+    assert seen == [{"linear_drag": 0.0}]
+    assert doc["parameters"]["speed_reprofile"]["shared_grip"] == {
+        "linear_drag": 0.0
+    }
+    assert "--share-grip 0" in doc["command"]
+    assert "grip shared (drag 0 1/s)" in capsys.readouterr().err
+
+
+def test_raceline_1860_without_the_option_no_demand_is_printed(
+    monkeypatch, tmp_path, capsys
+):
+    _run_mintime(monkeypatch, tmp_path, tmp_path / "a", "--reprofile-speed")
+
+    assert "grip shared" not in capsys.readouterr().err
+
+
+def test_raceline_1860_the_drag_is_kept_exact_and_the_demand_in_order(
+    monkeypatch, tmp_path, capsys
+):
+    seen, real = [], runner.reprofile_speed
+
+    def slower(line, vehicle, **kw):
+        out = real(line, vehicle, **kw)
+        # the stub's line asks the same before and after: make them differ
+        out = dataclasses.replace(out, v=out.v * 0.9)
+        seen.extend([line, out])
+        return out
+
+    monkeypatch.setattr(runner, "reprofile_speed", slower)
+    _, doc, _, _ = _run_mintime(
+        monkeypatch,
+        tmp_path,
+        tmp_path / "a",
+        "--reprofile-speed",
+        "--share-grip",
+        "0.12345",
+    )
+
+    assert doc["parameters"]["speed_reprofile"]["shared_grip"] == {
+        "linear_drag": 0.12345
+    }
+    row = "hypot(a_y, a_x + 0.12345 v) at most 0.995 x ay"
+    assert row in limits.render(doc, load_vehicle(Path(DEFAULT)))
+    before, after = (runner._tyre_demand(line, 0.12345) for line in seen)
+    assert f"{before:.3f}" != f"{after:.3f}"
+    printed = f"tyre demand max {before:.3f} -> {after:.3f} m/s^2"
+    assert printed in capsys.readouterr().err
+
+
 def test_raceline_1860_the_printed_demand_takes_the_drag_out_of_a():
     base = test_verify._circle(5.0, v=5.0)
     line = dataclasses.replace(base, kappa=np.zeros(len(base.v)))

@@ -404,7 +404,7 @@ done
   in `command`; without it the record is as before. stderr gets a `grip shared`
   line with the tyre demand before and after, computed with the typed `DRAG`,
   so it does not show a mistyped one.
-  The flag also works with `tum_mincurv_iqp`. There it repairs a speed jump at
+  `--reprofile-speed` also works with `tum_mincurv_iqp`. There it repairs a speed jump at
   the lap closure: tph 0.78's closed speed solver keeps the copy of its
   backward (braking) pass that never braked for the start, so a line whose end
   is faster than its start jumps between the last and first point. Seen on the
