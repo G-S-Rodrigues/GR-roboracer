@@ -140,6 +140,9 @@ def test_raceline_1850_every_line_keeps_clear_of_the_raw_wall_cells(name):
         record = yaml.safe_load((csv.parent / "raceline.yaml").read_text())
         vehicle = load_vehicle(REPO / record["vehicle"]["path"])
         margin = record["parameters"]["margin"]
+        # the distance below follows the record's margin, so it needs a floor:
+        # 0.35 is the lowest a committed league line uses
+        assert margin >= 0.35, f"{csv.parent}: margin {margin} < 0.35"
         need = verify.required_clearances(vehicle, margin)["input"] - corner
         line = load_raceline_csv(csv)
         least = cell_edge_distance(line.xy, cells, grid.resolution).min()

@@ -10,8 +10,10 @@ import re
 from pathlib import Path
 
 import pytest
+import raceline.__main__ as runner
 import yaml
 from raceline.layout import LIMIT_SET_RE
+from raceline.optimize import load_raceline_csv
 from raceline.vehicle import load_vehicle
 
 from raceline import limits
@@ -164,4 +166,12 @@ def test_raceline_1870_the_uncapped_cars_lines_share_the_grip():
         elif "shared_grip" not in reprofile:
             continue
         assert reprofile["shared_grip"]["linear_drag"] == drag, folder
+        if car.startswith("autodrive_roboracer_uncapped"):
+            # the record only says so: judge the line's own speeds
+            tyres = REPO / "config" / "vehicles" / car / "tyres.yaml"
+            grip = yaml.safe_load(tyres.read_text())["grip"]["sustained"]
+            line = load_raceline_csv(folder / "raceline.csv")
+            demand = runner._tyre_demand(line, drag)
+            limit = 0.995 * grip["value"] + 1e-6
+            assert demand <= limit, f"{folder}: {demand:.3f} > {limit:.3f}"
     assert uncapped, "no committed line of an uncapped car"
