@@ -108,8 +108,9 @@ def track_region(wall: np.ndarray) -> np.ndarray:
         if i == 0 or int(i) in outside:
             continue
         region = labels == i
-        # its complement: the outside, plus one component per hole
-        if label(~region)[1] > 1:
+        # its complement: the outside, plus one component per hole. Joined by
+        # corners too: a wall cell touching by one corner is no hole
+        if label(~region, structure=np.ones((3, 3)))[1] > 1:
             return region
     raise ValueError("the model has no enclosed ring (a track with an infield)")
 

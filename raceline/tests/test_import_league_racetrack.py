@@ -1,11 +1,13 @@
 """Tier 1: the league model -> map importer (tools/, run as a command)."""
 
+import importlib.util
 import subprocess
 import sys
 from pathlib import Path
 
 import cv2
 import numpy as np
+import pytest
 from raceline.extract import load_map
 
 TOOL = (
@@ -110,3 +112,18 @@ def test_raceline_1805_a_model_without_a_ring_is_refused(tmp_path):
         assert done.returncode != 0, model
         assert reason in done.stderr, done.stderr
         assert not out.exists() or not list(out.iterdir())
+
+
+def test_raceline_1805_a_wall_touching_by_a_corner_is_no_infield():
+    """A room whose one extra wall cell touches the wall only diagonally: the
+    cell is not a hole in the room, so there is no ring."""
+    spec = importlib.util.spec_from_file_location("league_importer", TOOL)
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    wall = np.zeros((10, 10), dtype=bool)
+    wall[[0, -1]] = wall[:, [0, -1]] = True
+    wall = np.pad(wall, 2, constant_values=True)
+    wall[3, 3] = wall[4, 4] = True  # one step, then one more, diagonally
+
+    with pytest.raises(ValueError, match="enclosed ring"):
+        tool.track_region(wall)
