@@ -19,10 +19,25 @@ def _porto(window: str) -> Path:
     return sorted(found)[-1]
 
 
+def _tree(tmp_path, window="050") -> Path:
+    """A private tree holding one Porto line and the files its record names,
+    at the paths it names them; returns the line's folder."""
+    out = tmp_path / "tree" / "line"
+    shutil.copytree(_porto(window), out)
+    record = yaml.safe_load((out / "raceline.yaml").read_text())
+    for name in (record["ground_truth_map"]["path"], record["vehicle"]["path"]):
+        (tmp_path / "tree" / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO / name, tmp_path / "tree" / name)
+    vehicle = Path(record["vehicle"]["path"]).with_suffix("")
+    shutil.copytree(REPO / vehicle, tmp_path / "tree" / vehicle)
+    track = Path(record["ground_truth_map"]["path"]).parent
+    shutil.copytree(REPO / track, tmp_path / "tree" / track, dirs_exist_ok=True)
+    return out
+
+
 def _copy(tmp_path, drag, name="line") -> Path:
     """The Porto 0.5 m line with a record that does or does not share grip."""
-    out = tmp_path / name
-    shutil.copytree(_porto("050"), out)
+    out = _tree(tmp_path / name)
     record = yaml.safe_load((out / "raceline.yaml").read_text())
     reprofile = record["parameters"].setdefault("speed_reprofile", {})
     reprofile.pop("shared_grip", None)
@@ -70,7 +85,7 @@ def test_raceline_1901_the_closest_wall_is_the_one_limits_md_states():
 
 
 def test_raceline_1902_drag_comes_from_the_record_and_is_taken_out(tmp_path):
-    line = draw.load(_copy(tmp_path, 0.5), root=REPO)
+    line = draw.load(_copy(tmp_path, 0.5))
     lateral = line.v**2 * np.abs(line.kappa)
     np.testing.assert_allclose(
         line.grip, np.hypot(lateral, line.a + 0.5 * line.v)
@@ -80,26 +95,21 @@ def test_raceline_1902_drag_comes_from_the_record_and_is_taken_out(tmp_path):
 
 
 def test_raceline_1903_without_shared_grip_the_chart_says_so(tmp_path):
-    line = draw.load(_copy(tmp_path, None), root=REPO)
+    line = draw.load(_copy(tmp_path, None))
     lateral = line.v**2 * np.abs(line.kappa)
     np.testing.assert_allclose(line.grip, np.hypot(lateral, line.a))
     assert "drag is not taken out" in draw.grip_title(line)
     assert draw.limit_text(line) == f"lateral grip limit {_ay()}"
 
 
-def test_raceline_1904_grip_not_shown_only_where_tyres_yaml_says_so(tmp_path):
+def test_raceline_1904_no_measured_grip_only_for_the_measured_car(tmp_path):
     line = draw.load(_porto("050"))
     plain = "corner tighter than 1.3 m"
-    unshown = "(grip not shown in tighter corners)"
-    assert draw.tight_label(line, 1.3) == f"{plain} {unshown}"
-    assert draw.tight_label(line, 1.0).endswith(unshown)
-    assert draw.tight_label(line, 2.0) == "corner tighter than 2 m"
-    silent = tmp_path / "tyres.yaml"
-    silent.write_text("grip:\n  sustained:\n    value: 7.2\n")
-    line.tyres = silent
-    assert draw.tight_label(line, 1.3) == plain
+    assert draw.tight_label(line) == (
+        f"{plain} (no such grip has been measured there)"
+    )
     line.tyres = tmp_path / "absent.yaml"
-    assert draw.tight_label(line, 1.3) == plain
+    assert draw.tight_label(line) == plain
 
 
 def test_raceline_1905_one_slowest_speed_per_corner():
@@ -113,7 +123,7 @@ def test_raceline_1905_one_slowest_speed_per_corner():
 
 
 def test_raceline_1906_braking_speeding_up_and_holding():
-    a = np.array([-2.0, -0.5, 0.0, 0.5, 2.0])
+    a = np.array([-0.6, -0.5, 0.0, 0.5, 0.6])
     assert list(draw.modes(a)) == ["brake", "hold", "hold", "hold", "drive"]
 
 
@@ -172,3 +182,299 @@ def test_raceline_1912_draws_a_line_whose_record_has_no_lap_estimate(
     out = tmp_path / "gym.png"
     assert draw.main([str(folder), "--out", str(out)]) == 0
     assert out.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def _driven(tmp_path, line, name="driven.csv") -> Path:
+    path = tmp_path / name
+    np.savetxt(path, np.c_[line.s / 3.0, line.xy], delimiter=",")
+    return path
+
+
+def _sizes(fig) -> list[tuple[float, float]]:
+    """Each panel's (width, height) as a share of the page's width."""
+    fig.canvas.draw()
+    page = fig.get_size_inches()[0] * fig.dpi
+    return [
+        (box.width / page, box.height / page)
+        for box in (ax.get_window_extent() for ax in fig.axes)
+    ]
+
+
+@pytest.mark.parametrize(
+    "windows,names",
+    [
+        (("050",), None),
+        (("050", "200"), None),
+        (("050",), ["a very long name " * 20]),
+        (("050", "200"), ["x" * 300, "y" * 300]),
+    ],
+)
+def test_raceline_1913_a_long_label_does_not_shrink_the_map(
+    tmp_path, windows, names
+):
+    lines = [draw.load(_porto(w)) for w in windows]
+    trace = [(1, "n1-G1", [lines[0].xy])]
+    plt = draw._pyplot()
+    fig = draw._together(
+        plt, lines, names or draw.labels(lines), trace, "t " * 100, None
+    )
+    (top, _), (zoom, _) = _sizes(fig)
+    plt.close(fig)
+    assert top > 0.8
+    assert zoom > 0.4
+
+
+def test_raceline_1914_no_two_pictures_share_a_default_name(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(draw, "PACKAGE", tmp_path / "raceline")
+    found = TRACKS.glob("Spielberg/racelines/*/gym-model-std-const-v1")
+    lines = [draw.load(folder) for folder in sorted(found)]
+    assert len(lines) == 2
+    names = [draw.default_out([one], False) for one in lines]
+    names.append(draw.default_out([lines[0]], True))
+    names.append(draw.default_out(lines, False))
+    assert len(set(names)) == 4
+    assert names[0].parent == tmp_path / "log" / "raceline" / "spielberg" / (
+        "draw"
+    )
+    assert names[0].name == "tum_mincurv_iqp-gym-model-std-const-v1.png"
+    assert names[2].name.endswith("-driven.png")
+
+
+def test_raceline_1915_every_changed_input_is_noted(tmp_path):
+    assert draw.load(_porto("050")).notes == []
+    clean = _tree(tmp_path / "clean")
+    assert draw.load(clean).notes == []
+    record = yaml.safe_load((clean / "raceline.yaml").read_text())
+    truth = Path(record["ground_truth_map"]["path"])
+    image = yaml.safe_load((REPO / truth).read_text())["image"]
+    vehicle = Path(record["vehicle"]["path"])
+    changed = {
+        "map image": truth.parent / image,
+        "map yaml": truth,
+        "vehicle file": vehicle,
+        "ggv.csv": vehicle.with_suffix("") / "ggv.csv",
+    }
+    for what, name in changed.items():
+        folder = _tree(tmp_path / what.replace(" ", "_"))
+        path = folder.parent / name
+        tail = b"\n" if what != "ggv.csv" else b"# edited\n"
+        path.write_bytes(path.read_bytes() + tail)
+        assert draw.load(folder).notes == [
+            f"the {what} changed since this line was made"
+        ]
+
+
+def test_raceline_1916_the_four_panels_draw_the_lines_own_values():
+    folder = _porto("050")
+    line = draw.load(folder)
+    record = yaml.safe_load((folder / "raceline.yaml").read_text())
+    plt = draw._pyplot()
+    from matplotlib.colors import to_hex
+
+    fig = draw._sheet(plt, line, "Porto")
+    top, doing, along, grip = fig.axes[:4]
+    assert f"{record['report']['lap_estimate_s']:.2f} s" in fig.get_suptitle()
+
+    np.testing.assert_array_equal(top.collections[0].get_array(), line.v)
+    corners = draw.slow_corners(line.s, line.v, line.length)
+    assert [
+        t.get_text() for t in top.texts if t.get_fontweight() == "bold"
+    ] == [f"{line.v[i]:.1f}" for i in corners]
+
+    tight = 1.0 / np.abs(line.kappa) < 1.3
+    assert 0 < tight.sum() < len(tight) / 2
+    amber, coloured = doing.collections[:2]
+    np.testing.assert_allclose(
+        [seg[0] for seg in amber.get_segments()], line.xy[tight]
+    )
+    colours = [to_hex(c) for c in coloured.get_colors()]
+    for colour, mask in (
+        ("#d62828", line.a < -0.5),
+        ("#1f77d0", line.a > 0.5),
+        ("#8a8a8a", np.abs(line.a) <= 0.5),
+    ):
+        assert [c == colour for c in colours] == list(mask)
+
+    limits = (folder / "limits.md").read_text()
+    stated = re.search(
+        r"Closest approach[^\n]*?: ([\d.]+) m .*?"
+        r"the cell at \(([-\d.]+), ([-\d.]+)\)",
+        limits,
+    )
+    distance, x, y = (float(g) for g in stated.groups())
+    legend = [t.get_text() for t in doing.get_legend().get_texts()]
+    assert legend[:3] == ["slowing down", "speeding up", "holding speed"]
+    assert legend[-1] == (
+        f"closest wall, from the car's centre line: {distance:.3f} m"
+    )
+    (wall,) = [p for p in doing.lines if to_hex(p.get_color()) == "#7b2cbf"]
+    _, i, _ = draw.closest_wall(line)
+    np.testing.assert_allclose(wall.get_xydata()[0], line.xy[i])
+    np.testing.assert_allclose(wall.get_xydata()[1], (x, y), atol=5e-3)
+
+    # the wall cell of limits.md is dark where the map is drawn
+    image = doing.images[0]
+    left, right, bottom, high = image.get_extent()
+    alpha = np.asarray(image.get_array())[..., 3]
+    res = (right - left) / alpha.shape[1]
+    up = y - bottom if image.origin == "lower" else high - y
+    assert alpha[int(up / res), int((x - left) / res)] == 1.0
+
+    np.testing.assert_allclose(
+        [seg[0, 1] for seg in along.collections[0].get_segments()], line.v
+    )
+    filled = grip.collections[0].get_paths()[0].vertices[:, 1]
+    assert np.isin(line.grip, filled).all()
+    np.testing.assert_array_equal(grip.lines[0].get_ydata(), line.ay_limit)
+    assert [t.get_text() for t in grip.texts] == [draw.limit_text(line)]
+    assert grip.get_title(loc="left") == draw.grip_title(line)
+    plt.close(fig)
+
+
+def test_raceline_1917_each_trace_takes_its_lines_colour():
+    lines = [draw.load(_porto(w)) for w in ("050", "200")]
+    plt = draw._pyplot()
+    from matplotlib.colors import to_hex
+
+    piece = lines[1].xy[:50] + 0.01
+    fig = draw._together(
+        plt, lines, draw.labels(lines), [(2, "h", [piece])], "Porto", None
+    )
+    top, zoom = fig.axes
+    colours = [to_hex(p.get_color()) for p in top.lines[:2]]
+    assert colours[0] != colours[1]
+    np.testing.assert_allclose(top.lines[1].get_xydata()[:-1], lines[1].xy)
+    (trace,) = [
+        p
+        for p in zoom.lines
+        if len(p.get_xdata()) == 50 and np.allclose(p.get_xydata(), piece)
+    ]
+    assert to_hex(trace.get_color()) == colours[1]
+    legend = [t.get_text() for t in zoom.get_legend().get_texts()]
+    assert "window200cm" in legend[-1]
+    tightest = lines[0].xy[np.argmax(np.abs(lines[0].kappa))]
+    for axis, value in zip(
+        (zoom.get_xlim(), zoom.get_ylim()), tightest, strict=True
+    ):
+        assert axis[0] < value < axis[1]
+    assert np.diff(zoom.get_xlim()) < np.ptp(lines[0].xy[:, 0])
+    plt.close(fig)
+
+
+def test_raceline_1918_main_refuses_two_tracks(tmp_path, capsys):
+    other = next(TRACKS.glob("Spielberg/racelines/tum_mintime/*"))
+    out = tmp_path / "no.png"
+    args = [str(_porto("050")), str(other), "--out", str(out)]
+    assert draw.main(args) == 3
+    assert "same track" in capsys.readouterr().err
+    assert not out.exists()
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        "0,0,0\n1,nan,0\n",
+        "nan,0,0\n1,1,0\n",
+        "0,0,0\n2,1,0\n1,2,0\n",
+        "0,0,0\n1,,0\n",
+        "0,0,0\n1,here,0\n",
+        "0,0\n",
+        "time,x,y\n",
+    ],
+)
+def test_raceline_1919_a_bad_driven_csv_is_refused_by_name(tmp_path, rows):
+    path = tmp_path / "bad.csv"
+    path.write_text(rows)
+    with pytest.raises(ValueError, match="bad.csv"):
+        draw.read_driven(path)
+
+
+def _refused(capsys, args) -> str:
+    """``main``'s message for input it refuses, exit 3 and no traceback."""
+    assert draw.main([str(a) for a in args]) == 3
+    return capsys.readouterr().err
+
+
+def test_raceline_1920_nothing_is_written_into_a_lines_folder(tmp_path, capsys):
+    folder = _tree(tmp_path)
+    before = sorted(p.name for p in folder.iterdir())
+    for out in (folder / "x.png", folder / "sub" / "x.png"):
+        message = _refused(capsys, [folder, "--out", out])
+        assert "line's folder" in message
+    assert ".png" in _refused(capsys, [folder, "--out", tmp_path / "x"])
+    assert sorted(p.name for p in folder.iterdir()) == before
+
+
+def test_raceline_1921_the_reference_line_is_not_a_line(tmp_path, capsys):
+    message = _refused(capsys, [_porto("050") / "reference.csv"])
+    assert "raceline.csv" in message
+
+
+@pytest.mark.parametrize("text", ["a: [", "", "track: porto\n", "- 1\n- 2\n"])
+def test_raceline_1922_a_broken_record_is_named(tmp_path, capsys, text):
+    folder = _tree(tmp_path)
+    (folder / "raceline.yaml").write_text(text)
+    assert "raceline.yaml" in _refused(capsys, [folder])
+
+
+def test_raceline_1923_a_broken_line_csv_is_named(tmp_path, capsys):
+    folder = _tree(tmp_path)
+    csv = folder / "raceline.csv"
+    rows = csv.read_text().splitlines()
+    cells = rows[-1].split(";")
+    cells[5] = "nan"
+    csv.write_text("\n".join([*rows[:-1], ";".join(cells)]) + "\n")
+    assert "raceline.csv" in _refused(capsys, [folder])
+
+
+def test_raceline_1924_only_the_missing_file_is_named(
+    tmp_path, capsys, monkeypatch
+):
+    folder = _tree(tmp_path)
+    record = yaml.safe_load((folder / "raceline.yaml").read_text())
+    (folder.parent / record["vehicle"]["path"]).unlink()
+    monkeypatch.setattr(draw, "PACKAGE", tmp_path / "nowhere" / "raceline")
+    message = _refused(capsys, [folder])
+    assert record["vehicle"]["path"] in message
+    assert record["ground_truth_map"]["path"] not in message
+
+
+@pytest.mark.parametrize("at", ["nan", "500", "-1"])
+def test_raceline_1925_zoom_at_is_a_place_on_the_lap(tmp_path, capsys, at):
+    path = _driven(tmp_path, draw.load(_porto("050")))
+    args = [_porto("050"), "--driven", path, f"--zoom-at={at}"]
+    out = tmp_path / "z.png"
+    assert "--zoom-at" in _refused(capsys, [*args, "--out", out])
+
+
+def test_raceline_1926_a_jump_is_judged_by_the_fastest_planned_speed(
+    tmp_path,
+):
+    line = draw.load(_porto("050"))
+    far = 3 * line.v.max() * 0.02 + 0.1
+    path = tmp_path / "driven.csv"
+    path.write_text(f"0,0,0\n0.02,0.1,0\n0.04,{0.1 + far},0\n")
+    assert [len(p) for p in draw.driven_trace(path, [line])] == [2, 1]
+
+
+def test_raceline_1927_the_top_speed_is_not_a_corners_slowest():
+    s = np.arange(0.0, 40.0, 0.1)
+    v = np.full(len(s), 4.5)
+    v[50] -= 0.001  # rounding on the speed cap
+    v -= np.maximum(0.0, 1.0 - np.abs(s - 20.0))
+    assert [round(float(s[i]), 1) for i in draw.slow_corners(s, v, 40.0)] == [
+        20.0
+    ]
+
+
+def test_raceline_1928_the_grip_title_says_when_it_may_pass_the_limit(
+    tmp_path,
+):
+    shared = draw.load(_copy(tmp_path, 0.273, "shared"))
+    apart = draw.load(_copy(tmp_path, None, "apart"))
+    assert "may pass the limit" not in draw.grip_title(shared)
+    assert "may pass the limit" in draw.grip_title(apart)
+    shared.ay_limit = np.linspace(7.0, 8.0, len(shared.s))
+    assert draw.limit_text(shared) == "planned grip limit 7 to 8"

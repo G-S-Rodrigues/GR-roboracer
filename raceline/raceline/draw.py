@@ -16,9 +16,9 @@ walls: it is ``limits.md``'s "Closest approach".
 from __future__ import annotations
 
 import argparse
-import hashlib
 import re
 import sys
+import textwrap
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -27,23 +27,24 @@ import numpy as np
 import yaml
 
 from raceline import verify
-from raceline.__main__ import PACKAGE
+from raceline.__main__ import PACKAGE, _sha256
 from raceline.extract import OccupancyGrid, load_map
 from raceline.geometry import cell_edge_distance
 from raceline.optimize import load_raceline_csv
 from raceline.vehicle import load_vehicle
 
 TIGHT_RADIUS = 1.3  # m, the default of --tight-radius
-MODE_ACCEL = 0.5  # m/s^2: beyond this the car is braking or speeding up
+MODE_ACCEL = 0.5  # m/s^2: beyond this the car is slowing or speeding up
 CORNER_REACH = 1.2  # m: a corner's slowest point is the slowest this near it
 CORNER_GAP = 2.0  # m: between two numbered corners
+CORNER_DIP = 0.05  # m/s: less than this below its surroundings is no corner
 # A driven step is a jump when it is longer than the fastest the car could go
 # for its duration plus this much position noise; a longer pause also breaks.
 JUMP_SLACK = 0.1  # m
 JUMP_PAUSE = 0.5  # s
 ZOOM_REACH = 3.5  # m of lap each side of the enlarged corner
 MODES = {
-    "brake": ("#d62828", "braking"),
+    "brake": ("#d62828", "slowing down"),
     "drive": ("#1f77d0", "speeding up"),
     "hold": ("#8a8a8a", "holding speed"),
 }
@@ -75,49 +76,80 @@ class Line:
     notes: list[str] = field(default_factory=list)
 
 
-def _root(folder: Path, needed: Sequence[str], root: Path | None) -> Path:
-    """The tree the record's repo-relative paths are read from: ``root``, else
-    the nearest parent of the line that holds them, else this package's."""
-    candidates = (
-        [Path(root)] if root else [*folder.resolve().parents, PACKAGE.parent]
-    )
-    for candidate in candidates:
-        if all((candidate / name).is_file() for name in needed):
-            return candidate
-    raise ValueError(f"{folder}: {', '.join(needed)} not found; see --root")
+def _root(folder: Path, needed: Sequence[str]) -> Path:
+    """The tree the record's repo-relative paths are read from: the nearest
+    parent of the line that holds them, else this package's."""
+    missing = {
+        base: [name for name in needed if not (base / name).is_file()]
+        for base in (*folder.resolve().parents, PACKAGE.parent)
+    }
+    base = min(missing, key=lambda b: len(missing[b]))
+    if missing[base]:
+        names = ", ".join(str(base / name) for name in missing[base])
+        raise ValueError(f"not found: {names}")
+    return base
 
 
-def _changed(path: Path, recorded: str | None) -> bool:
-    return bool(recorded) and (
-        hashlib.sha256(path.read_bytes()).hexdigest() != recorded
-    )
+def _mapping(path: Path) -> dict:
+    try:
+        document = yaml.safe_load(path.read_text())
+    except yaml.YAMLError as err:
+        raise ValueError(f"{path}: broken yaml: {err}") from err
+    if not isinstance(document, dict):
+        raise ValueError(f"{path}: not a yaml mapping")
+    return document
 
 
-def load(path: Path, root: Path | None = None) -> Line:
+def load(path: Path) -> Line:
     """A line from its folder or its ``raceline.csv``."""
     path = Path(path)
     csv = path / "raceline.csv" if path.is_dir() else path
-    folder = csv.parent
-    record = yaml.safe_load((folder / "raceline.yaml").read_text())
+    if csv.name != "raceline.csv":
+        raise ValueError(f"{csv}: give a line's folder or its raceline.csv")
+    record = _mapping(csv.parent / "raceline.yaml")
+    try:
+        return _load(csv, record)
+    except (KeyError, TypeError, AttributeError) as err:
+        raise ValueError(
+            f"{csv.parent / 'raceline.yaml'}, or a yaml it names, is "
+            f"incomplete: {type(err).__name__}: {err}"
+        ) from err
+
+
+def _load(csv: Path, record: dict) -> Line:
     original = record.get("ground_truth_map") or record["source"]
     vehicle_record = record["vehicle"]
-    base = _root(folder, (original["path"], vehicle_record["path"]), root)
+    base = _root(csv.parent, (original["path"], vehicle_record["path"]))
     map_yaml = base / original["path"]
     vehicle_yaml = base / vehicle_record["path"]
-    image = map_yaml.parent / yaml.safe_load(map_yaml.read_text())["image"]
-    notes = []
-    if _changed(image, original.get("image_sha256")):
-        notes.append("the map image changed since this line was made")
-    if _changed(vehicle_yaml, vehicle_record.get("sha256")):
-        notes.append("the vehicle file changed since this line was made")
-    line = load_raceline_csv(csv)
-    prof = verify.profile(line, load_vehicle(vehicle_yaml), [])
+    image = map_yaml.parent / _mapping(map_yaml)["image"]
+    _mapping(vehicle_yaml)
+    vehicle = load_vehicle(vehicle_yaml)
+    grid = load_map(map_yaml)
+    notes = [
+        f"the {what} changed since this line was made"
+        for what, file, recorded in (
+            ("map image", image, original.get("image_sha256")),
+            ("map yaml", map_yaml, original.get("sha256")),
+            ("vehicle file", vehicle_yaml, vehicle_record.get("sha256")),
+            ("ggv.csv", vehicle.ggv_path, vehicle_record.get("ggv_sha256")),
+        )
+        if recorded and _sha256(file) != recorded
+    ]
+    try:
+        line = load_raceline_csv(csv)
+        columns = [line.s, line.xy, line.v, line.a, line.kappa]
+        if not all(np.isfinite(column).all() for column in columns):
+            raise ValueError("a value is NaN or infinite")
+    except (ValueError, IndexError) as err:
+        raise ValueError(f"{csv}: {err}") from err
+    prof = verify.profile(line, vehicle, [])
     reprofile = record["parameters"].get("speed_reprofile") or {}
     drag = (reprofile.get("shared_grip") or {}).get("linear_drag")
     v, a, kappa = prof["v"], prof["a"], prof["kappa"]
     closing = float(np.hypot(*(line.xy[0] - line.xy[-1])))
     return Line(
-        folder=folder,
+        folder=csv.parent,
         track=record["track"],
         limit_set=record["limit_set"],
         optimizer=record["optimizer"],
@@ -131,7 +163,7 @@ def load(path: Path, root: Path | None = None) -> Line:
         ay_limit=prof["ay_limit"],
         drag=drag,
         grip=np.hypot(v**2 * kappa, a + (drag or 0.0) * v),
-        grid=load_map(map_yaml),
+        grid=grid,
         map_sha=original.get("image_sha256") or str(image),
         tyres=vehicle_yaml.with_suffix("") / "tyres.yaml",
         notes=notes,
@@ -158,7 +190,10 @@ def closest_wall(line: Line) -> tuple[float, int, np.ndarray]:
 def grip_title(line: Line) -> str:
     title = "Tyre grip used along the lap"
     if line.drag is None:
-        return f"{title} (drag is not taken out: the record has none)"
+        return (
+            f"{title} (drag is not taken out)\nThe line does not share its "
+            "grip: the area may pass the limit"
+        )
     return f"{title} (drag of {line.drag:g} v taken out)"
 
 
@@ -169,24 +204,12 @@ def limit_text(line: Line) -> str:
     return f"{kind} grip limit {value}"
 
 
-def _shown_from(tyres: Path) -> float | None:
-    """The radius below which ``tyres.yaml`` says grip was not shown."""
-    if not tyres.is_file():
-        return None
-    document = yaml.safe_load(tyres.read_text()) or {}
-    sustained = (document.get("grip") or {}).get("sustained") or {}
-    found = re.search(
-        r"below (\d+(?:\.\d+)?) m nothing near it has been shown",
-        str(sustained.get("note", "")),
-    )
-    return float(found.group(1)) if found else None
-
-
-def tight_label(line: Line, radius: float) -> str:
-    label = f"corner tighter than {radius:g} m"
-    shown = _shown_from(line.tyres)
-    if shown is not None and radius <= shown:
-        return f"{label} (grip not shown in tighter corners)"
+def tight_label(line: Line) -> str:
+    """The legend of the tight corners. Only the measured car has a
+    ``tyres.yaml``; its planned grip was not reached in corners this tight."""
+    label = f"corner tighter than {TIGHT_RADIUS:g} m"
+    if line.tyres.is_file():
+        return f"{label} (no such grip has been measured there)"
     return label
 
 
@@ -201,7 +224,7 @@ def slow_corners(s: np.ndarray, v: np.ndarray, length: float) -> list[int]:
     found = []
     for i in range(len(v)):
         near = v[_lap_distance(s, s[i], length) <= CORNER_REACH]
-        if v[i] <= near.min() and v[i] < near.max():
+        if v[i] <= near.min() and near.max() - v[i] >= CORNER_DIP:
             found.append(i)
     kept: list[int] = []
     for i in sorted(found, key=lambda i: v[i]):
@@ -238,15 +261,19 @@ def check_same_track(lines: Sequence[Line]) -> None:
 
 def read_driven(path: Path) -> tuple[np.ndarray, np.ndarray]:
     """``time,x,y`` rows (seconds, map metres); a header line is skipped."""
-    text = Path(path).read_text().splitlines()
-    rows = [row.split(",") for row in text if row.strip()]
+    wrong = f"{path}: expected rows of time,x,y, finite and time not falling"
     try:
-        float(rows[0][0])
-    except (ValueError, IndexError):
-        rows = rows[1:]
-    if not rows or any(len(row) != 3 for row in rows):
-        raise ValueError(f"{path}: expected rows of time,x,y")
-    data = np.array(rows, dtype=float)
+        text = Path(path).read_text().splitlines()
+        rows = [row.split(",") for row in text if row.strip()]
+        if rows and rows[0][0].strip() in ("t", "time"):
+            rows = rows[1:]
+        data = np.array(rows, dtype=float)
+    except ValueError as err:
+        raise ValueError(f"{wrong}: {err}") from err
+    if data.ndim != 2 or data.shape[1] != 3:
+        raise ValueError(wrong)
+    if not np.isfinite(data).all() or np.any(np.diff(data[:, 0]) < 0):
+        raise ValueError(wrong)
     return data[:, 0], data[:, 1:]
 
 
@@ -259,6 +286,23 @@ def break_jumps(
     step = np.hypot(*np.diff(xy, axis=0).T)
     jump = step > max_speed * np.maximum(dt, 0.0) + JUMP_SLACK
     return np.split(xy, np.flatnonzero(jump | (dt > JUMP_PAUSE)) + 1)
+
+
+def driven_trace(path: Path, lines: Sequence[Line]) -> list[np.ndarray]:
+    """A driven CSV in pieces, cut at what these lines' car could not move."""
+    fastest = max(line.v.max() for line in lines)
+    return break_jumps(*read_driven(path), 1.5 * fastest)
+
+
+def default_out(lines: Sequence[Line], driven: bool) -> Path:
+    stem = "__".join(f"{li.optimizer}-{li.limit_set}" for li in lines)
+    log = PACKAGE.parent / "log" / "raceline" / lines[0].track / "draw"
+    return log / f"{stem}{'-driven' if driven else ''}.png"
+
+
+def _wrap(text: str) -> str:
+    """A long title or label on several lines: it must not squeeze the map."""
+    return "\n".join(textwrap.fill(part, 90) for part in str(text).split("\n"))
 
 
 # --- drawing -----------------------------------------------------------------
@@ -378,7 +422,7 @@ def _map_height(line: Line, width: float) -> float:
     return float(min(0.9 * width * (y1 - y0) / (x1 - x0), 16.0))
 
 
-def _sheet(plt, line: Line, radius: float, title: str):
+def _sheet(plt, line: Line, title: str):
     """The four panels of one line."""
     from matplotlib.collections import LineCollection
     from matplotlib.lines import Line2D
@@ -394,11 +438,11 @@ def _sheet(plt, line: Line, radius: float, title: str):
     )
     head = f"{title}   {_lap(line)}, {line.length:.1f} m"
     fig.suptitle(
-        "\n".join([head, line.limit_set, *line.notes]),
+        _wrap("\n".join([head, line.limit_set, *line.notes])),
         fontsize=16,
         weight="bold",
     )
-    tight = np.abs(line.kappa) > 1.0 / radius
+    tight = np.abs(line.kappa) > 1.0 / TIGHT_RADIUS
     colours = [MODES[m][0] for m in modes(line.a)]
     segments = _segments(line.xy)
 
@@ -465,7 +509,7 @@ def _sheet(plt, line: Line, radius: float, title: str):
             [],
             color=TIGHT_COLOUR,
             lw=12,
-            label=tight_label(line, radius),
+            label=tight_label(line),
         )
     )
     handles.append(
@@ -474,7 +518,7 @@ def _sheet(plt, line: Line, radius: float, title: str):
             [],
             color=CLOSEST_COLOUR,
             lw=4,
-            label=f"closest to a wall of the map: {distance:.3f} m",
+            label=f"closest wall, from the car's centre line: {distance:.3f} m",
         )
     )
     doing.legend(
@@ -555,7 +599,7 @@ def _together(
     fig, axes = plt.subplots(
         len(heights),
         1,
-        figsize=(width, sum(heights) + 1.8),
+        figsize=(width, sum(heights)),
         gridspec_kw={"height_ratios": heights},
         layout="constrained",
         squeeze=False,
@@ -565,7 +609,9 @@ def _together(
         for name, line in zip(names, lines, strict=True)
         for n in line.notes
     ]
-    fig.suptitle("\n".join([title, *notes]), fontsize=17, weight="bold")
+    head = fig.suptitle(
+        _wrap("\n".join([title, *notes])), fontsize=17, weight="bold"
+    )
     top = axes[0, 0]
     _draw_map(top, first.grid)
     handles = []
@@ -573,7 +619,7 @@ def _together(
         colour = LINE_COLOURS[k % len(LINE_COLOURS)]
         top.plot(*_closed(line.xy).T, color=colour, lw=2.5, zorder=4)
         text = f"{name}: {_lap(line)}, {line.length:.1f} m"
-        handles.append(Line2D([], [], color=colour, lw=3, label=text))
+        handles.append(Line2D([], [], color=colour, lw=3, label=_wrap(text)))
     _frame(top, first)
     _start(top, first)
     top.set_title("Planned lines", loc="left")
@@ -603,7 +649,9 @@ def _together(
             for piece in pieces:
                 zoom.plot(*piece.T, color=colour, lw=1, alpha=0.6, zorder=4)
             text = f"driven, {stem} (following {names[number - 1]})"
-            handles.append(Line2D([], [], color=colour, lw=1, label=text))
+            handles.append(
+                Line2D([], [], color=colour, lw=1, label=_wrap(text))
+            )
         zoom.set_xlim(x0, x1)
         zoom.set_ylim(y0, y1)
         zoom.set_xticks([])
@@ -611,11 +659,16 @@ def _together(
         zoom.set_title(
             "Dashed box, enlarged. Dashed: planned. Solid: driven", loc="left"
         )
+    # Room for the wrapped text, so that it does not squeeze the maps.
+    rows = head.get_text().count("\n") + sum(
+        h.get_label().count("\n") + 1 for h in handles
+    )
+    fig.set_figheight(sum(heights) + 1.2 + 0.3 * rows)
     axes[-1, 0].legend(
         handles=handles,
         loc="upper center",
         bbox_to_anchor=(0.5, -0.01),
-        ncol=2,
+        ncol=1,
         frameon=False,
     )
     return fig
@@ -643,12 +696,6 @@ def _parser() -> argparse.ArgumentParser:
         "between their limit sets)",
     )
     p.add_argument(
-        "--tight-radius",
-        type=float,
-        default=TIGHT_RADIUS,
-        help="mark corners tighter than this, m (default %(default)s)",
-    )
-    p.add_argument(
         "--driven",
         action="append",
         default=[],
@@ -657,22 +704,10 @@ def _parser() -> argparse.ArgumentParser:
         "the car followed (default 1); repeatable",
     )
     p.add_argument(
-        "--max-speed",
-        type=float,
-        help="m/s; a faster driven step is a jump and breaks the trace "
-        "(default: 1.5 x the fastest planned speed)",
-    )
-    p.add_argument(
         "--zoom-at",
         type=float,
         help="m into the first line's lap to enlarge under --driven (default: "
         "its tightest corner)",
-    )
-    p.add_argument(
-        "--root",
-        type=Path,
-        help="the tree the records' paths are relative to (default: found "
-        "above each line)",
     )
     return p
 
@@ -682,12 +717,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.label and len(args.label) != len(args.lines):
         parser.error("--label: once per LINE")
-    if args.tight_radius <= 0:
-        parser.error("--tight-radius must be > 0")
     try:
-        lines = [load(path, args.root) for path in args.lines]
+        lines = [load(path) for path in args.lines]
         check_same_track(lines)
-        max_speed = args.max_speed or 1.5 * max(li.v.max() for li in lines)
         driven = []
         for item in args.driven:
             number, path = 1, item
@@ -695,21 +727,23 @@ def main(argv: list[str] | None = None) -> int:
                 number, path = int(found[1]), found[2]
             if not 1 <= number <= len(lines):
                 raise ValueError(f"--driven {item}: there is no line {number}")
-            pieces = break_jumps(*read_driven(path), max_speed)
-            driven.append((number, Path(path).stem, pieces))
+            driven.append((number, Path(path).stem, driven_trace(path, lines)))
+        at, lap = args.zoom_at, lines[0].length
+        if at is not None and not 0 <= at <= lap:
+            raise ValueError(f"--zoom-at {at}: the lap is 0 to {lap:.1f} m")
+        out = args.out or default_out(lines, bool(driven))
+        if out.suffix.lower() != ".png":
+            raise ValueError(f"--out {out}: give a .png file")
+        if any((up / "raceline.yaml").exists() for up in out.resolve().parents):
+            raise ValueError(f"--out {out}: inside a line's folder")
     except (OSError, ValueError) as err:
         print(f"input: {err}", file=sys.stderr)
         return 3
     names = args.label or labels(lines)
     title = args.title or lines[0].track
-    out = args.out
-    if out is None:
-        stem = "__".join(li.limit_set for li in lines)
-        log = PACKAGE.parent / "log" / "raceline"
-        out = log / lines[0].track / "draw" / f"{stem}.png"
     plt = _pyplot()
     if len(lines) == 1 and not driven:
-        fig = _sheet(plt, lines[0], args.tight_radius, title)
+        fig = _sheet(plt, lines[0], title)
     else:
         fig = _together(plt, lines, names, driven, title, args.zoom_at)
     out.parent.mkdir(parents=True, exist_ok=True)
