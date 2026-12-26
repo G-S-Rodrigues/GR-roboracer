@@ -1271,7 +1271,14 @@ def _drawn_args(tmp_path):
 
 
 def _attempts(
-    monkeypatch, tmp_path, *extra, verdicts=(True,), broken=(), raises=None
+    monkeypatch,
+    tmp_path,
+    *extra,
+    verdicts=(True,),
+    broken=(),
+    raises=None,
+    repair_as=None,
+    vehicle=None,
 ):
     """A drawn-map min-time run with the solver, repair and verdicts faked.
 
@@ -1281,8 +1288,12 @@ def _attempts(
     Returns (exit code, record folder, what was called)."""
     seen = {"solve": [], "repair": [], "verify": [], "chain_walls": []}
 
-    def solve(track_csv, inputs_dir, safety_width, seed_csv, options, timeout):
+    def solve(
+        track_csv, inputs_dir, safety_width, seed_csv, options, timeout, **k
+    ):
         seen["solve"].append(safety_width)
+        if "export_dir" in k:  # a planned vehicle's report reads it
+            test_active_limits._Export(4).write(Path(k["export_dir"]))
         if raises and len(seen["solve"]) - 1 in raises:
             raise raises[len(seen["solve"]) - 1]
         if len(seen["solve"]) - 1 in broken:
@@ -1298,7 +1309,11 @@ def _attempts(
         seen["repair"].append((margin, walls))
         if raises and "repair" in raises:
             raise raises["repair"]
-        return line
+        return (
+            repair_as(line, vehicle, margin, walls, timeout)
+            if repair_as
+            else line
+        )
 
     real_verify = verify.verify
 
@@ -1316,6 +1331,8 @@ def _attempts(
     monkeypatch.setattr(runner.verify, "verify", judge)
     out = tmp_path / "out"
     argv = _mintime_argv(tmp_path, out, *_drawn_args(tmp_path), *extra)
+    if vehicle is not None:
+        argv[1] = str(vehicle)
     code = runner.main(argv)
     return code, out / "ring" / "racelines" / "tum_mintime" / LIMIT_SET, seen
 
@@ -1625,3 +1642,82 @@ def test_raceline_1845_limits_md_says_a_line_was_repaired(
     # a record without the solver's report says it too
     del doc["report"]
     assert "| repaired |" in limits.render(doc, load_vehicle(vehicle))
+
+
+@pytest.mark.parametrize("mode", ["observed", "non_free"])
+def test_raceline_1840_only_a_drawn_map_hands_its_walls_to_the_solver(
+    monkeypatch, tmp_path, mode
+):
+    """A surveyed map keeps the offset widths: its committed lines were solved
+    with them."""
+    seen = []
+
+    def chain(*a, **k):
+        seen.append(k.get("walls"))
+        return optimize.mintime_chain(*a, **k)
+
+    monkeypatch.setattr(optimize, "run_tum", _feasible_tum())
+    monkeypatch.setattr(optimize, "run_tum_mintime", _feasible_mintime())
+    monkeypatch.setattr(runner, "mintime_chain", chain)
+    ring, pose = _ring_args(tmp_path)
+    argv = _mintime_argv(tmp_path, tmp_path / "out", "--map", str(ring), *pose)
+
+    assert runner.main([*argv, "--walls", mode]) == 0
+    assert seen == [None]
+
+
+def test_raceline_1845_repaired_is_said_of_the_accepted_margin_only(
+    monkeypatch, tmp_path
+):
+    """Repaired and rejected at one margin, accepted as solved at the next."""
+    code, folder, seen = _attempts(
+        monkeypatch,
+        tmp_path,
+        "--margin",
+        "auto",
+        "--repair",
+        verdicts=(False, False, True),
+    )
+
+    assert code == 0 and len(seen["repair"]) == 1
+    assert _record(folder)["parameters"]["repair"]["applied"] is False
+
+
+def _repaired_run(monkeypatch, tmp_path, speed, *extra, **kw):
+    """Rejected, then a repair that returns the line at ``speed`` m/s."""
+
+    def judged_after(line, vehicle, margin, walls, timeout):
+        return dataclasses.replace(line, v=np.full(len(line.v), speed))
+
+    code, folder, _ = _attempts(
+        monkeypatch,
+        tmp_path,
+        "--margin",
+        "0.4",
+        "--repair",
+        *extra,
+        verdicts=(False, True),
+        repair_as=judged_after,
+        **kw,
+    )
+    assert code == 0
+    rows = np.loadtxt(folder / "raceline.csv", delimiter=";")
+    return folder, rows[:, 5]
+
+
+def test_raceline_1840_a_repaired_line_is_reprofiled(monkeypatch, tmp_path):
+    _, v = _repaired_run(monkeypatch, tmp_path, 99.0, "--reprofile-speed")
+
+    assert v.max() < 20.0  # not the repair's own speeds
+
+
+def test_raceline_1845_the_report_is_of_the_repaired_line(
+    monkeypatch, tmp_path
+):
+    """The solved line runs at 3 m/s, the repaired one at 2."""
+    folder, v = _repaired_run(
+        monkeypatch, tmp_path, 2.0, vehicle=_planned_vehicle_file(tmp_path)
+    )
+
+    assert v.max() == pytest.approx(2.0)
+    assert _record(folder)["report"]["top_speed_mps"] == pytest.approx(2.0)
