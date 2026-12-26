@@ -29,7 +29,8 @@ METRIC_FIELDS = (
     "p95_tracking_error",
     "control_saturation_events",
 )
-# Inputs a regenerated line must reproduce exactly (R5, O4).
+# Inputs a regeneration compares exactly (R5, O4). The nightly tests report a
+# `tum` difference and assert the rest.
 INPUT_KEYS = (
     "format_version",
     "track",
