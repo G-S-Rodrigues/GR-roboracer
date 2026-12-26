@@ -429,10 +429,11 @@ smoothed curve; nothing in the stack integrates it.
 - **Is the survey map stale?** The committed Spielberg survey (`tracks/Spielberg/maps/slam_toolbox/res_0050/`,
   2026-10-14) was mapped on the walls before part 2.1 moved them by up to 0.078 m. Every Spielberg
   line is generated from it. Regenerate it, and so every line and amcl's map, or never: owner.
-- **Is one a_y per vehicle the right limit set?** On AutoDRIVE the lateral limit varies about 44 %
-  with radius (gotcha 46), and the Porto s 8-11 right-hander lets go intermittently at a_y about 6
-  (3-4 % of laps). A line planned to one a_y is right at one radius only. Whether limit sets carry
-  per-corner or per-radius limits shapes any future AutoDRIVE line.
+- **Is one a_y per vehicle the right limit set?** On AutoDRIVE no lateral limit is known under 2 m
+  radius (gotcha 46), and the Porto s 8-11 right-hander lets go intermittently at a_y about 6
+  (3-4 % of laps). `tyres.yaml`'s line grip (7.5, provisional) is one number; the uncapped lines still
+  plan at 9.81. Whether limit sets carry per-corner or per-radius limits shapes any future AutoDRIVE
+  line.
 - **The gym-limits GGV is a modelling bound.** a_y = mu g, but the gym's `st` tyres are linear and
   never saturate, so a gym-limits line is slower than the gym allows. Whether that matters waits on a
   controller that can drive the line at all.

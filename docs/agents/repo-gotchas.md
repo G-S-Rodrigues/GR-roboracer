@@ -522,13 +522,14 @@ Traps any task in this repository can hit. Each one cost real time at least once
     start-up on a host that passed them days earlier. Check `timedatectl timesync-status` (or the offset
     in `journalctl -u systemd-timesyncd`); `wsl --shutdown` resets the VM clock.
 
-46. **Lateral grip on the AutoDRIVE car depends on the corner radius, so one a_y is the limit at one radius
-    only, and nothing errors.** The open-loop peak measured by `limits_peak.yaml` runs from 5.10 m/s^2 at
-    R 1.21 m to 7.33 at R 3.08 m, about 44 % across the bins (the closed-loop values move the same way). A GGV
-    or a planner `mue` that carries one a_y (TUM min-time reads only ggv row 0, `optimize.py:168`) is right at
-    one radius and wrong at every other. Never read one a_y from either file as the car's: read the bin for
-    the radius in question (the ggv rows interpolate by radius, `ggv_from_radius`), and say which radius
-    when quoting one.
+46. **The by-radius "peaks" in the AutoDRIVE limits files are not grip limits, and one a_y is unproven in
+    tight corners; nothing errors either way.** `limits_peak.yaml`'s 5.10 to 7.33 m/s^2 are values reached by
+    windows that still followed their demand, or never settled. Check that a_y stops rising with demand
+    before calling a value a limit (`docs/agents_knowledge/simulation.md`, "Grip on the AutoDRIVE car"). That
+    does not show grip is the same at every radius: **no limit is known under 2 m**, and the front tyre has
+    let go there (4 of 81 laps at the 6.0 target, Porto s 8-11). So one a_y (`tyres.yaml`'s
+    `grip.sustained`, or a GGV's) is unproven in tight corners; say which radius when quoting a measured
+    one. TUM min-time reads only ggv row 0 (`optimize.py:168`).
 
 49. **A node that works on AutoDRIVE today may read a topic the league forbids at race time.** The 2026
     rules allow only `/autodrive/roboracer_1/{lidar, front_camera, imu, left_encoder, right_encoder,

@@ -182,7 +182,10 @@ Measured in [results.md](../results.md#autodrive-car-identification). The parts 
   held near 0.15 it could reach 8.15 - 0.273 v
   ([`limits_peak.yaml`](../../config/vehicles/autodrive_roboracer/limits_peak.yaml)).
 - Peak braking is `null`: it needs partial-slip control, which `ThrottleLoop` lacks.
-- Lateral grip depends on the corner radius (gotcha #46).
+- The limits files' a_y values are not grip limits, and grip under 2 m radius is unproven (gotcha #46).
+  The number to drive at is in `tyres.yaml` ([simulation.md](simulation.md#grip-on-the-autodrive-car-2026-12-26-117)),
+  and [`roboracer_tyre_model`](../../ros_ws/src/roboracer_tyre_model/CLAUDE.md) turns it into steering and a
+  live limit. No controller uses it yet.
 - The caps 4.5 m/s, 4.0 m/s^2 and 1.5 rad/s stay until the owner rules on raising them.
 
 ### The car's wheel odometry over-reads at launch (2026-11-11)

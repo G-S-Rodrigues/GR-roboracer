@@ -81,8 +81,8 @@ How this meets the repo's rules:
 
 Train in gym_jax and evaluate in AutoDRIVE, whose physics differ. This is a small, safe version of the
 sim-to-real gap. The differences are known: the gym's speed command is deadbeat (ADR 0001), while
-AutoDRIVE's car spins its wheels at full throttle, locks them at zero, and has grip that depends on the
-corner radius (gotcha #46, [control.md](control.md#what-we-measured)). The backlog also wants the
+AutoDRIVE's car spins its wheels at full throttle, locks them at zero, and whose grip in tight corners is
+not known (gotcha #46, [control.md](control.md#what-we-measured)). The backlog also wants the
 non-learned version: run the same autonomy launch against gym_jax and AutoDRIVE and compare (the
 survey's Stage 6 exit criterion, with AutoDRIVE in place of Gazebo).
 

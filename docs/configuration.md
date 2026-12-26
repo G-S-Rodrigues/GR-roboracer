@@ -80,10 +80,24 @@ gym refuses it. A committed minimum-time Porto line exists for it, `third_party/
 no hand-set speed cap: speed 23.0 m/s (a planning bound the lines do not reach, not a measured top speed), acceleration
 11.7 m/s^2, steering rate 3.2 rad/s (the identified slew). Their tables are the identified laws of
 `config/vehicles/autodrive_roboracer/limits_sliding.yaml`, drive 5.38 - 0.273 v and braking 5.4 + 0.273 v; braking was
-measured only up to 4.92 m/s, so above that both are extrapolated. a_y 9.81 is assumed (friction 1.0), not measured: the
-measured lateral peaks are 5.10 to 7.33 m/s^2 at radii 1.21 to 3.08 m, marked as lower bounds. Each folder also holds `planning.yaml`, the optional file that says what a line is planned for (`maximum_speed`, which both
+measured only up to 4.92 m/s, so above that both are extrapolated. a_y 9.81 is assumed (friction 1.0), not measured:
+these tables, and the lines made from them, still plan at it, above the grip `tyres.yaml` gives (below). Each folder also holds `planning.yaml`, the optional file that says what a line is planned for (`maximum_speed`, which both
 speed clamps must cover, and `maximum_yaw_rate`, here 12.0 rad/s). Drive either only with `speed_source:=trajectory`: the
 default `curvature_schedule` may ask for up to 23 m/s on a straight. Both run on `simulator:=autodrive` only.
+
+Each folder also holds `tyres.yaml`: the car's tyre curves and the grip to plan and drive at, every value labelled
+measured, inferred, assumed, read or chosen. The line grip is 7.5 m/s^2 and the live limit 7.95 m/s^2 (0.85 of 9.35,
+the highest value the car held for 0.2 s, a lower bound). Both are a provisional choice. 7.5 is at or below what was
+held for 0.5 s at every corner radius measured (1.1 m and up) and is unproven at 1.0 to 1.1 m. No node or line reads
+the file yet. It is written from the committed corner sweep, for each of the two folders:
+
+```bash
+env -u PYTHONPATH uv run --locked --script tools/autodrive_identify.py tyres \
+    --sweep config/vehicles/autodrive_roboracer/identification/2026-iros-practice-corner-sweep.jsonl.gz \
+    --identified config/vehicles/autodrive_roboracer/identified.yaml \
+    --source config/vehicles/autodrive_roboracer/source.yaml \
+    --out config/vehicles/autodrive_roboracer_uncapped/tyres.yaml
+```
 
 There are two files because a line is found by the vehicle's version, and there are two Porto minimum-time lines for this
 car, made with different solver curvature windows. The files differ only in the version string:

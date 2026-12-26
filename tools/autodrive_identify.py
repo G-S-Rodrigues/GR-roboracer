@@ -1322,6 +1322,9 @@ def write_limits(
     note_min_time = (
         "# Written by tools/autodrive_identify.py analyse; never edit by hand\n"
         "# (CHECK-2670 re-derives it from the committed recordings).\n"
+        "# The a_y here are what each manoeuvre reached, not the tyre's grip:\n"
+        "# the grip to plan and drive at is in the uncapped cars' tyres.yaml\n"
+        "# (docs/agents_knowledge/simulation.md).\n"
         "# TUM min-time reads only ggv row 0 and its per-axle Pacejka tyres\n"
         "# (optimize.py:168,202,204): a radius-dependent grip reaches it only\n"
         "# as that one number. Carrying the dependence needs a tyre set refit\n"
@@ -1752,7 +1755,7 @@ def closed_loop_grip(
 
 # --- tyres.yaml ---------------------------------------------------------------
 # The two chosen numbers, here and nowhere else: change one, rerun `tyres` for
-# both uncapped cars. Owner's call 10, PROVISIONAL (2026-12-26, unanswered, the
+# both uncapped cars. Call 10 is PROVISIONAL (2026-12-26, not answered, the
 # owner may still overturn it). The line's is at or below the combined value
 # held for 0.5 s at every radius measured (1.1 m and up), unproven at
 # 1.0-1.1 m; peak x factor is the live limit, 7.95.
