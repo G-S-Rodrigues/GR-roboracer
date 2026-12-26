@@ -131,3 +131,24 @@ simulator ground truth. A full run takes about 34 minutes (localization) and 15 
 CI runner; run it on a private `ROS_DOMAIN_ID`. The Benchmark workflow runs it on a PR that adds an
 implementation to the reference stack, bumps the data submodule (any change to its maps or racelines; it then runs the planning benchmark), or edits
 `scripts/benchmark_runs.py`, and by hand with `gh workflow run benchmark.yaml -f role=all`.
+
+### Scoring a drive against its line
+
+The planning report also scores each run against the line it was driving (the track centerline for a
+`centerline` run): cross-track, heading and speed error, the share of time faster than the line, grip
+used, jumps of the car (respawns) and how often each supervisor clamp switched on. The same score reads
+one saved recording:
+
+```bash
+python3 scripts/benchmark.py score recording.jsonl \
+    --line third_party/GR-roboracer-data/tracks/Porto/racelines/tum_mintime/autodrive-nominal-fast-const-gymfit-v1/raceline.csv \
+    --ggv config/vehicles/autodrive_roboracer_fast/ggv.csv
+```
+
+`--line` also takes a track YAML, for its centerline; `--start` and `--end`, in seconds after the first
+pose, narrow the recording; with `--start` inside a clamp that is already held, it counts as switched
+on once. Without `--ggv` there is no grip number. Grip used is the car's acceleration,
+fitted over +-0.12 s of ground-truth positions, over the a_y column of the vehicle's `ggv.csv` at that
+speed. It is a comparison between runs, not an absolute grip measurement: read p95, since the maximum is
+the noisiest number. A value that was not measured is `-`, never 0, and the command exits 0 whatever the
+values are.

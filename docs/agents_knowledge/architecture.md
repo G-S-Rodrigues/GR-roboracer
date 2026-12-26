@@ -132,7 +132,7 @@ the controller (`control.md`) or the league (`competition.md`).
 - The repo is public, so GitHub-hosted minutes cost nothing. `main` has no branch protection (checked
   2026-11-14). The GR-pr skill is the only thing that enforces "CI green before merge".
 - **Benchmarks** ([PR #90](https://github.com/G-S-Rodrigues/GR-roboracer/pull/90)):
-  `python3 scripts/benchmark.py run|render|history`, covering the roles `localization` and `planning`.
+  `python3 scripts/benchmark.py run|render|score|history`, covering the roles `localization` and `planning`.
   `history` tabulates the nightly's quality reports. The `Benchmark (non-blocking)` workflow runs on a
   PR that adds an implementation, bumps the data, or edits the runner. Nothing waits on it.
 - A red nightly blocks nothing. Its fix goes into the next plan (CLAUDE.md, "The rule"). That replaces the

@@ -20,6 +20,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import importlib.util
+import math
 import sys
 from pathlib import Path
 
@@ -115,6 +116,80 @@ def lines_of(version: str) -> list[str]:
     return ["centerline", *present]
 
 
+def load_line(path: Path):
+    """A ``DrivenLine`` from a raceline CSV, or a track file's centerline."""
+    from roboracer_evaluation.line_score import DrivenLine  # noqa: PLC0415
+
+    path = Path(path)
+    if path.suffix == ".csv":
+        return DrivenLine.from_raceline_csv(path)
+    return DrivenLine.from_track_yaml(path)
+
+
+def driven_line(version: str, line: str):
+    """The line a planning run of ``line`` drives."""
+    return load_line(
+        TRACK if line == "centerline" else committed_line(version, line)
+    )
+
+
+def score_recording_against_line(
+    events, line, limits, start=None, end=None
+) -> dict:
+    """The recorded drive against ``line``, over stamps in [start, end].
+
+    ``end`` defaults to the recorded ``/scenario/metrics`` stamp, the lap's
+    end for a stopped run; without one, the whole recording."""
+    from roboracer_evaluation.line_score import (  # noqa: PLC0415
+        DriveSamples,
+        score_against_line,
+    )
+
+    from scripts.compare_localization import poses  # noqa: PLC0415
+
+    def stamps_of(topic):
+        return [
+            (e["stamp"]["sec"] + e["stamp"]["nanosec"] * 1e-9, e["payload"])
+            for e in events
+            if e["topic"] == topic
+        ]
+
+    samples = DriveSamples(
+        poses(events, "/ground_truth/odom"),
+        [
+            (stamp, payload["active_clamps"])
+            for stamp, payload in stamps_of("/safety/status")
+        ],
+    )
+    if end is None:
+        metrics = stamps_of("/scenario/metrics")
+        end = metrics[-1][0] if metrics else math.inf
+    samples = samples.between(-math.inf if start is None else start, end)
+    return score_against_line(samples, line, limits).as_dict()
+
+
+def _planning_score(recording: Path, run: dict) -> dict:
+    """``run``'s recording against the line it drove, on its vehicle's grip."""
+    from roboracer_evaluation.line_score import GripLimit  # noqa: PLC0415
+
+    from scripts.compare_localization import poses  # noqa: PLC0415
+
+    vehicle_file, version = VEHICLES[run["vehicle"]]
+    limits = GripLimit.from_ggv(
+        REPO / "config" / "vehicles" / Path(vehicle_file).stem / "ggv.csv"
+    )
+    events = read_recording_tolerant(recording)
+    end = None
+    driven = poses(events, "/ground_truth/odom")
+    if run["outcome"] == "completed" and driven:
+        # These runs are one lap and lap_time is the first lap's. The metrics
+        # stamp can trail the lap (0.02 s, two samples, seen on Spielberg).
+        end = driven[0].stamp + run["metrics"]["lap_time"] + 1e-6
+    return score_recording_against_line(
+        events, driven_line(version, run["line"]), limits, end=end
+    )
+
+
 def launch_arguments(vehicle_file: str, line: str, recording: Path) -> dict:
     arguments = {
         "vehicle": str(REPO / "config" / "vehicles" / vehicle_file),
@@ -193,6 +268,11 @@ def planning_run(
         with contextlib.suppress(ValueError, KeyError):
             manifest = read_manifest(recording)
             run["manifest_version"] = manifest["vehicle_parameter_version"]
+        # A score never turns a finished lap into a failed run.
+        try:
+            run["line_score"] = _planning_score(recording, run)
+        except Exception as error:  # noqa: BLE001 - recorded, never hidden
+            run["line_score_error"] = repr(error)
     return run
 
 
