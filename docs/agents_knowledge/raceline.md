@@ -267,7 +267,7 @@ tracks, two windows), each made twice and byte-identical, every one passed the v
 asks the tyres for at most 7.164 m/s^2 at a step's start. The old definition, `hypot(a_x, a_y)` over 7.2,
 still reads up to 1.12 where the car brakes, because drag does part of the braking. Porto driven
 (AutoDRIVE, Pure Pursuit, ground-truth pose, 9 valid drives and 27 flying laps each): 0.5 m 7.068 s and
-never let go; 2 m 6.962 s without a slide, and these lap times are that first set's. Over two sets of valid drives the 2 m line slid in 7 of 52 passes of the corner at s 8-11 (2 of 36, then 5 of 16) and the 0.5 m line in none of 48. Why the two sets differ is not known. The two 9.81 lines hit the wall every lap. The league lines are undriven.
+never let go; 2 m 6.962 s without a slide, and these lap times are that first set's. Over two sets of valid drives the 2 m line slid in 8 of 52 passes of the corner at s 8-11 (2 of 36, then 6 of 16) and the 0.5 m line in none of 48. All 8 slides followed late or slow simulator frames: 5 of 5 passes with a mean frame gap over 30 ms, 3 of 10 with only a single gap over 45 ms, none of 37 with neither. The 0.5 m line met a gap over 45 ms in 14 passes but a mean over 30 ms in only one, so the drives do not show that it slides less under the same frames. The two 9.81 lines hit the wall every lap. The league lines are undriven.
 
 **Why the league tracks gave no line, 2026-12-25.** One of six past finals gave a line; four causes:
 
