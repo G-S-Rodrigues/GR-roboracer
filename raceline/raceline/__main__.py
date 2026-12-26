@@ -534,6 +534,11 @@ def main(argv: list[str] | None = None) -> int:
             "--repair goes with --optimizer tum_mintime, --map and "
             "--walls drawn"
         )
+    if args.walls == "drawn" and not mintime:
+        sys.exit(
+            "--walls drawn goes with --optimizer tum_mintime, not "
+            f"{args.optimizer}"
+        )
     if args.margin is None:
         args.margin = DEFAULT_MARGINS[args.optimizer]
     if args.passes is None:

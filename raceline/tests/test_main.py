@@ -1584,3 +1584,18 @@ def test_raceline_1840_a_repair_out_of_time_stops_the_run(
     assert len(seen["solve"]) == 1 and len(seen["repair"]) == 1
     assert not folder.exists()
     assert "out of time" in capsys.readouterr().err
+
+
+def test_raceline_1840_drawn_walls_are_refused_with_mincurv(
+    monkeypatch, tmp_path
+):
+    """Its passes take no walls, so it would measure widths to the offsets."""
+    calls = []
+    monkeypatch.setattr(optimize, "run_tum", _feasible_tum(calls))
+
+    with pytest.raises(SystemExit) as stopped:
+        runner.main(_argv(tmp_path, *_drawn_args(tmp_path)))
+
+    message = str(stopped.value)
+    assert "--walls drawn" in message and "tum_mincurv_iqp" in message
+    assert calls == []
