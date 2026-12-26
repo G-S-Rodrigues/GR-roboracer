@@ -288,6 +288,12 @@ and `CHECK-3200` to `CHECK-3240` (`scripts/tests/test_line_score_report.py`, 7 I
 The tyre model added tier 1 `CHECK-3250` to `CHECK-3290` (`scripts/tests/test_autodrive_identify.py`, 5 IDs)
 and `TYRE-1010` to `TYRE-1050` (`roboracer_tyre_model/test/tyre_model_test.cpp`, 5 IDs).
 
+MAP added tier 1 `CMAP-1010`, `1015`, `1020`, `1022`, `1025`, `1030`, `1040`, `1050`, `1060`, `1070` and `1080`
+(`roboracer_controller_map/test/map_controller_test.cpp`), `BRINGUP-2610`..`BRINGUP-2614` (`roboracer_bringup/test/`)
+and `CHECK-3300` (`scripts/tests/test_scenario_runner_t0.py`), and tier 2 `CMAP-2010`
+(`roboracer_controller_map/test/test_map_node.py`). `TYRE-1050` also reads `cg_to_rear`. Counted by ID: +17 tier-1,
++1 tier-2. MAP is experimental and owns no tier-3 test.
+
 The D2 data layout added tier 1 `CHECK-2950`..`CHECK-2954`, `RACELINE-1600`..`RACELINE-1603`, `RACELINE-1610`..`RACELINE-1612`, `RACELINE-1620` and `BRINGUP-2600`..`BRINGUP-2605` (19 IDs, counted by ID, on the counts above); `BRINGUP-1500` stays, rewritten to read `track_data.mola_files` (`mola_map_files` is gone).
 
 The hand-driving teleop (`slam.launch.py drive:=teleop`) added tier 1 `BRINGUP-1998` (`test_teleop.py`: the rate limiter and `targets`), `BRINGUP-1999` (the committed limits file, `load` refusals and `check_caps`) and `BRINGUP-2000` (`test_slam_launch.py`: the `drive` argument and the node it adds), and tier 2 `BRINGUP-2001` (`test_teleop_node.py`: a plain pytest that starts `roboracer_bringup_teleop` itself, needs `ROS_DOMAIN_ID=<n>`, and checks the zero on SIGINT/SIGTERM).

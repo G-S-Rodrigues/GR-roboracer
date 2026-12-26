@@ -152,7 +152,11 @@ plots where it is bound by a wall, the tyres or the speed cap (see the
 
 ## Control
 
-Available: `pure_pursuit`. By default (`speed_source=curvature_schedule`) it sets speed from path
+Available: `pure_pursuit` (default) and `map` (experimental), selected with `controller:=`.
+
+### Pure Pursuit
+
+By default (`speed_source=curvature_schedule`) it sets speed from path
 curvature, not from trajectory speed, and the independent safety supervisor clamps its commands.
 The opt-in `speed_source=trajectory` follows the trajectory's speed instead, which in the published
 `<map>_raceline.csv` (the centerline) is a constant 1.0 m/s and on a committed raceline is the
@@ -162,7 +166,18 @@ passed with `vehicle:=`. A given argument beats the vehicle file, which beats th
 `curvature_schedule`. `lookahead_gain` sets lookahead = max(`lookahead_distance`, gain x measured
 speed); it defaults to 0, so it is off, and it is a node parameter only: set it in the vehicle
 file. The node reads its parameters only at start-up, so `ros2 param set` has no effect.
-It is the only controller, so it has no launch argument.
+
+### MAP (experimental)
+
+`controller:=map` runs Model- and Acceleration-based Pursuit (Becker et al., arXiv 2209.04346). The
+lookahead point gives a wanted lateral acceleration and the car's tyre model gives the steering angle
+for it, cut to the grip left beside the line's own braking or acceleration. The speed is the line's,
+by Pure Pursuit's rule. It aims from the **rear axle**, not from the centre of gravity as Pure Pursuit
+does; this is a provisional choice. It needs a car with a `tyres.yaml`, a committed raceline
+(`planner:=optimized_raceline`) and never `speed_source:=curvature_schedule`. On an input it refuses
+it publishes nothing, and the supervisor's stale-input stop latches; that stop needs a first command,
+so a node that never published leaves the car held at zero with no latch. It has no tier-3 test. What
+was measured is in [control.md](../agents_knowledge/control.md#map-experimental).
 
 Exploratory: tracking and dynamic MPC, and MPCC. None has an identifier yet.
 

@@ -12,7 +12,7 @@ and learned control in [reinforcement-learning.md](reinforcement-learning.md).
 
 Verified against `origin/main` 7c9ff4a on 2026-11-14.
 
-### Pure Pursuit is the only controller
+### Pure Pursuit is the reference controller
 
 - Package [`roboracer_controller_baseline`](../../ros_ws/src/roboracer_controller_baseline/). The ROS-free core
   is [`pure_pursuit.cpp`](../../ros_ws/src/roboracer_controller_baseline/src/pure_pursuit.cpp), the ROS shell
@@ -21,9 +21,9 @@ Verified against `origin/main` 7c9ff4a on 2026-11-14.
   same core to [`sim/rollout.py`](../../sim/rollout.py), which generates the goldens. The package's
   CLAUDE.md keeps the core authoritative for both.
 - In [`config/reference_stack.yaml`](../../config/reference_stack.yaml) the `controller` role is
-  `pure_pursuit`, verified by SIM-3030/3040/3050/3090 and ACC-4010/4020/4040. It is the only role with
-  no `alternatives` block.
-- There is **no `controller:=` launch argument**. `roboracer-qualifying.launch.py` hard-codes the node
+  `pure_pursuit`, verified by SIM-3030/3040/3050/3090 and ACC-4010/4020/4040. `map` is its
+  experimental alternative ([below](#map-experimental)).
+- `roboracer-qualifying.launch.py` takes `controller:=pure_pursuit|map`, default `pure_pursuit`
   ([racing.md, Control](../workflows/racing.md#control)). The README lists tracking/dynamic MPC and MPCC
   as Exploratory.
 - The node is **event-driven**. Every `/odom` message (reliable, depth 10) computes and publishes one
@@ -64,6 +64,49 @@ Verified against `origin/main` 7c9ff4a on 2026-11-14.
 The fast file came with [PR #88](https://github.com/G-S-Rodrigues/GR-roboracer/pull/88). The 200 ms
 AutoDRIVE timeout came with [PR #99](https://github.com/G-S-Rodrigues/GR-roboracer/pull/99) (owner
 call #27).
+
+### MAP (experimental)
+
+Package [`roboracer_controller_map`](../../ros_ws/src/roboracer_controller_map/), added on top of the
+state above (issue #117, part 6). Source: Becker et al., arXiv 2209.04346, eq. 1-4.
+
+**The law**: curvature k = 2y/d^2 from Pure Pursuit taken at the **rear axle** (`cg_to_rear` of
+`tyres.yaml`; the law is exact there), wanted lateral acceleration v^2 k with the measured speed
+(floored at `minimum_speed`), cut to min(limit at the line's `a` nearest the car, limit at a = 0),
+then the tyre model's `steering_for`, clamped to the steering stop. Above the limit it holds the angle
+for the limit and runs wide; it does not brake. The speed is Pure Pursuit's at the CoG. Aiming from
+the rear axle is **provisional** (a coordinator call, not an owner ruling); Pure Pursuit stays on the
+CoG (gotcha #26).
+
+**On this car the tyre lookup changes nothing below the grip limit**: `tyres.yaml` gives both axles
+one curve, so the slip terms cancel and the angle is atan(0.3388 k). Pure Pursuit's is
+atan(0.324 k). The two differ by the aiming point, 4.6 % of wheelbase and the cut.
+
+**Does the front keep its grip at the limit?** Not shown. Porto, edition `2026-iros-practice`,
+ground-truth pose, the 9.81 m/s^2 line of the 0.5 m window (2026-12-26): a **shorter slide, no hit,
+one line, one edition**. Pure Pursuit lost the front for about 0.8 s and hit the wall on all 8 laps of
+2 drives; MAP hit nothing on 12 laps of 3 drives, but on 3 of them the front slipped over 0.08 rad
+(the tyre file's peak is 0.016) for 0.18-0.23 s at s 9.7-10.4, a corner of about 0.9 m radius. The
+slide ended where the line's `a` rose and pulled the limit down. A yaw-rate measure (under 0.6 of
+kinematic for 0.1 s) does not see it. Below 1.3 m radius nothing near 7.2 m/s^2 has been shown.
+
+**Against Pure Pursuit on the 7.2 m/s^2 Porto lines** (same day, same edition and pose; lines with
+sha256 4889e53d and 05f14744, not committed on this branch when measured; laps 2-4, 3-4 valid drives
+each; reported, not gated):
+
+| Window | Controller | Cross-track rms, m | Clean lap, s | Laps with a front slide | Wall hits |
+|---|---|---|---|---|---|
+| 0.5 m | Pure Pursuit | 0.059-0.060 | 7.07 | 0 of 12 | 0 |
+| 0.5 m | MAP | 0.022-0.025 | 7.25 | 0 of 12 | 0 |
+| 2 m | Pure Pursuit | 0.059-0.213 | 6.96 | 7 of 16 | 3 |
+| 2 m | MAP | 0.026-0.028 | 7.15 | 0 of 16 | 0 |
+
+MAP followed the line more closely and was about 0.2 s a lap slower: Pure Pursuit cuts inside and
+drives a shorter path. **None of this is the tyre model's doing as far as the drives can tell**: the
+cut never acted on the 0.5 m line and was above the limit on only 1-4 % of the 2 m line's frames. In
+a model the aiming point gives most of the line-error gain. Another build's Pure Pursuit drives of the
+2 m line that day slid once in 9 flying laps without a hit, so how often Pure Pursuit slides there is
+not settled.
 
 ### The safety supervisor
 

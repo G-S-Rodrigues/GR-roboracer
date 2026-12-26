@@ -67,6 +67,16 @@ The minimum-curvature line from `third_party/GR-roboracer-data/tracks/<Map>/race
 ros2 launch roboracer_bringup roboracer-qualifying.launch.py scenario:=config/scenarios/spielberg.yaml planner:=optimized_raceline raceline_optimizer:=tum_mincurv_iqp speed_source:=trajectory
 ```
 
+The same stack with MAP, the experimental controller, instead of Pure Pursuit. It needs a car with a
+`tyres.yaml` (today the two `_uncapped` AutoDRIVE cars) and a committed raceline, and runs on
+`simulator:=autodrive` only ([racing.md](workflows/racing.md#map-experimental)):
+
+```bash
+ros2 launch roboracer_bringup roboracer-qualifying.launch.py simulator:=autodrive \
+  vehicle:=config/vehicles/autodrive_roboracer_uncapped_window050.yaml scenario:=config/scenarios/porto.yaml \
+  planner:=optimized_raceline raceline_optimizer:=tum_mintime controller:=map use_rviz:=false
+```
+
 In RViz, `base_link` is the car's centre of gravity at height h; `rear_axle` is its TF child, lr behind,
 and the drawing hangs off it (the gym car: h 0.074 m, lr 0.17145 m; the AutoDRIVE car: h 0.07354 m, lr 0.15532 m).
 

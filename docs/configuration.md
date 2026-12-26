@@ -36,7 +36,7 @@ These are always launched and have no field. Nothing selects them.
 | `pose_source` | `ground_truth`, `slam_toolbox`, `amcl`, `mola` | `ground_truth` | none | `ground_truth` |
 | `mapper` | none (racing has no mapper) | `slam_toolbox` | none | n/a |
 | `planner` | `track_centerline`, `optimized_raceline` | `track_centerline` | none | `track_centerline` |
-| `controller` | `pure_pursuit` | `pure_pursuit` | none | `pure_pursuit` |
+| `controller` | `pure_pursuit`, `map` (experimental: see [MAP](workflows/racing.md#map-experimental)) | `pure_pursuit` | none | `pure_pursuit` |
 
 `track_centerline` publishes the scenario's `<map>_raceline.csv`, which holds the track centerline
 at constant speed. It was called `track_raceline` before part 6 of issue #12 renamed it for what it
@@ -89,8 +89,8 @@ Each folder also holds `tyres.yaml`: the car's tyre curves and the grip to plan 
 measured, inferred, assumed, read or chosen. The line grip is 7.2 m/s^2 and the live limit 7.95 m/s^2 (0.85 of 9.35,
 the highest value the car held for 0.2 s, a lower bound). Both are a provisional choice. 7.2 is at or below the combined
 acceleration shown for 0.5 s in both laps in every corner radius band from 1.3 m up; it is the highest shown, not a
-limit. Below 1.3 m nothing near it has been shown, and the committed lines go down to 0.90 and 0.96 m. No node or line reads
-the file yet. It is written from the committed corner sweep, for each of the two folders:
+limit. Below 1.3 m nothing near it has been shown, and the committed lines go down to 0.90 and 0.96 m. No line reads the file
+yet; MAP's node (`controller:=map`) does. It is written from the committed corner sweep, for each of the two folders:
 
 ```bash
 env -u PYTHONPATH uv run --locked --script tools/autodrive_identify.py tyres \
@@ -351,7 +351,7 @@ stack:
   pose_source: amcl  # Available: ground_truth, slam_toolbox, amcl, mola
   planner: track_centerline  # Available: track_centerline, optimized_raceline
   raceline_optimizer: tum_mincurv_iqp  # Available: tum_mincurv_iqp (default), tum_mintime (used by optimized_raceline)
-  controller: pure_pursuit  # Available: pure_pursuit
+  controller: pure_pursuit  # Available: pure_pursuit, map (experimental; a car with tyres.yaml and a committed raceline)
   speed_source: curvature_schedule  # Available: curvature_schedule, trajectory (unset: the vehicle file's value, else curvature_schedule)
 runtime:
   seed: 42  # Available: any non-negative integer
@@ -393,7 +393,7 @@ looks the same to a scan matcher.
 | `stack.mapper` | choose `slam_toolbox_mapping.launch.py` or `map_track.sh` | Instead of `roboracer-qualifying.launch.py`. The mapping launch takes every racing argument. |
 | `stack.planner` | `planner:=` | `track_centerline` (default) or `optimized_raceline`; anything else is an error. |
 | `stack.raceline_optimizer` | `raceline_optimizer:=` | `tum_mincurv_iqp` (default) or `tum_mintime`; used only under `optimized_raceline`, but validated always. |
-| `stack.controller` | none | One implementation today, always launched. |
+| `stack.controller` | `controller:=` | `pure_pursuit` (default) or `map` (experimental); anything else is an error. `map` needs a car with a `tyres.yaml` beside its vehicle file, a committed raceline (`planner:=optimized_raceline`) and never `speed_source:=curvature_schedule`. Its parameters are in `config/controllers/map.yaml`, not in the vehicle file: `lookahead_distance` (m), `lookahead_gain` (s; lookahead = max(distance, gain x speed)), `minimum_speed` (m/s; below it MAP steers by geometry) and `closed_trajectory`. The launch adds the car's tyre file and the supervisor's speed and steering limits. |
 | `stack.speed_source` | `speed_source:=` | Also settable in the vehicle file's `roboracer_controller_baseline` block; a given argument wins. |
 | `runtime.seed` | `seed:=` | `map_track.sh` forces `42`. |
 | `runtime.time_scale` | `time_scale:=` | `map_track.sh` passes none, so it runs at the default `1.0`. |
