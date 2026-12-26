@@ -21,8 +21,8 @@ constexpr double gravity = 9.81;
 // Two different axles, so the slip terms do not cancel, and a limit far above
 // the demands the lookup is asked for.
 TyreModel uneven_car() {
-    return {0.34, 0.273, {0.95, 0.030, 0.6}, {1.05, 0.012, 0.8}, 8.0,
-            12.0, 1.0};
+    return {0.34, 0.273, {0.95, 0.030, 0.6}, {1.05, 0.012, 0.8}, 8.0, 12.0,
+            1.0,  0.16};
 }
 
 // The slip on the rising side of the curve, by bisection.
@@ -161,6 +161,7 @@ TEST(TyreModelTest, Tyre1050LoaderReadsTheFileAndNamesABadKey) {
     };
     EXPECT_EQ(car.effective_wheelbase,
               value("geometry", "effective_wheelbase"));
+    EXPECT_EQ(car.cg_to_rear, value("geometry", "cg_to_rear"));
     EXPECT_EQ(car.linear_drag, doc["linear_drag"]["value"].as<double>());
     EXPECT_EQ(car.front.friction_peak, value("front", "friction_peak"));
     EXPECT_EQ(car.front.slip_at_peak, value("front", "slip_at_peak"));
@@ -190,6 +191,7 @@ TEST(TyreModelTest, Tyre1050LoaderReadsTheFileAndNamesABadKey) {
 
     const std::vector<std::pair<std::string, std::string>> keys = {
         {"geometry", "effective_wheelbase"},
+        {"geometry", "cg_to_rear"},
         {"front", "friction_peak"},
         {"front", "slip_at_peak"},
         {"front", "friction_sliding"},

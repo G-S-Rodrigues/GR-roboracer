@@ -818,3 +818,28 @@ def test_check_2250_every_runner_launches_held_and_resets():
         f"launch the bringup without start_held=true and the t=0 reset: "
         f"{missing}"
     )
+
+
+def test_check_3300_the_drive_helpers_wait_for_the_controller_launched():
+    """CHECK-3300: with `controller:=map` in the launch command the helpers
+    wait for MAP's node in place of Pure Pursuit's, and for nothing else."""
+    launch = ["ros2", "launch", "roboracer_bringup", "x.launch.py"]
+    participants = scenario_runner.PARTICIPANT_NODES
+
+    assert scenario_runner.participant_nodes(launch) == participants
+    assert (
+        scenario_runner.participant_nodes([*launch, "controller:=pure_pursuit"])
+        == participants
+    )
+    assert scenario_runner.participant_nodes(
+        [*launch, "controller:=map"]
+    ) == tuple(
+        "roboracer_controller_map"
+        if name == "roboracer_controller_baseline"
+        else name
+        for name in participants
+    )
+    porto = (LIB_ROOT.parent / "autodrive" / "_porto_drive.py").read_text(
+        encoding="utf-8"
+    )
+    assert "participant_nodes(launch)" in porto

@@ -47,12 +47,12 @@ the controller (`control.md`) or the league (`competition.md`).
   | simulator | `f1tenth_gym_jax` | `autodrive` | `simulator` (+ `autodrive_bridge`, `autodrive_port`, `autodrive_devkit_domain`) |
   | pose_source | `ground_truth` | `slam_toolbox`, `amcl`, `mola` | `pose_source` (+ `drive_on_estimate`, `estimate_topic`) |
   | planner | `track_centerline` | `optimized_raceline` | `planner` (+ `raceline_optimizer`, `speed_source`) |
-  | controller | `pure_pursuit` | none | none |
+  | controller | `pure_pursuit` | `map` (experimental) | `controller` |
   | safety | `safety_supervisor` | none | none |
   | evaluation | `localization_error` | none | none |
 
-- No alternative carries `status: experimental` today. The mechanism exists (ADR 0008 §6) and nothing has
-  used it.
+- `controller`'s `map` is the one alternative with `status: experimental` (ADR 0008 §6); the table
+  above is otherwise main's on 2026-11-14.
 - `pose_source` became a launch selection in [#4](https://github.com/G-S-Rodrigues/GR-roboracer/issues/4)
   ([PR #9](https://github.com/G-S-Rodrigues/GR-roboracer/pull/9)). Mapping is a separate role in the user
   docs: the survey car drives on `ground_truth` while `slam_toolbox` builds the map

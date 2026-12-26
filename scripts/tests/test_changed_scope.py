@@ -391,7 +391,8 @@ def test_check_1150_the_real_map_loads_with_its_shape() -> None:
     stack = load_stack(REPO_ROOT)
 
     keys = {impl.key for impl in stack.implementations}
-    assert len(stack.implementations) == 11
+    assert len(stack.implementations) == 12
+    assert "controller=map" in keys
     assert "planner=optimized_raceline" in keys
     assert "pose_source=amcl" in keys
     assert "pose_source=slam_toolbox" in keys

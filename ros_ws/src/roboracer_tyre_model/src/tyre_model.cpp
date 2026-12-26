@@ -67,6 +67,7 @@ TyreModel read_tyre_model(const std::string &path) {
     };
     TyreModel model{};
     model.effective_wheelbase = in("geometry", "effective_wheelbase");
+    model.cg_to_rear = in("geometry", "cg_to_rear");
     model.linear_drag =
         number(doc.IsMap() ? doc["linear_drag"] : YAML::Node(), "linear_drag");
     model.front = axle("front");

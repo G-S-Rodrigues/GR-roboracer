@@ -139,6 +139,20 @@ PARTICIPANT_NODES = (
     "roboracer_recording",
     "robot_state_publisher",
 )
+
+
+def participant_nodes(launch: list[str]) -> tuple[str, ...]:
+    """PARTICIPANT_NODES with the controller `launch` starts."""
+    if "controller:=map" not in launch:
+        return PARTICIPANT_NODES
+    return tuple(
+        "roboracer_controller_map"
+        if name == "roboracer_controller_baseline"
+        else name
+        for name in PARTICIPANT_NODES
+    )
+
+
 # The node each non-default `pose_source` adds, and the topic it has to
 # have subscribed to before t=0 is released. An estimator that starts
 # publishing after the drive stream does is repo-gotcha #19's latch, and
