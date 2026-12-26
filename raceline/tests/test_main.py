@@ -20,8 +20,9 @@ import test_smoke
 import test_verify
 import yaml
 from raceline.track import Track, write_track
+from raceline.vehicle import load_vehicle
 
-from raceline import diagnose, limits, optimize
+from raceline import diagnose, limits, optimize, tum, verify
 
 VEHICLES = Path(__file__).resolve().parents[2] / "config" / "vehicles"
 DEFAULT = str(VEHICLES / "f1tenth_default.yaml")
@@ -1258,3 +1259,273 @@ def test_raceline_1670_a_planned_record_adds_only_the_export_dir(
     assert code == 0
 
     _check_solver_input(monkeypatch, folder / "raceline.yaml")
+
+
+# -- the attempts: margin, repair, record (RACELINE-1840, 1845) --------------
+
+
+def _drawn_args(tmp_path):
+    ring, pose = _ring_args(tmp_path)
+    return ["--map", str(ring), *pose, "--walls", "drawn"]
+
+
+def _attempts(monkeypatch, tmp_path, *extra, verdicts=(True,), broken=()):
+    """A drawn-map min-time run with the solver, repair and verdicts faked.
+
+    ``verdicts`` says in turn whether each verified line passes (the last one
+    repeats); the solves numbered in ``broken`` do not converge. Returns (exit
+    code, record folder, what was called)."""
+    seen = {"solve": [], "repair": [], "verify": [], "chain_walls": []}
+
+    def solve(track_csv, inputs_dir, safety_width, seed_csv, options, timeout):
+        seen["solve"].append(safety_width)
+        if len(seen["solve"]) - 1 in broken:
+            raise tum.MintimeFailed("Infeasible_Problem_Detected", 3)
+        rows = _feasible_tum()(track_csv, inputs_dir, "mintime", safety_width)
+        return rows, dict(SOLVER)
+
+    def chain(*a, **k):
+        seen["chain_walls"].append(k.get("walls"))
+        return optimize.mintime_chain(*a, **k)
+
+    def repair(line, vehicle, margin, walls, timeout):
+        seen["repair"].append((margin, walls))
+        return line
+
+    real_verify = verify.verify
+
+    def judge(line, vehicle, walls, reference):
+        ok = verdicts[min(len(seen["verify"]), len(verdicts) - 1)]
+        seen["verify"].append(walls[0][1])
+        verdict = real_verify(line, vehicle, walls, reference)
+        failures = [] if ok else [f"scripted {len(seen['verify'])}"]
+        return dataclasses.replace(verdict, failures=failures)
+
+    monkeypatch.setattr(optimize, "run_tum", _feasible_tum())
+    monkeypatch.setattr(optimize, "run_tum_mintime", solve)
+    monkeypatch.setattr(runner, "mintime_chain", chain)
+    monkeypatch.setattr(runner, "repair_line", repair, raising=False)
+    monkeypatch.setattr(runner.verify, "verify", judge)
+    out = tmp_path / "out"
+    argv = _mintime_argv(tmp_path, out, *_drawn_args(tmp_path), *extra)
+    code = runner.main(argv)
+    return code, out / "ring" / "racelines" / "tum_mintime" / LIMIT_SET, seen
+
+
+def _safety(margin) -> float:
+    return load_vehicle(DEFAULT).safety_width(margin)
+
+
+def _radius(wall) -> float:
+    return float(np.hypot(*(wall - wall.mean(axis=0)).T).mean())
+
+
+def test_raceline_1840_an_accepted_line_needs_no_repair(
+    monkeypatch, tmp_path, capsys
+):
+    code, folder, seen = _attempts(
+        monkeypatch, tmp_path, "--margin", "auto", "--repair"
+    )
+
+    assert code == 0
+    assert seen["solve"] == [pytest.approx(_safety(0.40))]
+    assert seen["repair"] == []
+    assert (folder / "raceline.csv").is_file()
+    err = capsys.readouterr().err
+    assert "narrowest corridor" in err and "margin 0.40" in err
+    # (left, right): ccw, so the left wall is the inner one
+    left, right = seen["chain_walls"][0]
+    assert _radius(left) < _radius(right)
+
+
+def test_raceline_1840_a_rejected_line_is_repaired(monkeypatch, tmp_path):
+    code, folder, seen = _attempts(
+        monkeypatch,
+        tmp_path,
+        "--margin",
+        "auto",
+        "--repair",
+        verdicts=(False, True),
+    )
+
+    assert code == 0
+    assert len(seen["solve"]) == 1 and len(seen["verify"]) == 2
+    [(margin, (left, right))] = seen["repair"]
+    assert margin == 0.40
+    assert _radius(left) < _radius(right)
+    assert (folder / "raceline.csv").is_file()
+
+
+def test_raceline_1840_auto_steps_down_when_both_are_rejected(
+    monkeypatch, tmp_path, capsys
+):
+    code, folder, seen = _attempts(
+        monkeypatch,
+        tmp_path,
+        "--margin",
+        "auto",
+        "--repair",
+        verdicts=(False, False, True),
+    )
+
+    assert code == 0
+    assert seen["solve"] == [pytest.approx(_safety(m)) for m in (0.40, 0.35)]
+    assert [m for m, _ in seen["repair"]] == [0.40]
+    # each attempt is verified at its own margin
+    half = load_vehicle(DEFAULT).half_width
+    assert seen["verify"] == [
+        pytest.approx(half + m - verify.INPUT_BOUND_TOL)
+        for m in (0.40, 0.40, 0.35)
+    ]
+    assert _record(folder)["parameters"]["margin"] == 0.35
+    err = capsys.readouterr().err
+    assert "scripted 1" in err and "scripted 2" in err
+
+
+def test_raceline_1840_a_numeric_margin_never_steps_down(monkeypatch, tmp_path):
+    code, folder, seen = _attempts(
+        monkeypatch,
+        tmp_path,
+        "--margin",
+        "0.4",
+        "--repair",
+        verdicts=(False,),
+    )
+
+    assert code == 2
+    assert len(seen["solve"]) == 1 and len(seen["repair"]) == 1
+    assert not folder.exists()
+
+
+def test_raceline_1840_without_the_new_options_one_call(monkeypatch, tmp_path):
+    code, folder, seen = _attempts(
+        monkeypatch, tmp_path, "--margin", "0.4", verdicts=(False,)
+    )
+
+    assert code == 2
+    assert len(seen["solve"]) == 1 and seen["repair"] == []
+    assert not folder.exists()
+
+
+def test_raceline_1840_nothing_is_written_when_every_margin_fails(
+    monkeypatch, tmp_path, capsys
+):
+    code, folder, seen = _attempts(
+        monkeypatch,
+        tmp_path,
+        "--margin",
+        "auto",
+        "--repair",
+        verdicts=(False,),
+    )
+
+    margins = (0.40, 0.35, 0.30, 0.25, 0.20)
+    assert code == 2
+    assert seen["solve"] == [pytest.approx(_safety(m)) for m in margins]
+    assert [m for m, _ in seen["repair"]] == list(margins)
+    assert not folder.exists()
+    err = capsys.readouterr().err
+    assert all(f"scripted {k}" in err for k in range(1, 11))
+
+
+def test_raceline_1840_a_solver_failure_is_a_rejected_attempt(
+    monkeypatch, tmp_path, capsys
+):
+    code, folder, seen = _attempts(
+        monkeypatch, tmp_path, "--margin", "auto", broken=(0,)
+    )
+
+    assert code == 0
+    assert len(seen["solve"]) == 2 and seen["repair"] == []
+    assert _record(folder)["parameters"]["margin"] == 0.35
+    assert "did not converge" in capsys.readouterr().err
+
+
+def test_raceline_1840_a_failure_of_the_single_call_is_not_swallowed(
+    monkeypatch, tmp_path
+):
+    with pytest.raises(tum.MintimeFailed):
+        _attempts(monkeypatch, tmp_path, "--margin", "0.4", broken=(0,))
+
+
+def test_raceline_1840_a_corridor_with_no_room_is_an_input_error(
+    monkeypatch, tmp_path, capsys
+):
+    def no_room(vehicle, width, start=0.40):
+        raise ValueError(f"a corridor of {width:.3f} m has no room")
+
+    monkeypatch.setattr(runner, "margin_for_width", no_room, raising=False)
+    code, _, seen = _attempts(monkeypatch, tmp_path, "--margin", "auto")
+
+    assert code == 3
+    assert seen["solve"] == []
+    assert "no room" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("case", ["mincurv", "observed", "track"])
+def test_raceline_1840_repair_is_refused_where_it_cannot_apply(
+    monkeypatch, tmp_path, case
+):
+    monkeypatch.setattr(optimize, "run_tum", _feasible_tum())
+    ring, pose = _ring_args(tmp_path)
+    out = tmp_path / "out"
+    drawn = ["--map", str(ring), *pose, "--walls", "drawn"]
+    argv = {
+        "mincurv": _argv(tmp_path, *drawn),
+        "observed": _mintime_argv(tmp_path, out, "--map", str(ring), *pose),
+        "track": _mintime_argv(
+            tmp_path, out, "--track", str(_oval_yaml(tmp_path))
+        ),
+    }[case]
+
+    with pytest.raises(SystemExit) as stopped:
+        runner.main([*argv, "--repair"])
+
+    assert "--repair goes with" in str(stopped.value)
+
+
+@pytest.mark.parametrize("form", [["--margin", "auto"], ["--margin=auto"]])
+def test_raceline_1845_the_record_holds_the_resolved_margin(
+    monkeypatch, tmp_path, form
+):
+    code, folder, _ = _attempts(
+        monkeypatch,
+        tmp_path,
+        *form,
+        "--repair",
+        verdicts=(False, False, False, True),
+    )
+
+    assert code == 0
+    doc = _record(folder)
+    assert doc["parameters"]["margin"] == 0.35
+    assert doc["parameters"]["walls"] == "drawn"
+    assert doc["parameters"]["repair"] == {
+        "applied": True,
+        "band": optimize.REPAIR_BAND_M,
+        "width_extra": optimize.REPAIR_WIDTH_EXTRA,
+    }
+    argv = shlex.split(doc["command"])[3:]
+    assert "auto" not in doc["command"]
+    assert runner._parser().parse_args(argv).margin == 0.35
+    assert "--repair" in argv
+
+
+def test_raceline_1845_an_unrepaired_line_says_so(monkeypatch, tmp_path):
+    code, folder, _ = _attempts(
+        monkeypatch, tmp_path, "--margin", "0.4", "--repair"
+    )
+
+    assert code == 0
+    assert _record(folder)["parameters"]["repair"]["applied"] is False
+
+
+def test_raceline_1845_without_repair_the_record_has_no_such_key(
+    monkeypatch, tmp_path
+):
+    code, folder, _ = _attempts(monkeypatch, tmp_path, "--margin", "0.4")
+
+    assert code == 0
+    doc = _record(folder)
+    assert "repair" not in doc["parameters"]
+    assert doc["command"].endswith("--margin 0.4")
