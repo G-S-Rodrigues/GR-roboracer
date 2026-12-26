@@ -1,16 +1,20 @@
 """Tests for scripts.raceline_report: the raceline comparison report's logic.
 
-Tier 1 and ROS-free. Every fixture is synthetic and built in ``tmp_path``;
-nothing here reads the real submodule, a recording or the committed lines.
+Tier 1 and ROS-free. Every fixture is synthetic and built in ``tmp_path``.
+CHECK-1580 loads the SIM-5040 nightly test file, whose import lists the
+committed ``raceline.yaml`` records when the submodule is there; no case uses
+them, a recording or a committed line.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import math
 from pathlib import Path
 
 import pytest
+import yaml
 
 from scripts.raceline_report import (
     compare_lines,
@@ -629,3 +633,151 @@ def test_check_2954_a_changed_limit_set_is_a_difference() -> None:
     fresh["limit_set"] = "gym-model-std-const-v1"
     result = provenance_diff(committed, fresh)
     assert any("limit_set" in line for line in result["differences"])
+
+
+# CHECK-1580 -------------------------------------------------------------
+# SIM-5040's own test function on synthetic records, with no solve: a changed
+# TUM pin is reported, and everything else still fails it (#118).
+
+SIM_5040 = (
+    Path(__file__).resolve().parents[2]
+    / "tests"
+    / "nightly"
+    / "test_sim_5040_raceline_regenerates.py"
+)
+SURVEY_MAP = (
+    "third_party/GR-roboracer-data/tracks/Spielberg/maps/slam_toolbox/"
+    "res_0050/Spielberg.yaml"
+)
+PIN_DIFFERENCES = [
+    "tum.global_racetrajectory_optimization: 'aaa111' != 'bbb222'",
+    "tum.trajectory_planning_helpers: '0.78' != '0.79'",
+]
+# Written out, not built from INPUT_KEYS, so a key removed there is noticed.
+CHANGED_INPUTS = {
+    "format_version": 2,
+    "track": "monza",
+    "vehicle_version": 2,
+    "limit_set": "other-limits",
+    "optimizer": "tum_mintime",
+    "source": {"path": SURVEY_MAP, "sha256": "zz"},
+    "ground_truth": {"path": "t.yaml", "sha256": "zz"},
+    "ground_truth_map": {"path": "g.yaml", "sha256": "zz"},
+    "vehicle": {"path": "v.yaml", "sha256": "zz"},
+    "parameters": {"margin": 0.4},
+    "command": "python -m raceline --map m.yaml --timeout 1801",
+}
+
+
+def survey_doc() -> dict:
+    return {
+        "format_version": 1,
+        "track": "spielberg",
+        "vehicle_version": 1,
+        "limit_set": "gym-limits",
+        "optimizer": "tum_mincurv",
+        "source": {"path": SURVEY_MAP, "sha256": "aa"},
+        "ground_truth": {"path": "t.yaml", "sha256": "bb"},
+        "ground_truth_map": {"path": "g.yaml", "sha256": "cc"},
+        "vehicle": {"path": "v.yaml", "sha256": "dd"},
+        "code": {"raceline/verify.py": "same"},
+        "tum": {
+            "global_racetrajectory_optimization": "aaa111",
+            "trajectory_planning_helpers": "0.78",
+        },
+        "parameters": {"margin": 0.3},
+        "verdict": {"ok": True, "max_abs_kappa": 0.4997},
+        "command": "python -m raceline --map m.yaml --timeout 1800",
+    }
+
+
+def bumped_doc() -> dict:
+    doc = survey_doc()
+    doc["tum"] = {
+        "global_racetrajectory_optimization": "bbb222",
+        "trajectory_planning_helpers": "0.79",
+    }
+    return doc
+
+
+def run_sim_5040(
+    monkeypatch,
+    tmp_path: Path,
+    fresh: dict,
+    committed: dict | None = None,
+    **line,
+) -> dict:
+    """Run the nightly test on a synthetic committed line against a fresh one
+    drawn with ``line``, and return what it wrote to regeneration.json."""
+    spec = importlib.util.spec_from_file_location("sim_5040", SIM_5040)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    tracks = tmp_path / "tracks"
+    folder = tracks / "Spielberg"
+    folder.mkdir(parents=True)
+    yaml_path = folder / "raceline.yaml"
+    yaml_path.write_text(
+        yaml.safe_dump(committed or survey_doc()), encoding="utf-8"
+    )
+    circle_csv(folder / "raceline.csv")
+    fresh_csv = circle_csv(tmp_path / "fresh.csv", **line)
+
+    report = tmp_path / "report"
+    monkeypatch.setattr(
+        module, "regenerate", lambda doc, out_dir: (fresh_csv, fresh, 0.0)
+    )
+    monkeypatch.setattr(module, "tum_python", lambda: "Python 3.8")
+    monkeypatch.setattr(module, "TRACKS", tracks)
+    monkeypatch.setattr(module, "REPORT_DIR", report)
+    monkeypatch.setattr(module, "RECORDS", {})
+    module.test_sim_5040_raceline_regenerates(yaml_path, tmp_path)
+    records = json.loads(
+        (report / "regeneration.json").read_text(encoding="utf-8")
+    )
+    return records["Spielberg/raceline.yaml"]
+
+
+def test_check_1580_a_pin_bump_alone_is_reported(
+    monkeypatch, tmp_path: Path, capsys
+) -> None:
+    record = run_sim_5040(monkeypatch, tmp_path, bumped_doc())
+    assert record["tum_differences"] == PIN_DIFFERENCES
+    printed = capsys.readouterr().out
+    for difference in PIN_DIFFERENCES:
+        assert difference in printed
+
+
+@pytest.mark.parametrize(
+    "line, message",
+    [
+        ({"shift": (0.011, 0.0)}, "regenerated line is"),
+        ({"speed": 2.011}, "regenerated speed differs"),
+    ],
+    ids=["position", "speed"],
+)
+def test_check_1580_a_moved_line_fails_despite_a_pin_bump(
+    monkeypatch, tmp_path: Path, line: dict, message: str
+) -> None:
+    with pytest.raises(AssertionError, match=message):
+        run_sim_5040(monkeypatch, tmp_path, bumped_doc(), **line)
+
+
+@pytest.mark.parametrize("key", list(CHANGED_INPUTS))
+def test_check_1580_another_input_fails_despite_a_pin_bump(
+    monkeypatch, tmp_path: Path, key: str
+) -> None:
+    fresh = bumped_doc()
+    fresh[key] = CHANGED_INPUTS[key]
+    with pytest.raises(AssertionError, match=f"""['"]{key}[.:]"""):
+        run_sim_5040(monkeypatch, tmp_path, fresh)
+
+
+def test_check_1580_a_source_off_the_survey_map_fails(
+    monkeypatch, tmp_path: Path
+) -> None:
+    committed, fresh = survey_doc(), bumped_doc()
+    committed["source"]["path"] = fresh["source"]["path"] = "m.yaml"
+    with pytest.raises(AssertionError, match="is not a survey map"):
+        run_sim_5040(monkeypatch, tmp_path, fresh, committed)

@@ -7,20 +7,23 @@ produces it. This test re-runs each recorded `command:` (with an `--out-dir`
 of its own, so nothing committed is touched) and requires:
 
 - the CLI's own verifier to pass (exit 0);
-- the inputs recorded in the yaml to match exactly: source, ground-truth and
-  vehicle hashes, the TUM pins, the parameters and the normalised command;
+- every input recorded in the yaml except the TUM pins to match exactly:
+  source, ground-truth and vehicle hashes, the parameters and the normalised
+  command;
 - the regenerated line to lie within `REGEN_XY_TOL` / `REGEN_V_TOL` of the
   committed one, nearest point to nearest point.
 
 `verdict` deltas and `code:` drift are recorded and printed, never asserted
 (owner O4, plan R5): a drifted `code:` block is a stale record, not a wrong
-line, and RACELINE-1395 already guards the committed line itself.
+line, and RACELINE-1395 already guards the committed line itself. A TUM pin
+difference is likewise recorded and printed, never asserted (owner,
+2026-12-25, #118): a solver bump that leaves the line in place passes.
 
 It prints the measured deltas on every run, passing or not, and writes
 `log/raceline-report/regeneration.json` (overwritten, never appended) for
 the planning report. The TUM solve is deterministic only up to the CPU's
 OpenBLAS kernel, which is why the line is compared within a tolerance and
-the inputs are compared exactly.
+the inputs other than the TUM pins are compared exactly.
 """
 
 from __future__ import annotations
@@ -101,8 +104,8 @@ def tum_python() -> str:
 def regenerate(doc: dict, out_dir: Path) -> tuple[Path, dict, float]:
     """Run the recorded command; returns (fresh csv, fresh yaml, seconds).
 
-    Module-level so the RED mutation can replace it with a stand-in that
-    pays for no TUM run.
+    Module-level so CHECK-1580 can replace it with a stand-in that pays for
+    no TUM run.
     """
     argv = regeneration_argv(doc, out_dir)
     started = time.monotonic()
@@ -172,6 +175,11 @@ def test_sim_5040_raceline_regenerates(yaml_path: Path, tmp_path: Path) -> None:
     fresh_csv, fresh_doc, seconds = regenerate(committed, tmp_path / "regen")
     measured = compare_lines(yaml_path.with_suffix(".csv"), fresh_csv)
     diff = provenance_diff(committed, fresh_doc)
+    # A pin bump alone is reported, never the failure (owner, 2026-12-25,
+    # #118). Matched as the exact key, so no other input is relaxed.
+    pins = ("tum.", "tum:")
+    inputs = [d for d in diff["differences"] if not d.startswith(pins)]
+    tum_diff = [d for d in diff["differences"] if d.startswith(pins)]
 
     name = str(yaml_path.relative_to(TRACKS))
     RECORDS[name] = {
@@ -180,6 +188,7 @@ def test_sim_5040_raceline_regenerates(yaml_path: Path, tmp_path: Path) -> None:
         "max_dv_mps": measured["max_dv_mps"],
         "verdict_deltas": diff["verdict_deltas"],
         "code_drift": diff["code_drift"],
+        "tum_differences": tum_diff,
         "tum_python": tum_python(),
     }
     _write_records()
@@ -188,10 +197,11 @@ def test_sim_5040_raceline_regenerates(yaml_path: Path, tmp_path: Path) -> None:
         f"max dxy {measured['max_xy_m']:.6f} m, "
         f"max dv {measured['max_dv_mps']:.6f} m/s, "
         f"tum {tum_python()}, code drift {sorted(diff['code_drift'])}, "
-        f"verdict deltas {diff['verdict_deltas']}"
+        f"verdict deltas {diff['verdict_deltas']}, "
+        f"tum differences {tum_diff}"
     )
 
-    assert diff["differences"] == [], diff["differences"]
+    assert inputs == [], inputs
     assert measured["max_xy_m"] <= REGEN_XY_TOL, (
         f"{name}: regenerated line is {measured['max_xy_m']:.4f} m from the "
         f"committed one (bound {REGEN_XY_TOL} m)"

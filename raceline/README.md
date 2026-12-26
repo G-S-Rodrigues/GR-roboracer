@@ -465,9 +465,10 @@ done
   line's recorded `command:` each night. SIM-5060 does the same for the
   minimum-time lines, from their committed reference, but only on a night the
   optimizer code changed (the fork pin or `MINTIME_CODE_FILES`); otherwise it
-  records that it did not run. It compares the inputs exactly and the line within a
-  measured tolerance (nearest point, position and speed); `verdict` deltas and
-  `code:` drift are reported, not asserted.
+  records that it did not run. Both compare the inputs exactly, except the TUM
+  pins, and the line within a measured tolerance (nearest point, position and
+  speed); `tum:` differences, `verdict` deltas and `code:` drift are reported,
+  not asserted.
 
 ## Licences
 
