@@ -253,16 +253,23 @@ def write_tum_inputs(
     return out_dir
 
 
-def _reference_from_line(name: str, xy: np.ndarray, track: Track) -> Track:
+def _reference_from_line(
+    name: str, xy: np.ndarray, track: Track, walls=None
+) -> Track:
     """A line as the next reference: a track whose centerline it is.
 
     Its widths are measured to the same walls rebuilt as ``xy +- w n`` (how
     TUM reads widths, so the rebuilt walls are the conservative ones; folds
     are not cut from them), raw, not the cleaned ground-truth walls.
+
+    ``walls``, a ``(left, right)`` polyline pair, is measured to instead: a
+    drawn map's own walls, which the offset form folds inside tight corners.
+    Not the default: it moves the committed Porto line 0.43 m and the verifier
+    then rejects it (GR-roboracer#117, part 2).
     """
     from raceline.verify import offsets  # verify imports this module
 
-    left, right = offsets(track)
+    left, right = offsets(track) if walls is None else walls
     xy = np.asarray(xy)
     return Track(
         name,
@@ -271,6 +278,71 @@ def _reference_from_line(name: str, xy: np.ndarray, track: Track) -> Track:
         nearest_distance(xy, left, STEP_M),
         nearest_distance(xy, right, STEP_M),
     )
+
+
+# The margins a narrow corridor steps down through, m. Call 6 of
+# GR-roboracer#117: never below the floor.
+MARGIN_STEP_M = 0.05
+MARGIN_FLOOR_M = 0.20
+
+
+def margin_for_width(
+    vehicle: VehicleLimits, width: float, start: float = 0.40
+) -> float:
+    """The largest wall margin the narrowest corridor ``width`` has room for.
+
+    ``start`` down in ``MARGIN_STEP_M`` steps to ``MARGIN_FLOOR_M``: the first
+    whose safety width, with the solver's extra per side and 1 cm over, fits
+    ``width``. ``ValueError`` when none does.
+    """
+    k = 0
+    while (margin := round(start - k * MARGIN_STEP_M, 6)) >= MARGIN_FLOOR_M:
+        need = vehicle.safety_width(margin) + 2 * MINTIME_WIDTH_EXTRA + 0.01
+        if need <= width + 1e-9:  # 0.70 m sums to 0.7000000000000001
+            return margin
+        k += 1
+    raise ValueError(
+        f"a corridor of {width:.3f} m has no room for a wall margin of "
+        f"{MARGIN_FLOOR_M:.2f} m"
+    )
+
+
+# The repair of a min-time line the verifier rejects: its export can be sharper
+# than the solver's own states, past the turning circle. One min-curvature run,
+# which holds curvlim, in a narrow band about that line. On the sim-league
+# trials (GR-roboracer#117, part 2) a 0.05 m band was infeasible in some SRL
+# 2026 IROS cases, and 0.01 m of extra width per side left the clearance 2 to
+# 6 mm short.
+REPAIR_BAND_M = 0.10  # how far the line may move, about
+REPAIR_WIDTH_EXTRA = 0.02  # m per side over the vehicle's safety width
+
+
+def repair_line(
+    line: Raceline,
+    vehicle: VehicleLimits,
+    margin: float,
+    walls: tuple,
+    timeout: float | None,
+) -> Raceline:
+    """``line`` smoothed to the turning circle without leaving its band.
+
+    ``walls`` is the ``(left, right)`` polyline pair. Each side's width is the
+    smaller of the distance to its wall and half the safety width plus
+    ``REPAIR_BAND_M``. The speeds are the solver's: re-profile after this.
+    """
+    safety = vehicle.safety_width(margin) + 2 * REPAIR_WIDTH_EXTRA
+    limit = safety / 2 + REPAIR_BAND_M
+    left, right = (
+        np.minimum(nearest_distance(line.xy, wall, STEP_M), limit)
+        for wall in walls
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        inputs = write_tum_inputs(vehicle, Path(tmp) / "inputs")
+        csv_path = write_tum_track(
+            line.xy, right, left, Path(tmp) / "track.csv"
+        )
+        traj = run_tum(csv_path, inputs, "mincurv_iqp", safety, timeout)
+    return _raceline_from_tum(traj[:-1])  # TUM repeats the first point
 
 
 def _raceline_from_tum(traj: np.ndarray) -> Raceline:
@@ -320,6 +392,7 @@ def reprofile_speed(
     vehicle: VehicleLimits,
     *,
     limit_scale: float = REPROFILE_LIMIT_SCALE,
+    linear_drag: float | None = None,
 ) -> Raceline:
     """The line's speed re-profiled on its own path; geometry untouched.
 
@@ -328,6 +401,11 @@ def reprofile_speed(
     closed loop (a_x from the GGV, and the machines table when accelerating,
     all x ``limit_scale``), the limits read as ``verify._limit_ratios`` reads
     them. Never faster than the input; ``a`` is the closed forward difference.
+
+    With ``linear_drag`` (1/s; 0 for a car without drag) the two also share the
+    grip: ``hypot(v^2 |kappa|, a + linear_drag v)``, what the tyres give once
+    the drag is out of ``a``, stays within ``limit_scale`` x a_y. It only
+    tightens the limits above. Slower always fits, so every line has a speed.
     """
     xy = line.xy
     n = len(xy)
@@ -345,6 +423,17 @@ def reprofile_speed(
     )
     k_abs = np.abs(line.kappa)
     v = line.v.astype(float).copy()
+    shared = linear_drag is not None
+
+    def tyre_ax(i: int, speed: float) -> float:
+        """What ``v^2 |kappa|`` leaves of the scaled a_y at ``speed``."""
+        ay = limit_scale * float(np.interp(speed, ggv_v, ggv_ay))
+        return np.sqrt(max(0.0, ay**2 - (speed**2 * k_abs[i]) ** 2))
+
+    def brakes_too_hard(i: int, speed: float) -> bool:
+        decel = (speed**2 - v[(i + 1) % n] ** 2) / (2.0 * ds[i])
+        return decel > tyre_ax(i, speed) + linear_drag * speed
+
     for i in range(n):
         if k_abs[i] > 0.0:
             ay = _table_min(ggv_v, ggv_ay, 0.0, v[i])
@@ -355,14 +444,29 @@ def reprofile_speed(
         j = (i + 1) % n
         ax = limit_scale * _table_min(ggv_v, ggv_ax, v[j], v[i])
         v[i] = min(v[i], np.sqrt(v[j] ** 2 + 2.0 * ds[i] * ax))
-    for t in range(n):  # accelerating, forward from the slowest point
-        i = (start + t) % n
-        j = (i + 1) % n
-        ax = limit_scale * min(
-            float(np.interp(v[i], ggv_v, ggv_ax)),
-            float(np.interp(v[i], mach_v, mach_ax)),
-        )
-        v[j] = min(v[j], np.sqrt(v[i] ** 2 + 2.0 * ds[i] * ax))
+        if shared and brakes_too_hard(i, v[i]):
+            low, high = min(v[i], v[j]), v[i]
+            for _ in range(60):
+                middle = (low + high) / 2.0
+                if brakes_too_hard(i, middle):
+                    high = middle
+                else:
+                    low = middle
+            v[i] = low
+    settled = False
+    while not settled:
+        before = v.copy()
+        for t in range(n):  # accelerating, forward from the slowest point
+            i = (start + t) % n
+            j = (i + 1) % n
+            ax = limit_scale * min(
+                float(np.interp(v[i], ggv_v, ggv_ax)),
+                float(np.interp(v[i], mach_v, mach_ax)),
+            )
+            if shared:
+                ax = min(ax, tyre_ax(i, v[i]) - linear_drag * v[i])
+            v[j] = min(v[j], np.sqrt(max(0.0, v[i] ** 2 + 2.0 * ds[i] * ax)))
+        settled = not shared or np.array_equal(v, before)
     a = (np.roll(v, -1) ** 2 - v**2) / (2.0 * ds)
     return replace(line, v=v, a=a)
 
@@ -439,13 +543,15 @@ def _tum_mincurv_iqp(
     *,
     live_view: Path | None = None,
     live_stage: str | None = None,
+    walls: tuple | None = None,
 ) -> Raceline:
     """ForzaETH-style repeated IQP: each pass's line is the next centerline.
 
     Pass 1 optimizes the input track. Between passes the previous line becomes
     the reference, with its widths measured to the same walls rebuilt as
     ``xy +- w n`` (how TUM reads widths, so the rebuilt walls are the
-    conservative ones; folds are not cut from them).
+    conservative ones; folds are not cut from them), or to ``walls``
+    (``(left, right)`` polylines) when given.
 
     With ``live_view`` (a JSONL path) each pass writes ``bounds``,
     ``reference`` and ``pass_end`` around the child's ``iter`` records. Each
@@ -488,7 +594,7 @@ def _tum_mincurv_iqp(
                 _live_event(live_view, stage, "stage_end", verdict="done")
             if k + 1 < passes:
                 reference = _reference_from_line(
-                    f"{track.name}-pass{k + 1}", traj[:, 1:3], track
+                    f"{track.name}-pass{k + 1}", traj[:, 1:3], track, walls
                 )
     if live_stage is not None:
         _live_event(live_view, live_stage, "stage_end", verdict="done")
@@ -504,6 +610,7 @@ def mintime_chain(
     reference_csv: Path | None = None,
     reference_out: Path | None = None,
     live_view: Path | None = None,
+    walls: tuple | None = None,
     curv_window: float = MINTIME_CURV_WINDOW,
     export_dir: Path | None = None,
 ) -> tuple[Raceline, dict]:
@@ -523,6 +630,8 @@ def mintime_chain(
     With ``live_view`` the min-curv stages write the stage ``mintime_seed``
     and the solve the stage ``mintime`` (``stage_end`` carries the solver's
     status); a solve that stops writes ``stopped`` and re-raises.
+
+    ``walls`` as in ``_reference_from_line``, for both references.
     """
     if reference_csv is None:
         if reference_out is None:
@@ -535,12 +644,15 @@ def mintime_chain(
             timeout,
             live_view=live_view,
             live_stage="mintime_seed",
+            walls=walls,
         )
         write_raceline_csv(line, reference_out)
         reference_csv = Path(reference_out)
     reference_csv = Path(reference_csv)
     seed = load_raceline_csv(reference_csv)
-    reference = _reference_from_line(f"{track.name}-reference", seed.xy, track)
+    reference = _reference_from_line(
+        f"{track.name}-reference", seed.xy, track, walls
+    )
     options = {
         "mu_init": MINTIME_MU_INIT,
         "max_iter": MINTIME_MAX_ITER,

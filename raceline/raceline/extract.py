@@ -12,7 +12,10 @@ bound stretch with no occupied cell near it for a wall: it is bridged from the
 observed walls at its ends and the track is extracted again (M2, capped by
 ``MAX_BRIDGE_TURN_DEG`` and ``MAX_BRIDGE_M``, ``ValueError`` naming
 "unobserved" past it). ``observed_mask`` is the map-only check. ``"non_free"``
-is part 2's behaviour, unchanged (ADR 0005).
+is part 2's behaviour, unchanged (ADR 0005). ``"drawn"`` is for a map made
+from a track model, never for a survey: every non-free cell is a wall as it is
+drawn, with no filling, closing, opening or bridging, and the centerline is
+re-centred with a local half-width.
 
 Conventions: map frame, metres. ``Pose2D.yaw`` is 0 along +x (the gym / ROS
 convention), NOT TUM's psi (0 = north). Grid cell ``(i, j)`` has its centre at
@@ -76,7 +79,14 @@ BRIDGE_TANGENT_M = 0.5  # the end tangent is the chord of this much wall
 MAX_BRIDGE_TURN_DEG = 70.0
 MAX_BRIDGE_M = 4.0
 
-Walls = Literal["observed", "non_free"]
+# walls="drawn": the corridor width varies along a lap, so the half-width is
+# local (Gaussian over LOCAL_HALF_SIGMA_M) and the line smoothed more. Of the
+# variants tried, only this pair gave walls that ``verify.track_walls`` accepts
+# on all four sim-league maps (GR-roboracer#117, part 2)
+LOCAL_HALF_SIGMA_M = 1.0
+LOCAL_RECENTRE_SIGMA_M = 0.5
+
+Walls = Literal["observed", "non_free", "drawn"]
 
 
 @dataclass(frozen=True)
@@ -148,6 +158,10 @@ def _fill_patches(bw: np.ndarray, area_m2: float, res: float) -> None:
 
 
 def _binarize(grid: OccupancyGrid, walls: str = "non_free") -> np.ndarray:
+    if walls == "drawn":
+        # nothing to clean in a drawn map, and every clean-up below erases
+        # thin walls or small infields
+        return np.where(grid.data == 0, 255, 0).astype(np.uint8)
     if walls == "observed":
         # Part 2.3 (M1): the map frame is unknown, not a wall. Without the
         # pad, an outside pocket the frame cuts off from the rest of the
@@ -427,9 +441,10 @@ def _widths(xy: np.ndarray, bound: np.ndarray) -> np.ndarray:
 
 
 def _offset_bound(
-    bound: np.ndarray, xy: np.ndarray, half_width: float
+    bound: np.ndarray, xy: np.ndarray, half_width: float | np.ndarray
 ) -> np.ndarray:
     # The bound moved half_width towards the centreline along its own normal.
+    # half_width may be one value per point of xy.
     b = gaussian_filter1d(
         resample_closed(bound, STEP_M),
         BOUND_SIGMA_M / STEP_M,
@@ -443,11 +458,13 @@ def _offset_bound(
     side[side == 0] = 1.0
     side = np.sign(gaussian_filter1d(side, 20, mode="wrap"))
     side[side == 0] = 1.0
+    if np.ndim(half_width):
+        half_width = gaussian_filter1d(half_width[i], 3, mode="wrap")[:, None]
     return b + half_width * side[:, None] * n
 
 
 def _recentre(
-    xy: np.ndarray, right: np.ndarray, left: np.ndarray
+    xy: np.ndarray, right: np.ndarray, left: np.ndarray, local: bool = False
 ) -> np.ndarray:
     # Not upstream. A medial axis cuts a corner tighter than the corridor is
     # wide: the inner wall is a short arc (or a clipped cusp) and the axis
@@ -456,12 +473,21 @@ def _recentre(
     # the mean of both bounds' offsets, blended by the curvature's sign.
     # Assumes a constant half-width (the median of the medial axis's
     # distances to the bounds); a corridor that varies at a corner is only as
-    # good as that.
-    half = float(
-        np.median(
-            (cKDTree(left).query(xy)[0] + cKDTree(right).query(xy)[0]) / 2
+    # good as that. ``local`` takes the half-width at each point instead.
+    if local:
+        half = gaussian_filter1d(
+            (_widths(xy, left) + _widths(xy, right)) / 2,
+            LOCAL_HALF_SIGMA_M / STEP_M,
+            mode="wrap",
         )
-    )
+        sigma_m = LOCAL_RECENTRE_SIGMA_M
+    else:
+        half = float(
+            np.median(
+                (cKDTree(left).query(xy)[0] + cKDTree(right).query(xy)[0]) / 2
+            )
+        )
+        sigma_m = RECENTRE_SIGMA_M
     off_left = _offset_bound(left, xy, half)
     off_right = _offset_bound(right, xy, half)
     # curvature > 0 is a left turn: the left bound is the inner one
@@ -470,9 +496,7 @@ def _recentre(
     near_l = off_left[cKDTree(off_left).query(xy)[1]]
     near_r = off_right[cKDTree(off_right).query(xy)[1]]
     mixed = (1.0 - w_right)[:, None] * near_l + w_right[:, None] * near_r
-    mixed = gaussian_filter1d(
-        mixed, RECENTRE_SIGMA_M / STEP_M, axis=0, mode="wrap"
-    )
+    mixed = gaussian_filter1d(mixed, sigma_m / STEP_M, axis=0, mode="wrap")
     return resample_closed(mixed, STEP_M)
 
 
@@ -548,8 +572,10 @@ def _centerline(grid, start_pose, direction, walls="non_free", binary=None):
 
 
 def _check_walls(walls):
-    if walls not in ("observed", "non_free"):
-        raise ValueError(f"walls must be 'observed' or 'non_free': {walls!r}")
+    if walls not in ("observed", "non_free", "drawn"):
+        raise ValueError(
+            f"walls must be 'observed', 'non_free' or 'drawn': {walls!r}"
+        )
 
 
 def track_bounds(
@@ -608,6 +634,8 @@ def extract_track(
     stretch with no occupied cell near it is bridged from the observed walls
     at its ends (``ValueError`` naming "unobserved" past the bridge cap).
     ``walls="non_free"``: part 2's behaviour, unchanged (ADR 0005).
+    ``walls="drawn"``: for a map made from a track model, never for a survey:
+    the non-free cells are the walls exactly as drawn.
     """
     _check_args(grid, resolution, origin)
     _check_walls(walls)
@@ -625,7 +653,7 @@ def extract_track(
             xy = _orient(xy, start_pose, direction)
             contours = _bound_contours(grid, binary, xy)
     right, left = _classify_bounds(xy, contours)
-    xy = _recentre(xy, right, left)
+    xy = _recentre(xy, right, left, local=walls == "drawn")
     _check_inside(xy, binary, grid, right, left)
     return Track(
         name=name,

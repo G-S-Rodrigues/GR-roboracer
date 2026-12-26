@@ -375,7 +375,7 @@ def test_bringup_1845_each_uncapped_car_has_its_own_porto_raceline(
         / "Porto"
         / "racelines"
         / "tum_mintime"
-        / f"autodrive-identified-full-const-{limit_set}-v1"
+        / f"autodrive-identified-full-const-{limit_set}-v2"
         / "raceline.csv"
     )
 

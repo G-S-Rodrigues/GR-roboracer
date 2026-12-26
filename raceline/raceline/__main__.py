@@ -1,7 +1,19 @@
 """``python -m raceline``: optimize a raceline, verify it, write it.
 
-Exit codes: 0 written, 2 rejected by the verifier (nothing written), 3 the
-extractor refused the input (nothing written, TUM never run).
+Exit codes; nothing is written unless the code is 0:
+
+0  written
+2  no line passed: the verifier rejected it or, with ``--margin auto`` or
+   ``--repair``, the solver said there is none (infeasible, not solvable)
+   (also argparse's code for a bad argument)
+3  the input was refused, by the extractor, by ``--margin auto`` finding no
+   room, or ``--ground-truth-map`` without ground-truth walls (TUM never run)
+4  a solve ended without a verdict: out of time (``--timeout``, or the
+   solver's own limit), killed, or any failure that is not the solver saying
+   there is no line
+
+Any other code is an error: options that do not go together, or, without
+``--margin auto`` or ``--repair``, a solver that said there is no line.
 """
 
 from __future__ import annotations
@@ -10,6 +22,7 @@ import argparse
 import hashlib
 import math
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -39,6 +52,8 @@ from raceline.layout import (
 from raceline.optimize import (
     DEFAULT_MARGINS,
     DEFAULT_PASSES,
+    MARGIN_FLOOR_M,
+    MARGIN_STEP_M,
     MINTIME_CURV_WINDOW,
     MINTIME_MAX_ITER,
     MINTIME_MAX_WALL_S,
@@ -46,17 +61,22 @@ from raceline.optimize import (
     MINTIME_THREADS,
     MINTIME_TYRE_SET,
     OPTIMIZERS,
+    REPAIR_BAND_M,
+    REPAIR_WIDTH_EXTRA,
     REPROFILE_LIMIT_SCALE,
     Raceline,
     _lap_time,
+    margin_for_width,
     mintime_chain,
     optimize,
+    repair_line,
     reprofile_speed,
     tum_ini,
     tum_mintime_ini,
     write_raceline_csv,
 )
 from raceline.track import load_track
+from raceline.tum import MintimeFailed, SolverInfeasible
 from raceline.vehicle import VehicleLimits, load_tyres, load_vehicle
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -84,6 +104,7 @@ CODE_FILES = (
 # runner shape the min-time inputs as much as the wrapper does.
 MINTIME_CODE_FILES = CODE_FILES
 DEFAULT_PLOTS = PACKAGE.parent / "log" / "raceline"
+EXIT_NO_VERDICT = 4
 
 
 def _sha256(path: Path) -> str:
@@ -112,6 +133,10 @@ def _limit_set(value: str) -> str:
         return check_limit_set(value)
     except ValueError as err:
         raise argparse.ArgumentTypeError(str(err)) from err
+
+
+def _margin(value: str) -> float | str:
+    return value if value == "auto" else float(value)
 
 
 def _recorded_command(argv: list[str]) -> str:
@@ -145,6 +170,48 @@ def _recorded_command(argv: list[str]) -> str:
     return "python -m raceline " + " ".join(kept)
 
 
+def _with_margin(argv: list[str], margin: float) -> list[str]:
+    """``argv`` with every ``auto`` given to ``--margin`` (also abbreviated, or
+    as ``--margin=auto``) replaced by ``margin``: the record's command must
+    replay the line without the retries."""
+    out = list(argv)
+    for i, arg in enumerate(out):
+        flag, eq, value = arg.partition("=")
+        if not (len(flag) >= len("--mar") and "--margin".startswith(flag)):
+            continue
+        if eq and value == "auto":
+            out[i] = f"{flag}={margin:g}"
+        elif not eq and out[i + 1 : i + 2] == ["auto"]:
+            out[i + 1] = f"{margin:g}"
+    return out
+
+
+def _margins(vehicle: VehicleLimits, width: float) -> list[float]:
+    """The margins ``--margin auto`` tries: what the narrowest ``width`` has
+    room for, then, the line still rejected, one step lower down to the floor
+    (GR-roboracer#117 call 6)."""
+    start = margin_for_width(vehicle, width)
+    steps = round((start - MARGIN_FLOOR_M) / MARGIN_STEP_M)
+    return [round(start - k * MARGIN_STEP_M, 6) for k in range(steps + 1)]
+
+
+def _out_of_time(err: Exception) -> bool:
+    """``--timeout``, or IPOPT's wall or CPU time limit."""
+    return isinstance(err, subprocess.TimeoutExpired) or (
+        isinstance(err, MintimeFailed)
+        and str(err.status).endswith("Time_Exceeded")
+    )
+
+
+def _rejected(err: Exception) -> bool:
+    """The solver itself saying there is no line: the only solver failure that
+    counts as a rejected attempt. Anything else says nothing about the line."""
+    return isinstance(err, SolverInfeasible) or (
+        isinstance(err, MintimeFailed)
+        and err.status == "Infeasible_Problem_Detected"
+    )
+
+
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m raceline", description=__doc__)
     src = p.add_mutually_exclusive_group(required=True)
@@ -154,7 +221,9 @@ def _parser() -> argparse.ArgumentParser:
         "--start-pose", type=float, nargs=3, metavar=("X", "Y", "YAW")
     )
     p.add_argument("--direction", choices=("cw", "ccw"))
-    p.add_argument("--walls", choices=("observed", "non_free"), default=None)
+    p.add_argument(
+        "--walls", choices=("observed", "non_free", "drawn"), default=None
+    )
     p.add_argument("--vehicle", type=Path, required=True)
     p.add_argument("--optimizer", required=True, choices=sorted(OPTIMIZERS))
     p.add_argument(
@@ -172,8 +241,19 @@ def _parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--margin",
-        type=float,
-        help="m per side; default per optimizer (optimize.DEFAULT_MARGINS)",
+        type=_margin,
+        metavar="M|auto",
+        help="m per side; default per optimizer (optimize.DEFAULT_MARGINS). "
+        "auto: what the narrowest corridor has room for "
+        "(optimize.margin_for_width), then 0.05 m lower while the line is "
+        "rejected, down to 0.20; the record holds the number",
+    )
+    p.add_argument(
+        "--repair",
+        action="store_true",
+        help="tum_mintime with --map and --walls drawn only: a rejected line "
+        "is smoothed in a narrow band (optimize.repair_line) and verified "
+        "again",
     )
     p.add_argument(
         "--passes",
@@ -206,6 +286,14 @@ def _parser() -> argparse.ArgumentParser:
         "the GGV a_y and 0.995 x the GGV / machines a_x "
         "(optimize.reprofile_speed); for tum_mincurv_iqp it also removes "
         "tph's speed jump at the lap closure",
+    )
+    p.add_argument(
+        "--share-grip",
+        type=float,
+        metavar="DRAG",
+        help="with --reprofile-speed: braking or accelerating and cornering "
+        "share the GGV a_y (optimize.reprofile_speed). DRAG is the car's "
+        "linear drag in 1/s, 0 for none; recorded when given",
     )
     p.add_argument("--no-plots", action="store_true")
     p.add_argument(
@@ -306,12 +394,20 @@ def _mintime_parameters(args, vehicle, reference_csv: Path) -> dict:
     }
 
 
-def _reprofiled(raw: Raceline, vehicle: VehicleLimits) -> Raceline:
+def _tyre_demand(line: Raceline, linear_drag: float) -> float:
+    """The most ``optimize.reprofile_speed``'s shared demand asks, m/s^2."""
+    ax = line.a + linear_drag * line.v
+    return float(np.hypot(line.v**2 * line.kappa, ax).max())
+
+
+def _reprofiled(args, raw: Raceline, vehicle: VehicleLimits) -> Raceline:
     """``reprofile_speed`` on the solved line, with its summary on stderr.
     For min-curvature it also removes tph 0.78's speed jump at the lap
     closure (its closed solver keeps the unpropagated copy of the backward
     pass: Porto, the fast car, 3.95 -> 3.52 m/s over 0.1 m)."""
-    line = reprofile_speed(raw, vehicle)
+    drag = args.share_grip
+    shared = {} if drag is None else {"linear_drag": drag}
+    line = reprofile_speed(raw, vehicle, **shared)
     raw_r = verify._limit_ratios(raw, vehicle)
     print(
         f"speed reprofile: lap estimate {_lap_time(raw):.3f} -> "
@@ -321,6 +417,13 @@ def _reprofiled(raw: Raceline, vehicle: VehicleLimits) -> Raceline:
         f"{raw_r['ax_ratio'].max():.4f}",
         file=sys.stderr,
     )
+    if shared:
+        print(
+            f"grip shared (drag {drag:g} 1/s): tyre demand max "
+            f"{_tyre_demand(raw, drag):.3f} -> {_tyre_demand(line, drag):.3f} "
+            "m/s^2",
+            file=sys.stderr,
+        )
     return line
 
 
@@ -394,8 +497,18 @@ def _provenance(
         params["ini"] = tum_ini(vehicle)
     else:
         params.update(_mintime_parameters(args, vehicle, mintime["reference"]))
+    if args.repair:
+        params["repair"] = {
+            "applied": args.repaired,
+            "band": REPAIR_BAND_M,
+            "width_extra": REPAIR_WIDTH_EXTRA,
+        }
     if args.reprofile_speed:
         params["speed_reprofile"] = {"limit_scale": REPROFILE_LIMIT_SCALE}
+        if args.share_grip is not None:
+            params["speed_reprofile"]["shared_grip"] = {
+                "linear_drag": args.share_grip
+            }
     if mintime is not None:
         vehicle_doc["dynamics_sha256"] = _sha256(vehicle.dynamics_path)
         vehicle_doc["tyres_sha256"] = _sha256(
@@ -454,6 +567,23 @@ def main(argv: list[str] | None = None) -> int:
             f"be finite and > 0, got {args.curvature_window} with "
             f"{args.optimizer}"
         )
+    if args.share_grip is not None and not (
+        args.reprofile_speed and 0 <= args.share_grip < math.inf
+    ):
+        sys.exit(
+            "--share-grip goes with --reprofile-speed and must be finite and "
+            f">= 0, got {args.share_grip}"
+        )
+    if args.repair and not (mintime and args.map and args.walls == "drawn"):
+        sys.exit(
+            "--repair goes with --optimizer tum_mintime, --map and "
+            "--walls drawn"
+        )
+    if args.walls == "drawn" and not mintime:
+        sys.exit(
+            "--walls drawn goes with --optimizer tum_mintime, not "
+            f"{args.optimizer}"
+        )
     if args.margin is None:
         args.margin = DEFAULT_MARGINS[args.optimizer]
     if args.passes is None:
@@ -495,73 +625,156 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     folder = record_dir(args.out_dir, map_key, args.optimizer, args.limit_set)
-    scratch = tempfile.TemporaryDirectory()
-    solver = None
-    reference_csv = args.reference
-    # Only a planned vehicle gets a report, so only it keeps the export.
-    export_dir = None
-    if mintime and vehicle.planning_path is not None:
-        export_dir = Path(scratch.name) / "export"
-    started = time.monotonic()
-    try:
-        if mintime:
-            if args.passes != DEFAULT_PASSES["tum_mintime"]:
-                sys.exit("tum_mintime is one solve: --passes must be 1")
-            reference_csv = args.reference or Path(scratch.name) / "ref.csv"
-            line, status = mintime_chain(
-                track,
-                vehicle,
-                args.margin,
-                args.timeout,
-                reference_csv=args.reference,
-                reference_out=reference_csv,
-                live_view=args.live_view,
-                curv_window=_curvature_window(args),
-                export_dir=export_dir,
-            )
-            solver = {
-                "status": status["status"],
-                "iterations": status["iterations"],
-                "wall_s": status["wall_time_s"],
-            }
-        else:
-            line: Raceline = optimize(
-                track,
-                vehicle,
-                args.optimizer,
-                margin=args.margin,
-                passes=args.passes,
-                timeout=args.timeout,
-                live_view=args.live_view,
-            )
-        if args.reprofile_speed:
-            line = _reprofiled(line, vehicle)
+    auto = args.margin == "auto"
+    margins = [args.margin]
+    if auto:
+        width = float((track.w_left + track.w_right).min())
+        try:
+            margins = _margins(vehicle, width)
+        except ValueError as err:
+            print(f"input: {err}", file=sys.stderr)
+            return 3
         print(
-            f"stage {args.optimizer}: {time.monotonic() - started:.1f} s",
+            f"narrowest corridor {width:.3f} m: margin {margins[0]:.2f} m "
+            "first",
             file=sys.stderr,
         )
-        solved = None
-        if solver is not None:
-            solved = {"reference": reference_csv, "solver": solver}
-            if export_dir is not None:
-                ini = tum_mintime_ini(
-                    vehicle, args.margin, curv_window=_curvature_window(args)
+    # A drawn map's walls are exact, so the reference widths are measured to
+    # them and the repair keeps to them.
+    walls = None
+    if args.walls == "drawn":
+        walls = (input_walls.left, input_walls.right)
+    # With neither option there is one attempt and an infeasible one raises.
+    retrying = auto or args.repair
+
+    with tempfile.TemporaryDirectory() as scratch:
+        for margin in margins:
+            args.margin, args.repaired = margin, False
+            recorded = _with_margin(argv, margin) if auto else argv
+
+            def judge(line, solved, recorded=recorded):
+                return _verify_and_write(
+                    args,
+                    recorded,
+                    vehicle,
+                    track,
+                    line,
+                    input_walls,
+                    truth,
+                    folder,
+                    solved,
+                    name,
                 )
-                solved["report"] = _report(line, vehicle, export_dir, ini)
-        return _verify_and_write(
-            args,
-            argv,
-            vehicle,
+
+            if retrying:
+                print(f"attempt margin {margin:.2f} m", file=sys.stderr)
+            try:
+                line, solved, export_dir = _solve(
+                    args, vehicle, track, walls, Path(scratch)
+                )
+                code = judge(line, solved)
+                if code and args.repair:
+                    print(
+                        f"attempt margin {margin:.2f} m, repaired",
+                        file=sys.stderr,
+                    )
+                    line = repair_line(
+                        line, vehicle, margin, walls, args.timeout
+                    )
+                    args.repaired = True
+                    line, solved = _finished(
+                        args, vehicle, line, solved, export_dir
+                    )
+                    code = judge(line, solved)
+            except (RuntimeError, subprocess.TimeoutExpired) as err:
+                if not _rejected(err):
+                    out = _out_of_time(err)
+                    print(
+                        f"{'out of time' if out else 'solver stopped'} at "
+                        f"margin {margin:.2f} m, nothing written: {err}",
+                        file=sys.stderr,
+                    )
+                    return EXIT_NO_VERDICT
+                if not retrying:
+                    raise
+                print(f"  solver failed: {err}", file=sys.stderr)
+                code = 2
+            if code == 0:
+                break
+    return code
+
+
+def _solve(args, vehicle, track, walls, scratch: Path):
+    """One solve at ``args.margin``: (line, the min-time run's facts or None,
+    the folder of the solver's export or None)."""
+    mintime = args.optimizer == "tum_mintime"
+    solver = None
+    reference_csv = None
+    export_dir = None
+    started = time.monotonic()
+    if mintime:
+        if args.passes != DEFAULT_PASSES["tum_mintime"]:
+            sys.exit("tum_mintime is one solve: --passes must be 1")
+        reference_csv = args.reference or scratch / "ref.csv"
+        # Only a planned vehicle gets a report, so only it keeps the export.
+        if vehicle.planning_path is not None:
+            export_dir = scratch / f"export-{args.margin:g}"
+        line, status = mintime_chain(
             track,
-            line,
-            input_walls,
-            truth,
-            folder,
-            solved,
-            name,
+            vehicle,
+            args.margin,
+            args.timeout,
+            reference_csv=args.reference,
+            reference_out=reference_csv,
+            live_view=args.live_view,
+            curv_window=_curvature_window(args),
+            export_dir=export_dir,
+            walls=walls,
         )
-    finally:
-        scratch.cleanup()
+        solver = {
+            "status": status["status"],
+            "iterations": status["iterations"],
+            "wall_s": status["wall_time_s"],
+        }
+    else:
+        line: Raceline = optimize(
+            track,
+            vehicle,
+            args.optimizer,
+            margin=args.margin,
+            passes=args.passes,
+            timeout=args.timeout,
+            live_view=args.live_view,
+        )
+    solved = None
+    if solver is not None:
+        solved = {"reference": reference_csv, "solver": solver}
+    if args.reprofile_speed:
+        line = _reprofiled(args, line, vehicle)
+    print(
+        f"stage {args.optimizer}: {time.monotonic() - started:.1f} s",
+        file=sys.stderr,
+    )
+    if export_dir is not None:
+        solved = _with_report(args, vehicle, line, solved, export_dir)
+    return line, solved, export_dir
+
+
+def _with_report(args, vehicle, line, solved, export_dir: Path) -> dict:
+    ini = tum_mintime_ini(
+        vehicle, args.margin, curv_window=_curvature_window(args)
+    )
+    return {**solved, "report": _report(line, vehicle, export_dir, ini)}
+
+
+def _finished(args, vehicle, line, solved, export_dir):
+    """A repaired line through what a solved one goes through after its
+    solve. The report's limit shares stay the min-time solver's."""
+    if args.reprofile_speed:
+        line = _reprofiled(args, line, vehicle)
+    if export_dir is not None:
+        solved = _with_report(args, vehicle, line, solved, export_dir)
+    return line, solved
 
 
 def _verify_and_write(
