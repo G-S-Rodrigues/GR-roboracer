@@ -25,6 +25,7 @@
   <exec_depend>python3-tk</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
   <exec_depend>roboracer_controller_baseline</exec_depend>
+  <exec_depend>roboracer_controller_map</exec_depend>
   <exec_depend>roboracer_evaluation</exec_depend>
   <exec_depend>roboracer_interfaces</exec_depend>
   <exec_depend>roboracer_metrics</exec_depend>

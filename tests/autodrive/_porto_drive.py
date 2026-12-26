@@ -48,11 +48,11 @@ from roboracer_test_keywords.ros_helpers import (
 from roboracer_test_keywords.scenario_runner import (
     ESTIMATE_TOPIC,
     METRICS_QOS,
-    PARTICIPANT_NODES,
     POSE_SOURCE_NODES,
     RELIABLE_QOS,
     _HangObserver,
     host_load_delta,
+    participant_nodes,
     read_host_load,
 )
 from sensor_msgs.msg import Imu, JointState, LaserScan
@@ -390,7 +390,7 @@ def drive_porto(
     release_observer = None  # held start: latch/trace from the release
     try:
         deadline = time.monotonic() + STARTUP_S
-        for participant in PARTICIPANT_NODES:
+        for participant in participant_nodes(launch):
             wait_for_node(
                 node, participant, (), max(deadline - time.monotonic(), 1.0)
             )

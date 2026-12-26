@@ -1,0 +1,8 @@
+# MAP's parameters (`controller:=map`), one set for every car and track.
+# The launch adds the car's tyre file and supervisor limits.
+roboracer_controller_map:
+  ros__parameters:
+    lookahead_distance: 1.0  # m, Pure Pursuit's
+    lookahead_gain: 0.0      # s; lookahead = max(distance, gain * speed)
+    minimum_speed: 0.5       # m/s; below it MAP steers by geometry
+    closed_trajectory: true

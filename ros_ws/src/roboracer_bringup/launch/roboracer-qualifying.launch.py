@@ -10,6 +10,7 @@ arguments below) resolve the same way ``scripts/check.sh`` resolves them.
 import os
 from pathlib import Path
 
+import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
@@ -44,6 +45,10 @@ SCENARIO = "config/scenarios/contract_test.yaml"
 # the speed each /trajectory point carries (a raceline's).
 SPEED_SOURCES = ("curvature_schedule", "trajectory")
 REC_DEFAULT = "log/recording.jsonl"
+# `controller:=`: which node steers. MAP's parameters are one file for
+# every car and track; what belongs to the car the launch adds.
+CONTROLLERS = ("pure_pursuit", "map")
+MAP_CONFIG = "config/controllers/map.yaml"
 # The pose the controller drives on, and so the estimate roboracer_evaluation
 # scores by default: ground truth, the reference stack's pose source
 # (config/reference_stack.yaml).
@@ -147,6 +152,29 @@ def _check_autodrive(context, vehicle: str, bridge: str) -> None:
     )
 
 
+def _map_car_parameters(vehicle: str, speed_source: str) -> dict:
+    """What MAP takes from the car: its tyre file and the supervisor's speed
+    and steering limits. Refuses, by name, what MAP cannot drive."""
+    tyre_file = Path(vehicle).with_suffix("") / "tyres.yaml"
+    if not tyre_file.is_file():
+        raise RuntimeError(
+            f"controller:=map needs a tyre file, and there is no {tyre_file}"
+        )
+    if speed_source == "curvature_schedule":
+        raise RuntimeError(
+            "controller:=map drives the line's speed: it has no "
+            "speed_source:=curvature_schedule"
+        )
+    limits = yaml.safe_load(Path(vehicle).read_text(encoding="utf-8"))[
+        "roboracer_safety_supervisor"
+    ]["ros__parameters"]
+    return {
+        "tyre_file": str(tyre_file),
+        "maximum_speed": float(limits["maximum_speed"]),
+        "maximum_steering_angle": float(limits["maximum_steering_angle"]),
+    }
+
+
 def _launch_nodes(context, robot_description: str, rviz_config: str):
     # Which vehicle file every vehicle-taking node reads. Checked first, so
     # a wrong path is the error raised whatever the other arguments hold.
@@ -239,6 +267,16 @@ def _launch_nodes(context, robot_description: str, rviz_config: str):
     speed_source = LaunchConfiguration("speed_source").perform(context)
     if speed_source and speed_source not in SPEED_SOURCES:
         raise RuntimeError(f"unknown speed_source: {speed_source}")
+    controller = LaunchConfiguration("controller").perform(context)
+    if controller not in CONTROLLERS:
+        raise RuntimeError(f"unknown controller: {controller}")
+    # The car is checked before the track: a car MAP cannot drive is named as
+    # that, not as whatever its track lacks.
+    map_car = (
+        _map_car_parameters(vehicle, speed_source)
+        if controller == "map"
+        else {}
+    )
     try:
         tracks = track_parameters(
             Path(scenario.perform(context)),
@@ -260,6 +298,15 @@ def _launch_nodes(context, robot_description: str, rviz_config: str):
             "raceline, so track_centerline publishes its centerline at "
             "speed 0 and the car would not move; use the default "
             "speed_source (curvature_schedule)"
+        )
+
+    if (
+        controller == "map"
+        and tracks["roboracer_bringup_support"]["raceline_path"] == ""
+    ):
+        raise RuntimeError(
+            "controller:=map drives the line's speed, and this track has no "
+            "raceline under planner:=track_centerline"
         )
 
     # The simulator owns the clock (ADR 0006): it publishes /clock from its
@@ -355,6 +402,21 @@ def _launch_nodes(context, robot_description: str, rviz_config: str):
         if not driving_on_estimate
         else [("/odom", ESTIMATED_POSE)],
     )
+    if controller == "map":
+        controller_node = Node(
+            package="roboracer_controller_map",
+            executable="roboracer_controller_map_node",
+            parameters=[
+                MAP_CONFIG,
+                {
+                    **map_car,
+                    "use_sim_time": use_sim_time,
+                },
+            ],
+            remappings=[("/odom", GROUND_TRUTH_POSE)]
+            if not driving_on_estimate
+            else [("/odom", ESTIMATED_POSE)],
+        )
     supervisor_node = Node(
         package="roboracer_safety_supervisor",
         executable="roboracer_safety_supervisor_node",
@@ -554,6 +616,12 @@ def generate_launch_description() -> LaunchDescription:
         choices=["", *SPEED_SOURCES],
     )
 
+    controller_arg = DeclareLaunchArgument(
+        "controller",
+        default_value="pure_pursuit",
+        choices=list(CONTROLLERS),
+    )
+
     slam_toolbox_config_arg = DeclareLaunchArgument(
         "slam_toolbox_config", default_value=""
     )
@@ -578,6 +646,7 @@ def generate_launch_description() -> LaunchDescription:
             planner_arg,
             raceline_optimizer_arg,
             speed_source_arg,
+            controller_arg,
             slam_toolbox_config_arg,
             OpaqueFunction(
                 function=_launch_described,

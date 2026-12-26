@@ -210,6 +210,17 @@ roles:
       - ros_ws/src/roboracer_controller_baseline/*
     verified_by:
       [SIM-3030, SIM-3040, SIM-3050, SIM-3090, ACC-4010, ACC-4020, ACC-4040]
+    # Selected by `controller:=map`. Experimental (ADR 0008): gated by tiers
+    # 0-2, never the default.
+    alternatives:
+      - implementation: map
+        package: roboracer_controller_map
+        status: experimental
+        paths:
+          - ros_ws/src/roboracer_controller_map/*
+          - ros_ws/src/roboracer_tyre_model/*
+          - config/controllers/map.yaml
+        verified_by: []
   safety:
     implementation: safety_supervisor
     package: roboracer_safety_supervisor

@@ -1259,3 +1259,56 @@ def test_bringup_1057_the_laser_mount_is_its_own_description(
     assert (x, y, yaw) == pytest.approx(
         (sim["laser_x"], sim["laser_y"], sim["laser_yaw"]), abs=1e-6
     )
+
+
+def test_bringup_2613_the_controllers_are_the_reference_stack_ones() -> None:
+    """BRINGUP-2613: the `controller` values the launch accepts are exactly
+    the implementations `reference_stack.yaml` names for the role."""
+    import yaml
+
+    controller = yaml.safe_load(
+        (REPOSITORY_ROOT / "config" / "reference_stack.yaml").read_text(
+            encoding="utf-8"
+        )
+    )["roles"]["controller"]
+    named = {
+        controller["implementation"],
+        *(a["implementation"] for a in controller.get("alternatives", [])),
+    }
+    module, _ = _launch_context()
+    argument = next(
+        entity
+        for entity in module.generate_launch_description().entities
+        if getattr(entity, "name", "") == "controller"
+    )
+    assert set(argument.choices) == named
+
+
+def test_bringup_2614_map_has_one_parameter_set_for_every_track() -> None:
+    """BRINGUP-2614: config/controllers/map.yaml holds one node's four keys,
+    and no track is named in it or in MAP's package."""
+    import yaml
+
+    path = REPOSITORY_ROOT / "config" / "controllers" / "map.yaml"
+    document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert list(document) == ["roboracer_controller_map"]
+    assert set(document["roboracer_controller_map"]["ros__parameters"]) == {
+        "lookahead_distance",
+        "lookahead_gain",
+        "minimum_speed",
+        "closed_trajectory",
+    }
+    tracks = [
+        p.stem.lower()
+        for p in (REPOSITORY_ROOT / "config" / "tracks").glob("*.yaml")
+    ]
+    assert tracks
+    package = REPOSITORY_ROOT / "ros_ws" / "src" / "roboracer_controller_map"
+    files = [
+        p
+        for p in package.rglob("*")
+        if p.is_file() and "__pycache__" not in p.parts
+    ]
+    for file in [path, *files]:
+        text = file.read_text(encoding="utf-8").lower()
+        assert [t for t in tracks if t in text] == [], file

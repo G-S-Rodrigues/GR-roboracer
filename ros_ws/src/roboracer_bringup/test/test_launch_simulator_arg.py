@@ -554,3 +554,129 @@ def test_bringup_2005_the_viewer_is_the_shared_one() -> None:
         for n in module._launch_nodes(context, "", "/x/sim.rviz")
         if getattr(n, "_Node__package", None) == "rviz2"
     ]
+
+
+# The car with a tyres.yaml, on a track that has a line for it.
+MAP_CAR = {
+    "simulator": "autodrive",
+    "vehicle": "config/vehicles/autodrive_roboracer_uncapped.yaml",
+    "scenario": PORTO,
+    "planner": "optimized_raceline",
+    "raceline_optimizer": "tum_mintime",
+}
+MAP_CONFIG = "config/controllers/map.yaml"
+
+
+def _controllers(context, module) -> dict:
+    return {
+        node._Node__package: node
+        for node in _nodes(module, context)
+        if node._Node__package.startswith("roboracer_controller_")
+    }
+
+
+def _remappings(context, node) -> list[tuple[str, str]]:
+    from launch.utilities import perform_substitutions
+
+    return [
+        tuple(perform_substitutions(context, list(side)) for side in rule)
+        for rule in node._Node__remappings
+    ]
+
+
+def _parameter_files(context, node) -> list[str]:
+    return [
+        str(entry.evaluate(context))
+        for entry in node._Node__parameters
+        if not isinstance(entry, dict)
+    ]
+
+
+def test_bringup_2610_the_default_controller_is_pure_pursuit() -> None:
+    """BRINGUP-2610: without `controller:=` Pure Pursuit starts, MAP does
+    not, and Pure Pursuit's parameters and remap are unchanged."""
+    module, context = _launch_context(**MAP_CAR)
+    argument = _declared(module)["controller"]
+    assert "".join(p.text for p in argument.default_value) == "pure_pursuit"
+    controllers = _controllers(context, module)
+    assert list(controllers) == ["roboracer_controller_baseline"]
+    pursuit = controllers["roboracer_controller_baseline"]
+    assert _parameter_files(context, pursuit) == [MAP_CAR["vehicle"]]
+    assert _merged(context, pursuit) == {"use_sim_time": False}
+    assert _remappings(context, pursuit) == [("/odom", "/ground_truth/odom")]
+
+
+@pytest.mark.parametrize(
+    ("overrides", "odometry"),
+    [
+        ({}, "/ground_truth/odom"),
+        ({"pose_source": "amcl"}, "/localization/odom"),
+    ],
+)
+def test_bringup_2611_controller_map_starts_map_alone(
+    overrides, odometry
+) -> None:
+    """BRINGUP-2611: `controller:=map` starts MAP and not Pure Pursuit, with
+    map.yaml, the car's tyre file and supervisor limits, `use_sim_time`, and
+    the same `/odom` remap."""
+    module, context = _launch_context(controller="map", **MAP_CAR, **overrides)
+    assert "controller" in _declared(module)
+    controllers = _controllers(context, module)
+    assert list(controllers) == ["roboracer_controller_map"]
+    node = controllers["roboracer_controller_map"]
+    assert _parameter_files(context, node) == [MAP_CONFIG]
+    assert _merged(context, node) == {
+        "tyre_file": "config/vehicles/autodrive_roboracer_uncapped/tyres.yaml",
+        "maximum_speed": 23.0,
+        "maximum_steering_angle": 0.5236,
+        "use_sim_time": False,
+    }
+    assert _remappings(context, node) == [("/odom", odometry)]
+
+
+@pytest.mark.parametrize(
+    ("overrides", "named"),
+    [
+        ({"controller": "stanley"}, "unknown controller: stanley"),
+        (
+            {"vehicle": "config/vehicles/autodrive_roboracer.yaml"},
+            "autodrive_roboracer/tyres.yaml",
+        ),
+        (
+            {"vehicle": FAST_VEHICLE},
+            "autodrive_roboracer_fast/tyres.yaml",
+        ),
+        (
+            {
+                "simulator": "f1tenth_gym_jax",
+                "vehicle": "config/vehicles/f1tenth_default.yaml",
+                "scenario": "config/scenarios/spielberg.yaml",
+            },
+            "f1tenth_default/tyres.yaml",
+        ),
+        (
+            {
+                "simulator": "f1tenth_gym_jax",
+                "vehicle": "config/vehicles/f1tenth_gym_limits.yaml",
+                "scenario": "config/scenarios/spielberg.yaml",
+            },
+            "f1tenth_gym_limits/tyres.yaml",
+        ),
+        (
+            {"speed_source": "curvature_schedule"},
+            "speed_source:=curvature_schedule",
+        ),
+        ({"planner": "track_centerline"}, "raceline"),
+    ],
+)
+def test_bringup_2612_map_refuses_what_it_cannot_drive(
+    overrides, named
+) -> None:
+    """BRINGUP-2612: an unknown controller, a car with no tyres.yaml, the
+    curvature speed schedule and a centerline with no speeds are each refused
+    by name."""
+    module, context = _launch_context(
+        **{**MAP_CAR, "controller": "map", **overrides}
+    )
+    with pytest.raises(RuntimeError, match=named):
+        module._launch_nodes(context, "", "")
