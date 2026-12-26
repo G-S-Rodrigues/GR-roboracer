@@ -686,6 +686,7 @@ def test_raceline_1695_the_two_files_are_one_car_under_two_versions():
             "planning.yaml",
             "tum_mintime.yaml",
             "tum_mintime_tyres_gym_fit.yaml",
+            "tyres.yaml",
         ]
     )
     for name in names[0]:
