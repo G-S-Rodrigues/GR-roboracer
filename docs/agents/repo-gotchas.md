@@ -581,3 +581,7 @@ Traps any task in this repository can hit. Each one cost real time at least once
     looks the line up by map name (`Spielberg`): on Spielberg `planner:=optimized_raceline` silently
     keeps the pinned line, on Porto it raises `no committed raceline`. Generate a line meant for the
     launch with `--map`.
+60. **The extractor's clean-up erases thin walls and small infields; use `drawn` for a map made from a
+    model.** The 5x5 close removed the last 0.35-0.40 m of two barrier tips and a 7.7 m^2 infield was
+    filled, and lines passed 0.15 m from a real wall while the input clearance read 0.527 m
+    (RACELINE-1810, 1850). `--walls drawn` on the sim-league maps, never on a survey.

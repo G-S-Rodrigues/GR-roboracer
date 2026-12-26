@@ -295,6 +295,16 @@ clearance than the walls the optimizer saw (see "Racelines").
 Cost: `extract_track` takes ~0.4 s per Spielberg map at 0.05 m. The three new
 dependencies add ~116 MB of wheels to a cold `uv sync` (331 MB installed).
 
+**Drawn walls (`walls="drawn"`, `--walls drawn`).** For a map made from a track model, never for a
+survey. Every non-free cell is a wall as it is drawn (no filling, closing, opening or bridging) and the
+centerline is re-centred with a local half-width. The other two modes' clean-up erases thin barrier tips
+and small infields, which these maps have.
+
+**Sim-league maps.** `tools/import_league_racetrack.py MODEL.fbx --name NAME --out DIR` turns an ASCII
+FBX track model of AutoDRIVE-RoboRacer-Racetracks into a map_server map at 0.05 m per cell; its docstring
+holds the pinned upstream commit, each model's sha256, the start poses and the run command. Four are in
+`third_party/GR-roboracer-data/tracks/SRL_*/`, with centerlines `config/tracks/srl_*.yaml`.
+
 ## Racelines (part 4)
 
 `python -m raceline` optimizes a line, verifies it and writes
@@ -380,7 +390,7 @@ done
   `tum_mintime_tyres_gym_fit.yaml`: a stand-in copied from the F1TENTH gym fit,
   not identified from AutoDRIVE (its provenance and AutoDRIVE's WheelCollider
   friction curves are in `reference.yaml`), so `--optimizer tum_mintime` runs
-  on it; no minimum-time line is committed for it. `autodrive_roboracer_fast` (higher caps, its own tables) has one for Porto, and the uncapped car has two (below). Its min-curv ini
+  on it; no minimum-time line is committed for it. `autodrive_roboracer_fast` (higher caps, its own tables) has one for Porto, and the uncapped car has six (below). Its min-curv ini
   records mass 3.47 and length 0.50 (inert there, as the comment above
   `tum_ini` says).
   The solver's outcome is the yaml's top-level `solver:` (status, iterations,
@@ -433,15 +443,31 @@ done
   verifier checks a_x and a_y separately. `--share-grip` (above) limits it when
   the speeds are re-profiled, with the drag taken out of `a_x`; this report
   leaves the drag in, so it can still read over 1.
-- *The uncapped AutoDRIVE car* (`autodrive_roboracer_uncapped.yaml` and
-  `_uncapped_window050.yaml`, equal but for the version) has two Porto
-  minimum-time lines: window 0.5 m, limit set
-  `autodrive-identified-full-const-window050cm-v1`, lap estimate 6.296 s,
-  combined grip 0.993; window 2 m,
-  `autodrive-identified-full-const-window200cm-v1`, 6.123 s, 1.180 and over 1 on
-  11.8 % of the lap. Estimates, never driven. The solver braked at 5.29 m/s^2;
-  drive and brake above 4.92 m/s are extrapolated. The lines come within 0.417 m
-  and 0.418 m of an occupied cell of the original `Porto.pgm`.
+- *Margin auto, repair, no line.* `--margin auto` takes the largest margin from 0.40 m down in 0.05 m
+  steps that the narrowest corridor has room for, then steps down again while the line is rejected, to
+  0.20 m; the record and `command` hold the number used. `--repair` (`tum_mintime` with `--map` and
+  `--walls drawn` only) smooths a rejected line to the turning circle within a narrow band and verifies it
+  again. Exit code 4 means the run ended with no verdict on a line (any solver end that does not say
+  "there is no line"): nothing is written, so look at stderr.
+- *The uncapped AutoDRIVE car* (`autodrive_roboracer_uncapped.yaml` and `_uncapped_window050.yaml`, equal
+  but for the version) has six minimum-time lines, all planned at a_y 7.2 m/s^2 with `--reprofile-speed
+  --share-grip 0.273` (provisional grip): Porto with both curvature windows, and the four sim-league tracks
+  with 0.5 m, the owner's window for them (2026-12-26). Limit sets `autodrive-identified-full-const-window<050|200>cm-v2`. Margin is
+  0.40 m on Porto and `auto` with `--repair` on the league tracks. The tyre demand,
+  `hypot(a_y, a_x + 0.273 v)`, peaks at 7.164 m/s^2 at the start of a step (up to 7.53 at its far end).
+
+  | Track | Window | Lap estimate | Margin | Repaired | Smallest radius | Share below 1.3 m | Driven |
+  |---|---|---|---|---|---|---|---|
+  | Porto | 0.5 m | 7.036 s | 0.40 m | no | 0.96 m | 7.1 % | 7.066 s, 9 flying laps |
+  | Porto | 2 m | 6.925 s | 0.40 m | no | 0.86 m | 9.1 % | 6.975 s, 9 flying laps, one slide |
+  | SRL_2025_CDC_TF | 0.5 m | 9.263 s | 0.35 m | yes | 0.57 m | 6.6 % | no |
+  | SRL_2025_ICRA | 0.5 m | 12.017 s | 0.35 m | yes | 0.72 m | 4.7 % | no |
+  | SRL_2026_ICRA | 0.5 m | 11.679 s | 0.40 m | no | 0.68 m | 8.0 % | no |
+  | SRL_2026_IROS | 0.5 m | 10.545 s | 0.40 m | yes | 0.57 m | 10.1 % | no, held out of controller runs |
+
+  Nothing near 7.2 m/s^2 has been shown below 1.3 m radius; each line's `limits.md` states its share.
+  Porto was driven on the AutoDRIVE simulator with Pure Pursuit and ground-truth pose. The solver brakes
+  at 5.29 m/s^2; drive and brake above 4.92 m/s are extrapolated.
 - *Plots.* The CLI writes diagnostic plots (overview, curvature, usage,
   clearance and speed, and what binds each node: wall bound, tyre or speed
   cap) on success and when the verifier rejects, to `log/raceline/<track>/
