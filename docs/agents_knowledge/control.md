@@ -91,8 +91,8 @@ slide ended where the line's `a` rose and pulled the limit down. A yaw-rate meas
 kinematic for 0.1 s) does not see it. Below 1.3 m radius nothing near 7.2 m/s^2 has been shown.
 
 **Against Pure Pursuit on the 7.2 m/s^2 Porto lines** (same day, same edition and pose; lines with
-sha256 4889e53d and 05f14744, not committed on this branch when measured; laps 2-4, 3-4 valid drives
-each; reported, not gated):
+sha256 4889e53d and 05f14744, not committed on this branch when measured; 3-4 valid drives each;
+error and lap times: laps 2-4, slides and hits: laps 1-4; reported, not gated):
 
 | Window | Controller | Cross-track rms, m | Clean lap, s | Laps with a front slide | Wall hits |
 |---|---|---|---|---|---|
@@ -102,11 +102,13 @@ each; reported, not gated):
 | 2 m | MAP | 0.026-0.028 | 7.15 | 0 of 16 | 0 |
 
 MAP followed the line more closely and was about 0.2 s a lap slower: Pure Pursuit cuts inside and
-drives a shorter path. **None of this is the tyre model's doing as far as the drives can tell**: the
+drives a shorter path. In a drive thrown out for slow frames (about 10 a second for 4 s) MAP weaved
+and hit the wall at 7 m/s, without a front slide. **None of this is the tyre model's doing as far as the drives can tell**: the
 cut never acted on the 0.5 m line and was above the limit on only 1-4 % of the 2 m line's frames. In
-a model the aiming point gives most of the line-error gain. Another build's Pure Pursuit drives of the
-2 m line that day slid once in 9 flying laps without a hit, so how often Pure Pursuit slides there is
-not settled.
+a model the aiming point gives most of the line-error gain. Pure Pursuit's slides on the 2 m line: an
+earlier set that day slid in 2 of 36 passes of the corner at s 8-11, once into the wall; this set in
+6 of 16. All 8 slides came after late or slow simulator frames on the way in, and this set had more of
+them, so the rate is not a property of the line alone.
 
 ### The safety supervisor
 

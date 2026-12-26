@@ -176,8 +176,9 @@ by Pure Pursuit's rule. It aims from the **rear axle**, not from the centre of g
 does; this is a provisional choice. It needs a car with a `tyres.yaml`, a committed raceline
 (`planner:=optimized_raceline`) and never `speed_source:=curvature_schedule`. On an input it refuses
 it publishes nothing, and the supervisor's stale-input stop latches; that stop needs a first command,
-so a node that never published leaves the car held at zero with no latch. It has no tier-3 test. What
-was measured is in [control.md](../agents_knowledge/control.md#map-experimental).
+so a node that never published leaves the car held at zero with no latch. It has no tier-3 test. Driven on
+Porto, edition `2026-iros-practice`, with ground-truth pose, it followed the line more closely than
+Pure Pursuit and was about 0.2 s a lap slower.
 
 Exploratory: tracking and dynamic MPC, and MPCC. None has an identifier yet.
 

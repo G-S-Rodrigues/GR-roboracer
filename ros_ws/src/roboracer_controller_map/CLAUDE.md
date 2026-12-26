@@ -6,7 +6,7 @@ Public contract: `/odom` + `/trajectory` to `/controller/drive`, one command per
 
 `map_command()` is ROS-free: `PurePursuit::compute` at the rear axle (curvature) and at the CoG (speed), and the tyre model's `steering_for` (`roboracer_tyre_model`). Do not edit the baseline package for it.
 
-A refused input, or a command that is not finite, publishes nothing: the supervisor's stale stop takes the car. Nothing else protects it from a NaN.
+A refused input, or a command that is not finite, publishes nothing: the supervisor's stale stop takes the car, but only after a first command. Nothing else protects it from a NaN.
 
 Write from the paper. The authors' MAP repository is GPL-3.0 and this repo is MIT: copy no code from it.
 
