@@ -148,7 +148,8 @@ minimum-curvature reference it was seeded from there as `reference.csv`. `--limi
 in 170 iterations (42 s of solve, about 16 minutes for the whole command); on the gym-limits vehicle
 in 1518 iterations (328 s of solve, about 20 minutes). To look at a line, `python -m raceline.diagnose`
 plots where it is bound by a wall, the tyres or the speed cap (see the
-[raceline README](../../raceline/README.md#racelines-part-4)).
+[raceline README](../../raceline/README.md#racelines-part-4)). `python -m raceline.draw`
+draws what the lap looks like (same section).
 
 ## Control
 
