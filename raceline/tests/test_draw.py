@@ -478,3 +478,21 @@ def test_raceline_1928_the_grip_title_says_when_it_may_pass_the_limit(
     assert "may pass the limit" in draw.grip_title(apart)
     shared.ay_limit = np.linspace(7.0, 8.0, len(shared.s))
     assert draw.limit_text(shared) == "planned grip limit 7 to 8"
+
+
+def test_raceline_1929_the_driven_number_names_the_line_followed(
+    tmp_path, monkeypatch
+):
+    seen = []
+    drawn = draw._together
+
+    def spy(plt, lines, names, driven, *rest):
+        seen.extend((number, stem) for number, stem, _ in driven)
+        return drawn(plt, lines, names, driven, *rest)
+
+    monkeypatch.setattr(draw, "_together", spy)
+    path = _driven(tmp_path, draw.load(_porto("200")))
+    args = [str(_porto(w)) for w in ("050", "200")]
+    args += ["--driven", f"2={path}", "--driven", str(path)]
+    assert draw.main([*args, "--out", str(tmp_path / "n.png")]) == 0
+    assert seen == [(2, "driven"), (1, "driven")]
