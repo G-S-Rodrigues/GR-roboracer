@@ -19,6 +19,7 @@ struct TyreModel {
     double grip_sustained;  // m/s^2: what a raceline plans at
     double grip_peak;       // m/s^2: the highest value held, a lower bound
     double safety_factor;   // of grip_peak: the live limit
+    double cg_to_rear;      // m, centre of gravity to rear axle
 };
 
 // Reads a tyres.yaml. Throws std::runtime_error naming the key on a missing,
