@@ -80,8 +80,8 @@ gym refuses it. A committed minimum-time Porto line exists for it, `third_party/
 no hand-set speed cap: speed 23.0 m/s (a planning bound the lines do not reach, not a measured top speed), acceleration
 11.7 m/s^2, steering rate 3.2 rad/s (the identified slew). Their tables are the identified laws of
 `config/vehicles/autodrive_roboracer/limits_sliding.yaml`, drive 5.38 - 0.273 v and braking 5.4 + 0.273 v; braking was
-measured only up to 4.92 m/s, so above that both are extrapolated. a_y 9.81 is assumed (friction 1.0), not measured:
-these tables, and the lines made from them, still plan at it, above the grip `tyres.yaml` gives (below). Each folder also holds `planning.yaml`, the optional file that says what a line is planned for (`maximum_speed`, which both
+measured only up to 4.92 m/s, so above that both are extrapolated. a_y is 7.2 m/s^2, the planning grip `tyres.yaml`
+gives (below), a provisional choice. Each folder also holds `planning.yaml`, the optional file that says what a line is planned for (`maximum_speed`, which both
 speed clamps must cover, and `maximum_yaw_rate`, here 12.0 rad/s). Drive either only with `speed_source:=trajectory`: the
 default `curvature_schedule` may ask for up to 23 m/s on a straight. Both run on `simulator:=autodrive` only.
 
@@ -89,8 +89,8 @@ Each folder also holds `tyres.yaml`: the car's tyre curves and the grip to plan 
 measured, inferred, assumed, read or chosen. The line grip is 7.2 m/s^2 and the live limit 7.95 m/s^2 (0.85 of 9.35,
 the highest value the car held for 0.2 s, a lower bound). Both are a provisional choice. 7.2 is at or below the combined
 acceleration shown for 0.5 s in both laps in every corner radius band from 1.3 m up; it is the highest shown, not a
-limit. Below 1.3 m nothing near it has been shown, and the committed lines go down to 0.90 and 0.96 m. No node or line reads
-the file yet. It is written from the committed corner sweep, for each of the two folders:
+limit. Below 1.3 m nothing near it has been shown, and the committed lines go down to 0.57 m. No node loads
+the file yet; the tables' a_y is a copy of its planning grip, held equal by a test. It is written from the committed corner sweep, for each of the two folders:
 
 ```bash
 env -u PYTHONPATH uv run --locked --script tools/autodrive_identify.py tyres \
@@ -100,18 +100,19 @@ env -u PYTHONPATH uv run --locked --script tools/autodrive_identify.py tyres \
     --out config/vehicles/autodrive_roboracer_uncapped/tyres.yaml
 ```
 
-There are two files because a line is found by the vehicle's version, and there are two Porto minimum-time lines for this
-car, made with different solver curvature windows. The files differ only in the version string:
+There are two files because a line is found by the vehicle's version, and Porto has two minimum-time lines for this
+car, made with different solver curvature windows; the four sim-league tracks (`SRL_*`) have one, with the 0.5 m window.
+The files differ only in the version string:
 
-| Vehicle file | Its Porto line (limit set) | Curvature window | Lap estimate | Combined grip, max and share of the lap over 1 |
+| Vehicle file | Its Porto line (limit set) | Curvature window | Lap estimate | Driven, mean of the laps without a slide |
 |---|---|---|---|---|
-| `autodrive_roboracer_uncapped_window050.yaml` | `autodrive-identified-full-const-window050cm-v1` | 0.5 m | 6.296 s | 0.993, 0 % |
-| `autodrive_roboracer_uncapped.yaml` | `autodrive-identified-full-const-window200cm-v1` | 2 m | 6.123 s | 1.180, 11.8 % |
+| `autodrive_roboracer_uncapped_window050.yaml` | `autodrive-identified-full-const-window050cm-v2` | 0.5 m | 7.036 s | 7.068 s |
+| `autodrive_roboracer_uncapped.yaml` | `autodrive-identified-full-const-window200cm-v2` | 2 m | 6.925 s | 6.962 s |
 
-The lap times are estimates from the vehicle model; neither line has been driven. The 2 m line asks for more combined
-grip than the tyre model has, up to 18 % more, because the verifier checks a_x and a_y separately. The solver braked at
-5.29 m/s^2. Against the original `Porto.pgm`, not the cleaned map the verifier's walls come from, the lines come within
-0.417 m (0.5 m window) and 0.418 m (2 m) of an occupied cell. Each line's `limits.md` has the rest. To drive one:
+Both are planned at 7.2 m/s^2 with braking and cornering sharing the grip. The lap estimates come from the vehicle model; the
+driven laps are from the AutoDRIVE simulator with Pure Pursuit and ground-truth pose, 9 valid drives each. Over two sets of valid drives the 2 m line slid in 8 of 52 passes of the corner at s 8-11 (2 of 36, then 6 of 16) and the 0.5 m line in none of 48. All 8 slides followed late or slow simulator frames: 5 of 5 passes with a mean frame gap over 30 ms, 3 of 10 with only a single gap over 45 ms, none of 37 with neither. The 0.5 m line met a gap over 45 ms in 14 passes but a mean over 30 ms in only one, so the drives do not show that it slides less under the same frames. The lap times in the table are the first set's. The solver braked at 5.29 m/s^2. Against the original `Porto.pgm`, not the cleaned map the
+verifier's walls come from, the lines come within 0.404 m (0.5 m window) and 0.408 m (2 m) of an occupied cell. Each line's
+`limits.md` has the rest. To drive one:
 
 ```sh
 ros2 launch roboracer_bringup roboracer-qualifying.launch.py simulator:=autodrive \

@@ -252,7 +252,9 @@ def _parser() -> argparse.ArgumentParser:
         "--start-pose", type=float, nargs=3, metavar=("X", "Y", "YAW")
     )
     p.add_argument("--direction", choices=("cw", "ccw"))
-    p.add_argument("--walls", choices=("observed", "non_free"), default=None)
+    p.add_argument(
+        "--walls", choices=("observed", "non_free", "drawn"), default=None
+    )
     p.add_argument("--vehicle", type=Path, required=True)
     p.add_argument("--ground-truth-track", type=Path)
     p.add_argument(

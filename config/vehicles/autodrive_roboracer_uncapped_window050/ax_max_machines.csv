@@ -4,7 +4,7 @@
 # labelled `inferred`: drive max(0, 5.38 - 0.273 v), braking 5.4 + 0.273 v.
 # Braking was measured only up to 4.92 m/s (6.04 m/s^2 there, where the law says
 # 6.74), so above that both are EXTRAPOLATED.
-# ay = 9.81 is mu * g with the prefab's mu = 1.0: a MODELLING BOUND, not measured.
+# ay, the ay_max column of ggv.csv, is grip.sustained of tyres.yaml in this folder.
 0.0,5.380000
 1.0,5.107000
 2.0,4.834000

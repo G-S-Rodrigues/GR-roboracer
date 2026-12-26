@@ -41,8 +41,10 @@ installed into the image unmodified.
 - Upstream: `https://github.com/G-S-Rodrigues/GR-roboracer-data` (ours), pinned by SHA in the gitlink, no
   tags. Data lands there by PR into `main` before this repository pins it (ADR 0009).
 - Licence: **GPL-3.0** (`LICENSE` in the submodule). Its `NOTICE.md` carries the Spielberg provenance
-  (GPL-3.0, from `f1tenth_racetracks`) and the Porto notice (BSD-2-Clause, AutoDRIVE-RoboRacer-Racetracks
-  `cf3cf1e`).
+  (GPL-3.0, from `f1tenth_racetracks`), the Porto notice (BSD-2-Clause, AutoDRIVE-RoboRacer-Racetracks
+  `cf3cf1e`) and one for the four sim-league maps (`tracks/SRL_*/*.{png,yaml}`, made from that repository's track
+  models at the same commit, BSD-2-Clause; each folder's `NOTICE.md` has the model and map sha256 and the licence
+  text).
 - Use: read at tiers 1 to 5, unlike `f1tenth_racetracks`: the scenarios' `map_directory`, the launch's
   raceline lookup, the importer's regression test and the raceline records. The default output of
   `python -m raceline` is its `tracks/` root.

@@ -59,6 +59,8 @@ SLAM map -> (1) extract track -> (2) min-curvature path -> (3) speed profile -> 
   lines do not. With `tum_mincurv_iqp` the same flag repairs tph 0.78's speed jump at the lap closure
   (its closed solver keeps the unpropagated copy of the backward pass; fast car on the manual MOLA
   Porto map: 3.95 -> 3.52 m/s over 0.1 m, rejected at a_x 3.99 x). The tph fix itself is open.
+  `--share-grip DRAG` (opt-in, off by default, recorded) keeps `hypot(v^2 |kappa|, a + DRAG v)`
+  within 0.995 x a_y, read at the start of each step; the verifier still does not check combined grip.
 - **Vehicles.** `raceline/raceline/vehicle.py` reads limits from the same file the supervisor reads
   (no second copy). Vehicles: `f1tenth_default` (3.0 m/s, gate laps), `f1tenth_gym_limits` (the gym's
   own `Param` caps, 20 m/s, owner 2026-10-14), `autodrive_roboracer`, `autodrive_roboracer_fast` and the uncapped
@@ -104,10 +106,11 @@ SLAM map -> (1) extract track -> (2) min-curvature path -> (3) speed profile -> 
   "self-intersect", so no ground truth exists yet for a track that passes over itself. The verifier trusts
   whatever `--ground-truth-map` it is given: RACELINE-1395 pins it for committed lines, a hand run with
   the wrong map is unguarded.
-- **Committed lines** (data pin `d25c924`): Spielberg `tum_mincurv_iqp` and `tum_mintime`, each for
+- **Committed lines**: Spielberg `tum_mincurv_iqp` and `tum_mintime`, each for
   `gym-nominal-std-const-v1` (default vehicle) and `gym-model-std-const-v1` (gym-limits vehicle), and
   Porto `tum_mintime/autodrive-nominal-fast-const-gymfit-v1`
-  ([#88](https://github.com/G-S-Rodrigues/GR-roboracer/pull/88)). All are generated from a map
+  ([#88](https://github.com/G-S-Rodrigues/GR-roboracer/pull/88)), the uncapped car's two Porto lines and one
+  on each sim-league track ([#117](https://github.com/G-S-Rodrigues/GR-roboracer/issues/117)). All are generated from a map
   (Spielberg: the 0.05 m slam_toolbox survey), never from the committed centerline.
 - **Racing a line.** `planner:=optimized_raceline raceline_optimizer:=<opt> speed_source:=trajectory`
   ([#35](https://github.com/G-S-Rodrigues/GR-roboracer/pull/35)); `config/reference_stack.yaml` lists
@@ -241,11 +244,12 @@ parameter that binds; all moves exceed the 0.01 m regeneration floor.
 
 **The uncapped AutoDRIVE car, 2026-12-25**
 ([#117](https://github.com/G-S-Rodrigues/GR-roboracer/issues/117)). One car under two names, equal but for the
-version: speed 23.0 m/s, drive and brake from the identified laws (`limits_sliding.yaml`), a_y 9.81 assumed,
-steering slew 3.2 rad/s, yaw-rate bound 12 rad/s. Two Porto minimum-time lines, one per solver curvature
+version: speed 23.0 m/s, drive and brake from the identified laws (`limits_sliding.yaml`), a_y 9.81 assumed
+(7.2 since 2026-12-26, below),
+steering slew 3.2 rad/s, yaw-rate bound 12 rad/s. Two Porto minimum-time lines then, made at 9.81 and since removed, one per solver curvature
 window (`--curvature-window`, owner: "Generate both", to be compared on the simulator later):
 
-| Limit set | Window | Lap estimate (never driven) | Combined grip max, lap share over 1 | Top speed | Original map |
+| Limit set | Window | Lap estimate | Combined grip max, lap share over 1 | Top speed | Original map |
 |---|---|---|---|---|---|
 | `autodrive-identified-full-const-window050cm-v1` | 0.5 m | 6.296 s | 0.993, 0 % | 7.75 m/s | 0.417 m |
 | `autodrive-identified-full-const-window200cm-v1` | 2 m | 6.123 s | 1.180, 11.8 % | 7.74 m/s | 0.418 m |
@@ -255,6 +259,26 @@ brake above that are extrapolated. "Original map" is the closest occupied cell o
 cleaned map the verifier's walls come from. The new records carry `report` (which limit each solver node is at,
 the line's combined grip, top speed, hardest braking), written only for a vehicle with `planning.yaml`; the CLI
 prints it.
+
+**The lines at 7.2, 2026-12-26.** Six `autodrive-identified-full-const-window<050|200>cm-v2` lines, a_y 7.2 (provisional),
+speeds shared with drag 0.273: Porto with both windows and the four sim-league tracks with 0.5 m (the
+owner's window for them). The per-line table is in raceline/README "Racelines". Of the ten solves (five
+tracks, two windows), each made twice and byte-identical, every one passed the verifier, and every one
+asks the tyres for at most 7.164 m/s^2 at a step's start. The old definition, `hypot(a_x, a_y)` over 7.2,
+still reads up to 1.12 where the car brakes, because drag does part of the braking. Porto driven
+(AutoDRIVE, Pure Pursuit, ground-truth pose, 9 valid drives and 27 flying laps each): 0.5 m 7.068 s and
+never let go; 2 m 6.962 s without a slide, and these lap times are that first set's. Over two sets of valid drives the 2 m line slid in 8 of 52 passes of the corner at s 8-11 (2 of 36, then 6 of 16) and the 0.5 m line in none of 48. All 8 slides followed late or slow simulator frames: 5 of 5 passes with a mean frame gap over 30 ms, 3 of 10 with only a single gap over 45 ms, none of 37 with neither. The 0.5 m line met a gap over 45 ms in 14 passes but a mean over 30 ms in only one, so the drives do not show that it slides less under the same frames. The two 9.81 lines hit the wall every lap. The league lines are undriven.
+
+**Why the league tracks gave no line, 2026-12-25.** One of six past finals gave a line; four causes:
+
+1. Widths handed from one solve to the next were measured to `xy +- w n`, which folds in tight corners.
+   With `--walls drawn` they are measured to the map's walls. **Porto still uses offset widths** (off by
+   up to 0.51 m on 21 % of the seed); the naive change is rejected by the verifier.
+2. The extractor's clean-up erases real walls (5x5 close, the 10 m^2 patch fill): lines passed 0.15 m from
+   a wall while the input clearance read 0.527 m. `walls="drawn"` does no clean-up.
+3. One half-width for the whole lap folds the offset walls. `drawn` uses a local half-width.
+4. The exported min-time line is sharper than the solver's states (|kappa| up to 2.85 against 1.782):
+   `--repair` smooths a rejected line.
 
 **Window and step spike, 2026-12-25**, before the lines (the committed reference, a flat 6.0 m/s^2 brake, 1.5
 rad/s, no verifier; Porto, margin 0.40, estimates):
@@ -266,7 +290,7 @@ rad/s, no verifier; Porto, margin 0.40, estimates):
 | 0.5 | 0.5 | 6.297 | 0.989 | 0.993, 0 % |
 
 **Known limit of the verifier:** it checks a_x and a_y each against its own limit, never the two together, so a
-line can ask for more than the tyre's friction circle and pass (the 2 m line, 1.180). `combined_grip` is
+line can ask for more than the tyre's friction circle and pass (the 2 m line made at 9.81, 1.180). `combined_grip` is
 reported, never judged; making it a gate is an owner decision.
 
 **Install spike, 2026-10-13**: see raceline/README "The install decision". **Bridge cap sweep,
@@ -327,6 +351,9 @@ smoothed curve; nothing in the stack integrates it.
   The importer cuts the fold instead.
 - **Driving the gym-limits lines with Pure Pursuit.** Every line DNFs (table above). Not a raceline
   fix; it waits on a high-speed controller.
+
+- **A curvature bound on the min-time model's own path** to keep the exported line inside the turning
+  circle: it changed nothing (2026-12-25), so a fork constraint is not the fix; `--repair` is.
 
 ## Ideas not yet specified
 
@@ -409,8 +436,8 @@ smoothed curve; nothing in the stack integrates it.
 - **Why is the exported min-time path more curved than the solver's states?** Answered 2026-12-25: the
   solver's curvature window. TUM's 2 m preview and review smooth a corner (in the 2026-12-25 spike, 0.72 1/m seen where the
   exported line has 1.08), so the solver plans too fast there; a 0.5 m window removes the excess on Porto and the 0.5 m node
-  step does not cause it. Which window later lines use is the owner's call, and so is whether the capped cars
-  change their yaw-rate bound from pi/2.
+  step does not cause it. The owner picked 0.5 m for the league tracks (2026-12-26); Porto keeps both.
+  Still open and the owner's: whether the capped cars change their yaw-rate bound from pi/2.
 - **Regenerate the Spielberg min-time records with `--reprofile-speed`?** They pass the verifier
   without it; the change is a reviewed diff of committed lines and RACELINE-1395 hashes (owner).
 - **Why does one min-time optimum take 817 iterations in one container and 1715 in another?** Gotcha
@@ -431,8 +458,8 @@ smoothed curve; nothing in the stack integrates it.
   line is generated from it. Regenerate it, and so every line and amcl's map, or never: owner.
 - **Is one a_y per vehicle the right limit set?** On AutoDRIVE no lateral limit is known under 2 m
   radius (gotcha 46), and the Porto s 8-11 right-hander lets go intermittently at a_y about 6
-  (3-4 % of laps). `tyres.yaml`'s line grip (7.2, provisional) is one number; the uncapped lines still
-  plan at 9.81. Whether limit sets carry per-corner or per-radius limits shapes any future AutoDRIVE
+  (3-4 % of laps). `tyres.yaml`'s line grip (7.2, provisional) is one number, and the uncapped lines
+  plan at it at every radius. Whether limit sets carry per-corner or per-radius limits shapes any future AutoDRIVE
   line.
 - **The gym-limits GGV is a modelling bound.** a_y = mu g, but the gym's `st` tyres are linear and
   never saturate, so a gym-limits line is slower than the gym allows. Whether that matters waits on a

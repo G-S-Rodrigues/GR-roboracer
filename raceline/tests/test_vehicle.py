@@ -642,8 +642,8 @@ def test_raceline_1675_only_a_finite_positive_number_is_a_limit(
 UNCAPPED = "autodrive_roboracer_uncapped"
 UNCAPPED_050 = "autodrive_roboracer_uncapped_window050"
 UNCAPPED_VERSIONS = {
-    UNCAPPED: "autodrive-roboracer-uncapped-v1",
-    UNCAPPED_050: "autodrive-roboracer-uncapped-window050-v1",
+    UNCAPPED: "autodrive-roboracer-uncapped-v2",
+    UNCAPPED_050: "autodrive-roboracer-uncapped-window050-v2",
 }
 AUTODRIVE = VEHICLES / "autodrive_roboracer"
 
@@ -696,6 +696,10 @@ def test_raceline_1695_the_two_files_are_one_car_under_two_versions():
 
 
 def test_raceline_1695_the_uncapped_tables_are_the_identified_laws():
+    """a_y is ``grip.sustained`` of the ``tyres.yaml`` beside the table
+    (RACELINE-1710 of the tyre model is folded in here)."""
+    tyres = yaml.safe_load((VEHICLES / UNCAPPED / "tyres.yaml").read_text())
+    sustained = tyres["grip"]["sustained"]["value"]
     laws = yaml.safe_load((AUTODRIVE / "limits_sliding.yaml").read_text())
     drive, brake = laws["drive_ax"], laws["braking_ax"]
     speeds = [float(v) for v in range(24)]
@@ -707,7 +711,7 @@ def test_raceline_1695_the_uncapped_tables_are_the_identified_laws():
     for v, ax, ay in ggv:
         want = brake["intercept"] + brake["slope"] * v
         assert ax == pytest.approx(want, abs=1e-6), v
-        assert ay == 9.81, v
+        assert ay == sustained, v
     for v, ax in machines:
         want = max(0.0, drive["intercept"] + drive["slope"] * v)
         assert ax == pytest.approx(want, abs=1e-6), v

@@ -33,7 +33,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--direction", choices=("cw", "ccw"), required=True)
     p.add_argument(
-        "--walls", choices=("observed", "non_free"), default="observed"
+        "--walls", choices=("observed", "non_free", "drawn"), default="observed"
     )
     p.add_argument("--name", required=True)
     p.add_argument("--out", type=Path, required=True)

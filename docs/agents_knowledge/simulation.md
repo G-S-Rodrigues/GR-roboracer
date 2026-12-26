@@ -239,8 +239,8 @@ rear never slid. Steering is close to geometric up to the limit, with the 0.3388
   | 1.4 to 1.5 | 7.60 / 7.56 |
   | 1.5 and up | 7.88 or more |
 
-  **Below 1.3 m nothing near 7.2 has been shown**, and the committed Porto lines go down to 0.90 m (2 m
-  window) and 0.96 m (0.5 m window). The claim rests on combined
+  **Below 1.3 m nothing near 7.2 has been shown**, and the committed uncapped lines go down to 0.57 m
+  (each line's `limits.md` states its share). The claim rests on combined
   acceleration: lateral alone held less, down to 7.09 in one lap at 1.3 to 1.4 m.
 - `grip.peak` 9.35 m/s^2: the highest value held for 0.2 s. A lower bound, not a tyre peak.
 - `grip.safety_factor` 0.85, so the live limit is 7.95 m/s^2. At 1.3 to 1.4 m it was not reached even for
@@ -249,8 +249,8 @@ rear never slid. Steering is close to geometric up to the limit, with the 0.3388
 **Neither value is proven in tight corners.** Under 2 m the front has let go in three sets of data: rung 8's
 hairpin (front slip 0.058 rad at R 1.5 m), PR #99's two amcl runs (from a_y 7.5 to 8), and 4 of 81 laps at
 the 6.0 target on Porto s 8-11. The corner sweep with all braking done before the corner, at targets 8.5 to
-9.5, would measure it. The two uncapped vehicle files' `ggv.csv` and the committed Porto lines still plan at
-a_y 9.81; re-making those lines at 7.2 is later work under #117.
+9.5, would measure it. The two uncapped vehicle files' `ggv.csv` and the committed uncapped
+lines plan at 7.2 (2026-12-26, #117).
 
 ### Frame rate and gaps (all AutoDRIVE, all measured)
 
@@ -478,7 +478,7 @@ Upstream f1tenth_gym_jax `1b4eb3f` with jax_pf `1b1417d`, read at source and run
   delay the build or the rig?
 - **What is the grip under 2 m radius?** `tyres.yaml` holds one a_y for the line (7.2, provisional),
   not shown below 1.3 m and with losses on record below 2 m ("Grip on the AutoDRIVE car"). The limits
-  files are still loaded by nothing, and the uncapped `ggv.csv` still says 9.81.
+  files are still loaded by nothing; the uncapped `ggv.csv` holds the 7.2.
 - **Do the 2026-iros `compete` physics match the practice build's?** And why was IROS 2026's
   qualification about 1.5 s faster (`competition.md`)?
 - **May the AutoDRIVE meshes' vendor-derived parts be redistributed?** The FBX contains parts named
