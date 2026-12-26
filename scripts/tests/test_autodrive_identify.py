@@ -1639,12 +1639,40 @@ def test_check_3280_committed_tyres_files_rederive(tmp_path) -> None:
         assert out.read_text() == committed.read_text(), committed.parent.name
 
 
+TIGHT_BANDS = (
+    (1.3, 1.4),
+    (1.4, 1.5),
+    (1.5, 2.0),
+    (2.0, 2.5),
+    (2.5, 3.2),
+    (3.2, 4.5),
+)
+
+
+def _best_by_band(tool, rung: int, hold: float) -> list[dict]:
+    """Per lap of `rung`, the best combined value held for `hold` in each of
+    TIGHT_BANDS, by the window's mean radius."""
+    laps = []
+    for info, frames in tool._grip_stretches(SWEEP_RECORDING, 0.273):
+        if info["rung"] != rung:
+            continue
+        best = dict.fromkeys(TIGHT_BANDS, 0.0)
+        for _, combined, _, radius, _ in tool._grip_windows(frames, hold):
+            for low, high in TIGHT_BANDS:
+                if low <= radius < high:
+                    best[low, high] = max(best[low, high], combined)
+        laps.append(best)
+    assert len(laps) == 2, len(laps)
+    return laps
+
+
 def test_check_3290_chosen_grip_stays_inside_what_was_measured() -> None:
     """CHECK-3290: the line's grip and the live limit in the committed
     `tyres.yaml` are under the combined value at every recorded loss; the
     line's is under what the best clean rung held, and in every radius bin
-    under what was held for 0.5 s, the live limit under what was held for
-    0.2 s. Committed data against committed data, not a bound on a drive."""
+    under what was held for 0.5 s (in both laps of that rung, from 1.3 m up),
+    the live limit under what was held for 0.2 s. Committed data against
+    committed data, not a bound on a drive."""
     import yaml
 
     tool = _tool()
@@ -1668,6 +1696,14 @@ def test_check_3290_chosen_grip_stays_inside_what_was_measured() -> None:
             assert line <= cell["combined"], (line, radius, cell)
         for radius, cell in short["by_radius"].items():
             assert live <= cell["combined"], (live, radius, cell)
+        # the reason written beside the number: held by both laps of the
+        # best clean rung in every band from 1.3 m up, the tight ones split
+        for lap in _best_by_band(tool, rung=8, hold=0.5):
+            for band, combined in lap.items():
+                assert line <= combined, (line, band, combined)
+        note = yaml.safe_load(path.read_text())["grip"]["sustained"]["note"]
+        assert "both laps" in note and "from 1.3 m up" in note, note
+        assert "0.90" in note and "0.96" in note, note
 
 
 def test_check_3280_tyres_values_and_their_notes_agree() -> None:

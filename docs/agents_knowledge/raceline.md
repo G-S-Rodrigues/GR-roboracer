@@ -431,7 +431,7 @@ smoothed curve; nothing in the stack integrates it.
   line is generated from it. Regenerate it, and so every line and amcl's map, or never: owner.
 - **Is one a_y per vehicle the right limit set?** On AutoDRIVE no lateral limit is known under 2 m
   radius (gotcha 46), and the Porto s 8-11 right-hander lets go intermittently at a_y about 6
-  (3-4 % of laps). `tyres.yaml`'s line grip (7.5, provisional) is one number; the uncapped lines still
+  (3-4 % of laps). `tyres.yaml`'s line grip (7.2, provisional) is one number; the uncapped lines still
   plan at 9.81. Whether limit sets carry per-corner or per-radius limits shapes any future AutoDRIVE
   line.
 - **The gym-limits GGV is a modelling bound.** a_y = mu g, but the gym's `st` tyres are linear and

@@ -86,9 +86,10 @@ speed clamps must cover, and `maximum_yaw_rate`, here 12.0 rad/s). Drive either 
 default `curvature_schedule` may ask for up to 23 m/s on a straight. Both run on `simulator:=autodrive` only.
 
 Each folder also holds `tyres.yaml`: the car's tyre curves and the grip to plan and drive at, every value labelled
-measured, inferred, assumed, read or chosen. The line grip is 7.5 m/s^2 and the live limit 7.95 m/s^2 (0.85 of 9.35,
-the highest value the car held for 0.2 s, a lower bound). Both are a provisional choice. 7.5 is at or below what was
-held for 0.5 s at every corner radius measured (1.1 m and up) and is unproven at 1.0 to 1.1 m. No node or line reads
+measured, inferred, assumed, read or chosen. The line grip is 7.2 m/s^2 and the live limit 7.95 m/s^2 (0.85 of 9.35,
+the highest value the car held for 0.2 s, a lower bound). Both are a provisional choice. 7.2 is at or below the combined
+acceleration shown for 0.5 s in both laps in every corner radius band from 1.3 m up; it is the highest shown, not a
+limit. Below 1.3 m nothing near it has been shown, and the committed lines go down to 0.90 and 0.96 m. No node or line reads
 the file yet. It is written from the committed corner sweep, for each of the two folders:
 
 ```bash
