@@ -104,7 +104,12 @@ end B and the first drive: [`docs/agents/autodrive.md`](../agents/autodrive.md).
 - **Limits by radius** ([PR #93](https://github.com/G-S-Rodrigues/GR-roboracer/pull/93)):
   `autodrive_roboracer/limits_peak.yaml` and `limits_sliding.yaml` from the lateral schedule and the
   corner-sweep recordings (CHECK-2670). "Nothing loads this file until the owner rules"; the fast
-  tables still carry a_y 9.81 x 0.98 = 9.61 (gotcha 46).
+  tables still carry a_y 9.81 x 0.98 = 9.61. What the files' a_y values are, and are not, is under
+  "Grip on the AutoDRIVE car" below (gotcha 46).
+- **Tyre model and grip** ([#117](https://github.com/G-S-Rodrigues/GR-roboracer/issues/117)):
+  `autodrive_roboracer_uncapped/tyres.yaml` (and its `_window050` copy, held equal by RACELINE-1695),
+  written by `tools/autodrive_identify.py tyres` from the corner sweep (CHECK-3280), read by the ROS-free
+  [`roboracer_tyre_model`](../../ros_ws/src/roboracer_tyre_model/CLAUDE.md). No node loads it yet.
 - **Tools and scripts:** `tools/autodrive_record.py` (stand-in recorder, Engine.IO v3 pins),
   `tools/autodrive_frame_measure.py` (refits `config/autodrive/porto_frame.yaml`),
   `scripts/autodrive_qualify.sh` (live cases, `--sim container|windows`), `autodrive_route.sh` +
@@ -192,6 +197,60 @@ the fast line's own demand exceed every measured value at the radii reached. Tha
 lateral-feasible is an inference: the open- and closed-loop values come from other drives. The
 corner-sweep line generator and the rung-combining script were throwaway, so the recording cannot be
 re-produced from the repo alone (`simulator.yaml` header).
+
+### Grip on the AutoDRIVE car (2026-12-26, [#117](https://github.com/G-S-Rodrigues/GR-roboracer/issues/117))
+
+Read from the committed recordings. None of 4.89, 5.82, 7.33 or "about 8" is a tyre limit:
+
+| Number | What it really measured |
+|---|---|
+| 5.82, the "identified peak" | What the line asked for in one corner (R 1.4 m, 2.9 m/s, target 7). The same corner gave 6.78 at the next target; in the R 2.9 m corner a_y rose 5.44, 6.4, 7.2, 8.0 with speed |
+| 4.89, "sliding" | The front axle after it has let go (median a_y after a loss in the sweep: 4.99 and 4.91). Real, but not a limit to plan at |
+| 7.33, the highest "peak" | A median of window medians in steering steps of 0.1 to 0.17 s: the front passes its peak before the car has turned. Frame a_y in that drive reaches 7.9; the closed loop held 8.6 at the same radius |
+| about 8, driven | The highest value of a quadratic fitted to ground-truth positions on receive stamps, R 0.8 to 1.5 m, up to the first crash of two amcl runs ([PR #99](https://github.com/G-S-Rodrigues/GR-roboracer/pull/99)). Soft: 7.8 to 10.4 with the fit's window |
+| 9.81, planned | The prefab's friction peak (1.0). About right as the peak, with no margin |
+
+Two things in the tool make the low numbers look like limits: `_window_label` calls a closed-loop window
+"saturated" below a_y/a_kin 0.895 with a_kin on the 0.324 m wheelbase, while the car turns as if it were
+0.3388 m; and `closed_loop_from_sweep` drops the collision rung, the only one in which the tyre let go.
+
+The hold time decides the number. IMU a_y of the corner sweep, two laps, frame gaps of at most 50 ms:
+
+| Rung | 0.2 s | 0.5 s |
+|---|---|---|
+| 7 | 7.69 / 7.78 | 7.20 / 7.17 |
+| 8 | 8.50 / 8.61 | 7.97 / 7.99 |
+| 9, after the respawn | 9.36 / 9.35 | 8.66 / 8.65 |
+
+The front tyre let go twice, both in rung 9 braking into a corner of 2.0 to 2.2 m radius: combined
+acceleration 8.75 and 8.38 m/s^2 at the loss, 8.9 and 9.1 in the best 0.1 s of the 0.3 s before it. The
+rear never slid. Steering is close to geometric up to the limit, with the 0.3388 m effective wheelbase.
+
+**The chosen grip** (`tyres.yaml`, provisional: the owner has not answered and may overturn it):
+
+- `grip.sustained` 7.2 m/s^2, for a line: at or below the combined acceleration both laps showed for 0.5 s
+  in every radius band from 1.3 m up. It is the highest shown, not a limit. Best of rung 8, per lap:
+
+  | Radius (m) | Combined held 0.5 s |
+  |---|---|
+  | 1.1 to 1.2 | no window |
+  | 1.2 to 1.3 | about 5.6, where little was asked |
+  | 1.3 to 1.4 | 7.23 to 7.35, by how a window's radius is averaged |
+  | 1.4 to 1.5 | 7.60 / 7.56 |
+  | 1.5 and up | 7.88 or more |
+
+  **Below 1.3 m nothing near 7.2 has been shown**, and the committed Porto lines go down to 0.90 m (2 m
+  window) and 0.96 m (0.5 m window). The claim rests on combined
+  acceleration: lateral alone held less, down to 7.09 in one lap at 1.3 to 1.4 m.
+- `grip.peak` 9.35 m/s^2: the highest value held for 0.2 s. A lower bound, not a tyre peak.
+- `grip.safety_factor` 0.85, so the live limit is 7.95 m/s^2. At 1.3 to 1.4 m it was not reached even for
+  0.2 s (7.73).
+
+**Neither value is proven in tight corners.** Under 2 m the front has let go in three sets of data: rung 8's
+hairpin (front slip 0.058 rad at R 1.5 m), PR #99's two amcl runs (from a_y 7.5 to 8), and 4 of 81 laps at
+the 6.0 target on Porto s 8-11. The corner sweep with all braking done before the corner, at targets 8.5 to
+9.5, would measure it. The two uncapped vehicle files' `ggv.csv` and the committed Porto lines still plan at
+a_y 9.81; re-making those lines at 7.2 is later work under #117.
 
 ### Frame rate and gaps (all AutoDRIVE, all measured)
 
@@ -417,9 +476,9 @@ Upstream f1tenth_gym_jax `1b4eb3f` with jax_pf `1b1417d`, read at source and run
   section until it does (`running-wsl.md`, "Linux window, unverified").
 - **Why does headless have more long gaps than the Windows GUI**, and is the 2 ms headless throttle
   delay the build or the rig?
-- **Which grip does the planner use?** The limits files are written but not loaded; an owner ruling
-  decides between one conservative number (4.3 at R 1.21), a tyre refit to the by-radius data, or a
-  fork change taking mue(curvature) (`raceline.md`). Radii under 1.21 m were never reached.
+- **What is the grip under 2 m radius?** `tyres.yaml` holds one a_y for the line (7.2, provisional),
+  not shown below 1.3 m and with losses on record below 2 m ("Grip on the AutoDRIVE car"). The limits
+  files are still loaded by nothing, and the uncapped `ggv.csv` still says 9.81.
 - **Do the 2026-iros `compete` physics match the practice build's?** And why was IROS 2026's
   qualification about 1.5 s faster (`competition.md`)?
 - **May the AutoDRIVE meshes' vendor-derived parts be redistributed?** The FBX contains parts named

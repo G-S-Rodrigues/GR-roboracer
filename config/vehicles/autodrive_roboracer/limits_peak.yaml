@@ -1,5 +1,8 @@
 # Written by tools/autodrive_identify.py analyse; never edit by hand
 # (CHECK-2670 re-derives it from the committed recordings).
+# The a_y here are what each manoeuvre reached, not the tyre's grip:
+# the grip to plan and drive at is in the uncapped cars' tyres.yaml
+# (docs/agents_knowledge/simulation.md).
 # TUM min-time reads only ggv row 0 and its per-axle Pacejka tyres
 # (optimize.py:168,202,204): a radius-dependent grip reaches it only
 # as that one number. Carrying the dependence needs a tyre set refit

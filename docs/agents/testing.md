@@ -285,6 +285,9 @@ The parallel tier-4 run added tier 1 `CHECK-3000` to `CHECK-3110` (`scripts/test
 The line score added tier 1 `EVAL-1700` to `EVAL-1770` (`roboracer_evaluation/test/test_line_score.py`, 14 IDs)
 and `CHECK-3200` to `CHECK-3240` (`scripts/tests/test_line_score_report.py`, 7 IDs).
 
+The tyre model added tier 1 `CHECK-3250` to `CHECK-3290` (`scripts/tests/test_autodrive_identify.py`, 5 IDs)
+and `TYRE-1010` to `TYRE-1050` (`roboracer_tyre_model/test/tyre_model_test.cpp`, 5 IDs).
+
 The D2 data layout added tier 1 `CHECK-2950`..`CHECK-2954`, `RACELINE-1600`..`RACELINE-1603`, `RACELINE-1610`..`RACELINE-1612`, `RACELINE-1620` and `BRINGUP-2600`..`BRINGUP-2605` (19 IDs, counted by ID, on the counts above); `BRINGUP-1500` stays, rewritten to read `track_data.mola_files` (`mola_map_files` is gone).
 
 The hand-driving teleop (`slam.launch.py drive:=teleop`) added tier 1 `BRINGUP-1998` (`test_teleop.py`: the rate limiter and `targets`), `BRINGUP-1999` (the committed limits file, `load` refusals and `check_caps`) and `BRINGUP-2000` (`test_slam_launch.py`: the `drive` argument and the node it adds), and tier 2 `BRINGUP-2001` (`test_teleop_node.py`: a plain pytest that starts `roboracer_bringup_teleop` itself, needs `ROS_DOMAIN_ID=<n>`, and checks the zero on SIGINT/SIGTERM).
