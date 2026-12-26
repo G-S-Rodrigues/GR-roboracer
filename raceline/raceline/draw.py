@@ -33,7 +33,7 @@ from raceline.geometry import cell_edge_distance
 from raceline.optimize import load_raceline_csv
 from raceline.vehicle import load_vehicle
 
-TIGHT_RADIUS = 1.3  # m, the default of --tight-radius
+TIGHT_RADIUS = 1.3  # m: corners tighter than this are marked
 MODE_ACCEL = 0.5  # m/s^2: beyond this the car is slowing or speeding up
 CORNER_REACH = 1.2  # m: a corner's slowest point is the slowest this near it
 CORNER_GAP = 2.0  # m: between two numbered corners
@@ -72,7 +72,6 @@ class Line:
     grip: np.ndarray  # hypot(v^2 kappa, a + drag v)
     grid: OccupancyGrid  # the original map
     map_sha: str
-    tyres: Path
     notes: list[str] = field(default_factory=list)
 
 
@@ -165,7 +164,6 @@ def _load(csv: Path, record: dict) -> Line:
         grip=np.hypot(v**2 * kappa, a + (drag or 0.0) * v),
         grid=grid,
         map_sha=original.get("image_sha256") or str(image),
-        tyres=vehicle_yaml.with_suffix("") / "tyres.yaml",
         notes=notes,
     )
 
@@ -202,15 +200,6 @@ def limit_text(line: Line) -> str:
     value = low if low == high else f"{low} to {high}"
     kind = "planned" if line.drag is not None else "lateral"
     return f"{kind} grip limit {value}"
-
-
-def tight_label(line: Line) -> str:
-    """The legend of the tight corners. Only the measured car has a
-    ``tyres.yaml``; its planned grip was not reached in corners this tight."""
-    label = f"corner tighter than {TIGHT_RADIUS:g} m"
-    if line.tyres.is_file():
-        return f"{label} (no such grip has been measured there)"
-    return label
 
 
 def _lap_distance(a, b, length: float):
@@ -509,7 +498,7 @@ def _sheet(plt, line: Line, title: str):
             [],
             color=TIGHT_COLOUR,
             lw=12,
-            label=tight_label(line),
+            label=f"corner tighter than {TIGHT_RADIUS:g} m",
         )
     )
     handles.append(

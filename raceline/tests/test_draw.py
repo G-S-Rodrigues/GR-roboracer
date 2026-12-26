@@ -102,14 +102,12 @@ def test_raceline_1903_without_shared_grip_the_chart_says_so(tmp_path):
     assert draw.limit_text(line) == f"lateral grip limit {_ay()}"
 
 
-def test_raceline_1904_no_measured_grip_only_for_the_measured_car(tmp_path):
-    line = draw.load(_porto("050"))
-    plain = "corner tighter than 1.3 m"
-    assert draw.tight_label(line) == (
-        f"{plain} (no such grip has been measured there)"
-    )
-    line.tyres = tmp_path / "absent.yaml"
-    assert draw.tight_label(line) == plain
+def test_raceline_1904_the_tight_corners_are_named_by_their_radius():
+    plt = draw._pyplot()
+    fig = draw._sheet(plt, draw.load(_porto("050")), "Porto")
+    legend = [t.get_text() for t in fig.axes[1].get_legend().get_texts()]
+    plt.close(fig)
+    assert "corner tighter than 1.3 m" in legend
 
 
 def test_raceline_1905_one_slowest_speed_per_corner():
@@ -325,6 +323,28 @@ def test_raceline_1916_the_four_panels_draw_the_lines_own_values():
     np.testing.assert_allclose(
         [seg[0, 1] for seg in along.collections[0].get_segments()], line.v
     )
+    csv = np.loadtxt(folder / "raceline.csv", delimiter=";", comments="#")
+    s = csv[:, 0]
+    length = s[-1] + np.hypot(*(csv[0, 1:3] - csv[-1, 1:3]))
+    ends = np.append(s[1:], length)
+    np.testing.assert_allclose(
+        [seg[:, 0] for seg in along.collections[0].get_segments()],
+        np.c_[s, ends],
+    )
+    for panel in (along, grip):
+        assert panel.get_xlim() == pytest.approx((0.0, length))
+        np.testing.assert_allclose(
+            [(p.get_x(), p.get_x() + p.get_width()) for p in panel.patches],
+            np.c_[s, ends][tight],
+        )
+    metres = [t for t in doing.texts if t.get_text().isdigit()]
+    assert [t.get_text() for t in metres] == [
+        str(m) for m in range(0, int(length), 5)
+    ]
+    for label in metres:
+        at = np.abs(s - int(label.get_text())).argmin()
+        away = np.hypot(*(np.array(label.get_position()) - csv[at, 1:3]))
+        assert away == pytest.approx(0.5)
     filled = grip.collections[0].get_paths()[0].vertices[:, 1]
     assert np.isin(line.grip, filled).all()
     np.testing.assert_array_equal(grip.lines[0].get_ydata(), line.ay_limit)
@@ -496,3 +516,26 @@ def test_raceline_1929_the_driven_number_names_the_line_followed(
     args += ["--driven", f"2={path}", "--driven", str(path)]
     assert draw.main([*args, "--out", str(tmp_path / "n.png")]) == 0
     assert seen == [(2, "driven"), (1, "driven")]
+
+
+def test_raceline_1930_zoom_at_moves_the_enlarged_part(tmp_path, monkeypatch):
+    views = []
+    drawn = draw._together
+
+    def spy(*args):
+        fig = drawn(*args)
+        views.append((fig.axes[1].get_xlim(), fig.axes[1].get_ylim()))
+        return fig
+
+    monkeypatch.setattr(draw, "_together", spy)
+    line = draw.load(_porto("050"))
+    tightest = float(line.s[np.argmax(np.abs(line.kappa))])
+    at = (tightest + line.length / 2) % line.length
+    args = [str(_porto("050")), "--driven", str(_driven(tmp_path, line))]
+    args += ["--out", str(tmp_path / "z.png")]
+    assert draw.main(args) == 0
+    assert draw.main([*args, f"--zoom-at={at}"]) == 0
+    assert views[0] != views[1]
+    point = line.xy[np.abs(line.s - at).argmin()]
+    for limits, value in zip(views[1], point, strict=True):
+        assert limits[0] < value < limits[1]
