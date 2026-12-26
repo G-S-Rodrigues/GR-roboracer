@@ -24,7 +24,7 @@ front:
     value: 0.97
     label: measured
     source: corner sweep
-    note: 'a lower bound: combined value held 0.2 s twice, over g'
+    note: 'a lower bound: combined value two stretches both held 0.2 s, over g'
     recording_sha256: 91f95804e4e6a6b09e8dc8659e475a3af3d2734e9dda1851a23d46c91af8acf9
   slip_at_peak:
     value: 0.016
@@ -34,6 +34,9 @@ front:
     range:
     - 0.01
     - 0.033
+    range_source: 0.010 is the peak slip of the build's curve (source.yaml friction_sideways);
+      0.033 is this fit run on the open-loop drive (the lateral recording) when the
+      model was written, not re-derived by this tool
     note: depends on the curve's shape; the build's own curve peaks at slip 0.01,
       in a slip unit not known
   friction_sliding:
@@ -45,9 +48,10 @@ front:
 rear:
   friction_peak:
     value: 0.97
-    label: measured
-    source: corner sweep
-    note: 'a lower bound: in a steady corner both axles carry a_y / g'
+    label: inferred
+    source: the front's
+    note: a_y alone shows 0.95; the rest takes a_x as split between the axles like
+      the load, which is not measured
     recording_sha256: 91f95804e4e6a6b09e8dc8659e475a3af3d2734e9dda1851a23d46c91af8acf9
   slip_at_peak:
     value: 0.016
@@ -57,6 +61,9 @@ rear:
     range:
     - 0.01
     - 0.033
+    range_source: 0.010 is the peak slip of the build's curve (source.yaml friction_sideways);
+      0.033 is this fit run on the open-loop drive (the lateral recording) when the
+      model was written, not re-derived by this tool
     note: depends on the curve's shape; the build's own curve peaks at slip 0.01,
       in a slip unit not known
   friction_sliding:
@@ -77,7 +84,8 @@ grip:
     label: measured
     source: corner sweep
     unit: m/s^2
-    note: 'the highest a_y held 0.2 s (twice): a lower bound, not a tyre peak'
+    note: 'the highest a_y two stretches both held for 0.2 s: a lower bound, not a
+      tyre peak'
     recording_sha256: 91f95804e4e6a6b09e8dc8659e475a3af3d2734e9dda1851a23d46c91af8acf9
   safety_factor:
     value: 0.85

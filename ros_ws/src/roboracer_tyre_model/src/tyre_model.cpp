@@ -34,12 +34,14 @@ double slip_for(double friction, const AxleTyre &tyre) {
 
 }  // namespace
 
-TyreModel load_tyre_model(const std::string &path) {
+namespace {
+
+TyreModel read_tyre_model(const std::string &path) {
     const YAML::Node doc = YAML::LoadFile(path);
     const auto number = [&path](const YAML::Node &entry,
                                 const std::string &key) {
         double value = 0.0;
-        if (!entry || !entry["value"] ||
+        if (!entry || !entry.IsMap() || !entry["value"] ||
             !YAML::convert<double>::decode(entry["value"], value) ||
             !std::isfinite(value) || value <= 0.0) {
             throw std::runtime_error(path + ": " + key +
@@ -49,8 +51,10 @@ TyreModel load_tyre_model(const std::string &path) {
     };
     const auto in = [&doc, &number](const std::string &group,
                                     const std::string &key) {
-        const YAML::Node node = doc[group];
-        return number(node ? node[key] : node, group + "." + key);
+        const YAML::Node node = doc.IsMap() ? doc[group] : YAML::Node();
+        const YAML::Node entry =
+            node && node.IsMap() ? node[key] : YAML::Node();
+        return number(entry, group + "." + key);
     };
     const auto axle = [&path, &in](const std::string &name) {
         const AxleTyre tyre{in(name, "friction_peak"), in(name, "slip_at_peak"),
@@ -63,13 +67,25 @@ TyreModel load_tyre_model(const std::string &path) {
     };
     TyreModel model{};
     model.effective_wheelbase = in("geometry", "effective_wheelbase");
-    model.linear_drag = number(doc["linear_drag"], "linear_drag");
+    model.linear_drag =
+        number(doc.IsMap() ? doc["linear_drag"] : YAML::Node(), "linear_drag");
     model.front = axle("front");
     model.rear = axle("rear");
     model.grip_sustained = in("grip", "sustained");
     model.grip_peak = in("grip", "peak");
     model.safety_factor = in("grip", "safety_factor");
     return model;
+}
+
+}  // namespace
+
+TyreModel load_tyre_model(const std::string &path) {
+    try {
+        return read_tyre_model(path);
+    } catch (const YAML::Exception &error) {
+        // yaml-cpp's message has the line and column, not the file
+        throw std::runtime_error(path + ": " + error.what());
+    }
 }
 
 double axle_friction(double slip, const AxleTyre &tyre) {
@@ -90,7 +106,9 @@ double steering_for(double speed, double lateral_accel,
         std::atan(model.effective_wheelbase * demand / (speed * speed)) +
         slip_for(demand / gravity, model.front) -
         slip_for(demand / gravity, model.rear);
-    return std::copysign(angle, lateral_accel);
+    // Mirrored, not copysign: the angle is negative (counter-steer) when the
+    // rear slips more than the front slip and the geometry together.
+    return lateral_accel < 0.0 ? -angle : angle;
 }
 
 double lateral_accel_limit(double speed, double longitudinal_accel,

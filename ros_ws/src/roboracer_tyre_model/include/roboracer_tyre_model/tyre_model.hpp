@@ -32,10 +32,15 @@ double axle_friction(double slip, const AxleTyre &tyre);
 // |lateral_accel| is first cut to the live limit at zero longitudinal
 // acceleration. This does not know a_x: a caller that brakes first cuts its
 // demand with lateral_accel_limit(speed, a_x). A speed of 0 or less gives 0.
+// The result is NOT limited to the car's steering stop (0.5236 rad on the
+// AutoDRIVE car): at low speed it goes past it, and the caller clamps. A NaN
+// speed or lateral_accel returns NaN, which the caller must not command. It is
+// negative against the turn (counter-steer) when the rear slips more.
 double steering_for(double speed, double lateral_accel, const TyreModel &model);
 
 // The live lateral limit (m/s^2) left beside a longitudinal acceleration of
-// the body; drag is added back, the tyre does not carry it. Never negative.
+// the body; drag is added back, the tyre does not carry it. Never negative,
+// and 0 for a NaN speed or acceleration.
 double lateral_accel_limit(double speed, double longitudinal_accel,
                            const TyreModel &model);
 

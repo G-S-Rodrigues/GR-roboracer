@@ -1,9 +1,11 @@
 #include "roboracer_tyre_model/tyre_model.hpp"
 
 #include <gtest/gtest.h>
+#include <unistd.h>
 #include <yaml-cpp/yaml.h>
 
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <limits>
 #include <stdexcept>
@@ -71,6 +73,33 @@ TEST(TyreModelTest, Tyre1020SteeringSolvesTheTwoAxleBalance) {
     EXPECT_EQ(steering_for(-1.0, 5.0, car), 0.0);
 }
 
+TEST(TyreModelTest, Tyre1020CounterSteersWhenTheRearSlipsMore) {
+    TyreModel car = uneven_car();
+    car.front.slip_at_peak = 0.010;
+    car.rear.slip_at_peak = 0.033;
+    const double speed = 20.0;
+    const double demand = 8.0;
+    const double want =
+        std::atan(car.effective_wheelbase * demand / (speed * speed)) +
+        slip_of(demand / gravity, car.front) -
+        slip_of(demand / gravity, car.rear);
+    ASSERT_LT(want, 0.0);
+
+    EXPECT_NEAR(steering_for(speed, demand, car), want, 1e-9);
+    EXPECT_NEAR(steering_for(speed, -demand, car), -want, 1e-9);
+}
+
+TEST(TyreModelTest, Tyre1020DemandPastAFrictionPeakUsesThePeakSlip) {
+    // a limit above what either axle's friction gives: 11 / g is over 0.95
+    const TyreModel car = uneven_car();
+    const double speed = 8.0;
+    const double front_alone =
+        std::atan(car.effective_wheelbase * 11.0 / (speed * speed)) +
+        car.front.slip_at_peak - slip_of(1.05, car.rear);
+
+    EXPECT_NEAR(steering_for(speed, 11.0, car), front_alone, 1e-6);
+}
+
 TEST(TyreModelTest, Tyre1030CommittedCarSteersByItsEffectiveWheelbase) {
     const TyreModel car = load_tyre_model(ROBORACER_TYRE_FILE);
 
@@ -102,15 +131,26 @@ TEST(TyreModelTest, Tyre1040LimitIsAFrictionCircleOfTyreForce) {
     EXPECT_NEAR(lateral_accel_limit(speed, live - drag, car), 0.0, 1e-6);
     EXPECT_DOUBLE_EQ(lateral_accel_limit(speed, 4.0 - drag, car),
                      lateral_accel_limit(speed, -4.0 - drag, car));
-    EXPECT_LT(lateral_accel_limit(speed, 4.0 - drag, car), live);
+    EXPECT_NEAR(lateral_accel_limit(speed, 4.0 - drag, car),
+                std::sqrt(live * live - 16.0), 1e-12);
     EXPECT_EQ(lateral_accel_limit(speed, 100.0, car), 0.0);
     EXPECT_EQ(lateral_accel_limit(speed, -100.0, car), 0.0);
 }
 
-std::string write_file(const YAML::Node &doc) {
-    const std::string path = testing::TempDir() + "tyres.yaml";
-    std::ofstream(path) << doc;
+// A new file of its own each call: two runs at once must not share one.
+std::string write_text(const std::string &text) {
+    std::string path = testing::TempDir() + "tyres_XXXXXX";
+    const int descriptor = mkstemp(path.data());
+    if (descriptor < 0) {
+        throw std::runtime_error("cannot create " + path);
+    }
+    close(descriptor);
+    std::ofstream(path) << text;
     return path;
+}
+
+std::string write_file(const YAML::Node &doc) {
+    return write_text(YAML::Dump(doc));
 }
 
 TEST(TyreModelTest, Tyre1050LoaderReadsTheFileAndNamesABadKey) {
@@ -131,6 +171,22 @@ TEST(TyreModelTest, Tyre1050LoaderReadsTheFileAndNamesABadKey) {
     EXPECT_EQ(car.grip_sustained, value("grip", "sustained"));
     EXPECT_EQ(car.grip_peak, value("grip", "peak"));
     EXPECT_EQ(car.safety_factor, value("grip", "safety_factor"));
+
+    // the committed axles are equal; unequal ones must not be crossed
+    YAML::Node uneven = YAML::Clone(doc);
+    uneven["front"]["friction_peak"]["value"] = 0.91;
+    uneven["rear"]["friction_peak"]["value"] = 0.92;
+    uneven["front"]["slip_at_peak"]["value"] = 0.021;
+    uneven["rear"]["slip_at_peak"]["value"] = 0.022;
+    uneven["front"]["friction_sliding"]["value"] = 0.41;
+    uneven["rear"]["friction_sliding"]["value"] = 0.42;
+    const TyreModel crossed = load_tyre_model(write_file(uneven));
+    EXPECT_EQ(crossed.front.friction_peak, 0.91);
+    EXPECT_EQ(crossed.rear.friction_peak, 0.92);
+    EXPECT_EQ(crossed.front.slip_at_peak, 0.021);
+    EXPECT_EQ(crossed.rear.slip_at_peak, 0.022);
+    EXPECT_EQ(crossed.front.friction_sliding, 0.41);
+    EXPECT_EQ(crossed.rear.friction_sliding, 0.42);
 
     const std::vector<std::pair<std::string, std::string>> keys = {
         {"geometry", "effective_wheelbase"},
@@ -171,6 +227,39 @@ TEST(TyreModelTest, Tyre1050LoaderReadsTheFileAndNamesABadKey) {
     YAML::Node no_sliding = YAML::Clone(doc);
     no_sliding["front"]["friction_sliding"]["value"] = 2.0;
     expect_throw(no_sliding, "front.friction_sliding");
+}
+
+// The message of the runtime_error loading `text` throws; empty if none.
+std::string refusal(const std::string &text) {
+    const std::string path = write_text(text);
+    try {
+        load_tyre_model(path);
+    } catch (const std::runtime_error &error) {
+        const std::string message = error.what();
+        EXPECT_NE(message.find(path), std::string::npos) << message;
+        return message;
+    }
+    ADD_FAILURE() << "expected a throw for: " << text;
+    return "";
+}
+
+TEST(TyreModelTest, Tyre1050MalformedFilesNameTheFileAndThePlace) {
+    const YAML::Node doc = YAML::LoadFile(ROBORACER_TYRE_FILE);
+
+    YAML::Node bare = YAML::Clone(doc);
+    bare["geometry"]["effective_wheelbase"] = 0.34;
+    EXPECT_NE(refusal(YAML::Dump(bare)).find("geometry.effective_wheelbase"),
+              std::string::npos);
+    YAML::Node bare_drag = YAML::Clone(doc);
+    bare_drag["linear_drag"] = 0.273;
+    EXPECT_NE(refusal(YAML::Dump(bare_drag)).find("linear_drag"),
+              std::string::npos);
+    YAML::Node scalar_group = YAML::Clone(doc);
+    scalar_group["front"] = 3;
+    EXPECT_NE(refusal(YAML::Dump(scalar_group)).find("front."),
+              std::string::npos);
+    EXPECT_NE(refusal("3\n").find("geometry."), std::string::npos);
+    EXPECT_NE(refusal("front: [1, 2\n").find("line"), std::string::npos);
 }
 
 }  // namespace

@@ -1668,3 +1668,26 @@ def test_check_3290_chosen_grip_stays_inside_what_was_measured() -> None:
             assert line <= cell["combined"], (line, radius, cell)
         for radius, cell in short["by_radius"].items():
             assert live <= cell["combined"], (live, radius, cell)
+
+
+def test_check_3280_tyres_values_and_their_notes_agree() -> None:
+    """CHECK-3280, the words beside the values: the peak is the highest value
+    two stretches both held; the rear's friction is inferred, because a_y
+    alone gives less and the split of a_x between the axles is not measured;
+    the slip range says where both ends come from."""
+    import yaml
+
+    doc = yaml.safe_load(TYRE_FILES[0].read_text())
+    held = sorted(
+        piece["ay_by_hold_s"][0.2] for piece in doc["evidence"]["held"]
+    )
+    peak = doc["grip"]["peak"]
+    assert peak["value"] == held[-2], held
+    assert "two stretches both held" in peak["note"]
+    rear = doc["rear"]["friction_peak"]
+    assert rear["label"] == "inferred", rear
+    assert round(peak["value"] / 9.81, 2) < rear["value"]
+    assert "not measured" in rear["note"] and "0.95" in rear["note"]
+    for axle in ("front", "rear"):
+        source = doc[axle]["slip_at_peak"]["range_source"]
+        assert "friction_sideways" in source and "open-loop" in source

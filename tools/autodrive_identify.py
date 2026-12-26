@@ -1905,15 +1905,30 @@ def write_tyres(
     )
     sha = {"recording_sha256": digest}
 
+    # What a_y alone shows either axle held: a steady corner loads both a_y / g.
+    lateral_only = round(second["held"] / GRAVITY, 2)
+
     def axle(rear: bool) -> dict:
-        peak_note = (
-            "a lower bound: in a steady corner both axles carry a_y / g"
-            if rear
-            else "a lower bound: combined value held 0.2 s twice, over g"
-        )
         return {
-            "friction_peak": _value(
-                friction, "measured", "corner sweep", note=peak_note, **sha
+            "friction_peak": (
+                _value(
+                    friction,
+                    "inferred",
+                    "the front's",
+                    note=f"a_y alone shows {lateral_only:.2f}; the rest takes "
+                    "a_x as split between the axles like the load, which is "
+                    "not measured",
+                    **sha,
+                )
+                if rear
+                else _value(
+                    friction,
+                    "measured",
+                    "corner sweep",
+                    note="a lower bound: combined value two stretches both "
+                    "held 0.2 s, over g",
+                    **sha,
+                )
             ),
             "slip_at_peak": _value(
                 slip,
@@ -1921,6 +1936,10 @@ def write_tyres(
                 "fit of the rear's quasi-steady frames",
                 unit="rad",
                 range=list(SLIP_RANGE),
+                range_source="0.010 is the peak slip of the build's curve "
+                "(source.yaml friction_sideways); 0.033 is this fit run on "
+                "the open-loop drive (the lateral recording) when the model "
+                "was written, not re-derived by this tool",
                 note="depends on the curve's shape; the build's own curve "
                 "peaks at slip 0.01, in a slip unit not known",
             ),
@@ -1969,8 +1988,8 @@ def write_tyres(
                 "measured",
                 "corner sweep",
                 unit="m/s^2",
-                note="the highest a_y held 0.2 s (twice): a lower bound, "
-                "not a tyre peak",
+                note="the highest a_y two stretches both held for 0.2 s: "
+                "a lower bound, not a tyre peak",
                 **sha,
             ),
             "safety_factor": _value(
