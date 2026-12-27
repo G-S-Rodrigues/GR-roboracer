@@ -2,7 +2,8 @@
 
 **Status:** accepted
 **Date:** 2026-10-12
-**Amended by:** ADR 0008 (§2 experimental entries, §5 what the nightly reports)
+**Amended by:** ADR 0008 (§2 experimental entries, §5 what the nightly reports); owner ruling of
+2026-12-27 (§1, when CI is read in a `GR-manage` run)
 **Amends:** ADR 0005 §4's "`--full` stays the definition of done", and §3's row wording ("a fourth
 method adds a data row, not a test case"). ADR 0005 §1 (algorithms are added, never replaced) and §2
 (verified once, in the reference stack) are untouched.
@@ -25,6 +26,12 @@ an unrelated one: each implementation is verified once, in the reference stack (
 1. **Ready means one local `check.sh --ready`, run once at the end of an implementation (and again after
    a failure), plus CI green on the PR head.** `--ready` runs `--fast`'s scoped tiers 0-2, the seeded
    lap (SIM-3020, the reference lap) and the tier-3/4 tests the branch's implementations answer for.
+
+   Amended 2026-12-27: in a `GR-manage` run a part merges on its `--ready` record alone. CI still runs
+   on the PR; the coordinator reads it after the merge, and a red run becomes a fix part worked beside
+   the next one. The part is done once its CI is green, or its fix part's is. This buys time and gives
+   up a clean `main`: a fault only CI sees can be on `main` until its fix part merges. Outside
+   `GR-manage`, CI is still green before the merge.
 2. **The selection is `config/reference_stack.yaml`, extended additively.** Each implementation lists
    `paths` (globs, `fnmatch`, so `*` also matches `/`) and `verified_by` (the tier-3/4 IDs it answers
    for). The Robot tag `impl:<role>=<implementation>` is derived, not repeated. A `neutral_paths` list

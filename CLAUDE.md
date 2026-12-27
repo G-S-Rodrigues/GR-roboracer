@@ -7,7 +7,9 @@ An autonomous racing stack for F1TENTH / RoboRacer on ROS 2 Jazzy, plus a headle
 ## The rule
 
 **`./scripts/check.sh --ready` must pass once at the end of an implementation (and again after a
-failure), and CI must be green on the PR head, before any change is described as done.** CI means the `CI` workflow; a check whose name contains `(non-blocking)` (the Benchmark workflow) is never waited on and never stops a merge (ADR 0008 section 5). Not "the tests
+failure), and CI must be green on the PR head, before any change is described as done.** CI means the `CI` workflow; a check whose name contains `(non-blocking)` (the Benchmark workflow) is never waited on and never stops a merge (ADR 0008 section 5). In a `GR-manage` run a part
+merges on its ready gate without waiting for CI: the coordinator reads CI after the merge, and a red one
+becomes a fix part. The part is done once its CI is green, or its fix part's is. Not "the tests
 I touched" — the gate. It runs in the `dev` container:
 
 ```bash
@@ -35,7 +37,7 @@ block. They run on demand, or as a non-required CI job on a PR that adds an impl
 nightly.
 
 **A red nightly does not block development.** The nightly is watched, not waited on: a PR merges on
-its ready gate and green PR CI, never on a nightly run, and a red nightly halts no branch in flight. A
+its ready gate and green PR CI (in a `GR-manage` run, on its ready gate alone), never on a nightly run, and a red nightly halts no branch in flight. A
 nightly is red only on a gate. A quality regression ("amcl got worse") is a trend in its reports, which
 is read, not fixed in the next plan. The fix for a red nightly is carried into the next plan written, as
 one of its steps or as a fix part at the head of the queue. A fix part for a broken or flaky gate may be

@@ -121,7 +121,8 @@ the controller (`control.md`) or the league (`competition.md`).
   [testing.md](../agents/testing.md). They are not repeated here.
 - **Ready gate** ([ADR 0007](../adr/0007-ready-is-a-scoped-local-run.md),
   [PR #16](https://github.com/G-S-Rodrigues/GR-roboracer/pull/16)): one local `check.sh --ready` at the end
-  of an implementation, run through `scripts/heavy_lane.sh`, plus green CI on the PR head. The selection
+  of an implementation, run through `scripts/heavy_lane.sh`, plus green CI on the PR head (in a
+  `GR-manage` run, CI is read after the merge). The selection
   comes from the map's `paths` / `verified_by` / `neutral_paths` and fails closed.
   `scripts/changed_scope.py --owners <ID>` names who answers for a red test.
 - **CI** ([`ci.yaml`](../../.github/workflows/ci.yaml)): the PR job runs `--ci` (tiers 0-2 plus SIM-3020).
@@ -130,7 +131,8 @@ the controller (`control.md`) or the league (`competition.md`).
   cron says `0 3 * * *`, but scheduled runs actually start around 09:40-10:55 UTC (measured
   2026-11-06..11-13).
 - The repo is public, so GitHub-hosted minutes cost nothing. `main` has no branch protection (checked
-  2026-11-14). The GR-pr skill is the only thing that enforces "CI green before merge".
+  2026-11-14). The GR-pr skill is the only thing that enforces "CI green before merge",
+  and in a `GR-manage` run it does not.
 - **Benchmarks** ([PR #90](https://github.com/G-S-Rodrigues/GR-roboracer/pull/90)):
   `python3 scripts/benchmark.py run|render|score|history`, covering the roles `localization` and `planning`.
   `history` tabulates the nightly's quality reports. The `Benchmark (non-blocking)` workflow runs on a
